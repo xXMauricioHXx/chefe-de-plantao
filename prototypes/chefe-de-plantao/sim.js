@@ -2,7 +2,7 @@
 // The rules: rooms on a grid, suspects walking through them, cars, money and missions.
 // No drawing here. The view reads S and the events in OUT.
 'use strict';
-const ROWS = 9, PLOTS = [9, 13, 17, 21], EX = 4, BX = 4; // the entrance is on the street side, at column EX; the back door at BX
+const ROWS = 13, PLOTS = [13, 17, 21, 25], EX = 6, BX = 4; // the entrance is on the street side, at column EX; the back door at BX
 const WORK = ['rec', 'fich', 'inter', 'cela'];
 const CASE = ['Furto', 'Roubo', 'Tráfico', 'Quadrilha', 'Chefão'];
 let S, OUT = []; // the run, and what just happened
@@ -14,7 +14,7 @@ function newRun() {
     nCars: 1, patrol: 0, train: 0, xp: 0, lvl: 1, ms: [], done: [], agents: [{ id: 'zeca', lv: 1, fi: 0, room: 0, rest: 0, busy: false }], recN: 0,
     op: null, opCd: 0, opLv: [1, 1, 1, 1], opsWon: 0, ops: 0, want: WANTED.map(() => 0), bus: { lv: 1, st: 'away', wait: tune.bus_cycle, x: -12, n: 0 },
     won: false, wonSeen: false, boost: 0, adCd: 0, styled: 0, n: [0, 0, 0, 0, 0], pays: [], calm: 0 };
-  addRoom('rec', 3, 5, 0); addRoom('fich', 6, 2, 0); addRoom('cela', 1, 1, 0);
+  addRoom('rec', 5, 9, 0); addRoom('fich', 8, 5, 0); addRoom('cela', 5, 2, 0);
   layout(); S.cars.push(newCar(0, 0.5)); refill();
   return S;
 }
@@ -240,7 +240,7 @@ function stepBus(dt) { // the prison bus, on the street behind
   if (b.st === 'away') { if (b.wait <= 0) { b.st = 'come'; b.x = -12; b.n = 0; } return; }
   if (b.st === 'come') { b.x += tune.car_speed * Math.min(1, 0.15 + (stop - b.x) / 5) * dt; if (b.x >= stop - 0.03) { b.st = 'load'; b.wait = 0.5; emit('door', { x: b.x, y: -2.8 }); } return; }
   if (b.st === 'load') { if (b.wait > 0) return; const p = b.n < busSeats() && S.people.find(q => q.st === 'yard' && q.at); if (p) { p.st = 'board'; b.n++; b.wait = 0.35; } else if (!S.people.some(q => q.st === 'board' || (b.n < busSeats() && YARD.has(q.st)))) { b.st = 'go'; } return; }
-  b.x += tune.car_speed * dt; if (b.x > 25) { b.st = 'away'; b.wait = tune.bus_cycle * (1 - tune.bus_quick) ** (b.lv - 1); }
+  b.x += tune.car_speed * dt; if (b.x > 34) { b.st = 'away'; b.wait = tune.bus_cycle * (1 - tune.bus_quick) ** (b.lv - 1); }
 }
 function newCar(i, wait) { return { id: S.nid++, i, kind: 'patrol', st: 'street', wait, x: -11, y: ROWS + 3, stop: EX + 0.5 + STOPS[i] }; }
 function stepCar(c, dt) {
@@ -250,7 +250,7 @@ function stepCar(c, dt) {
     const d = c.st === 'come' ? c.stop - c.x : 30, v = tune.car_speed * (c.st === 'come' ? Math.min(1, 0.18 + d / 4) : 1); c.x += v * dt;
     const n = c.st === 'come' ? Math.max(0, Math.min(1, d / 3.5)) : Math.max(0, Math.min(1, (c.x - c.stop) / 3)); c.y = park + (lane - park) * n;
     if (c.st === 'come' && c.x >= c.stop - 0.03) { c.st = 'drop'; c.wait = 0.4; c.left = c.load ? c.load.length : 1 + Math.floor(S.patrol * tune.patrol_step + rng()); }
-    if (c.st === 'go' && c.x > 21) { if (c.once) c.dead = true; else { c.st = 'street'; c.wait = tune.car_cycle; } }
+    if (c.st === 'go' && c.x > 30) { if (c.once) c.dead = true; else { c.st = 'street'; c.wait = tune.car_cycle; } }
     return;
   }
   c.wait -= dt; if (c.wait > 0) return;
@@ -382,7 +382,7 @@ function simStep(dt) {
   while (S.pays.length && S.pays[0][0] < S.t - 30) S.pays.shift();
   S.rate = S.pays.reduce((n, a) => n + a[1], 0) / Math.min(30, Math.max(8, S.t));
   for (const c of S.traf) c.x -= c.v * dt; S.traf = S.traf.filter(c => c.x > -15);
-  if (S.traf.length < 2 && rng() < dt * 0.16) S.traf.push({ id: S.nid++, kind: ['civA', 'civB', 'civC'][Math.floor(rng() * 3)], x: 27, v: 3 + rng() * 1.5 });
+  if (S.traf.length < 2 && rng() < dt * 0.16) S.traf.push({ id: S.nid++, kind: ['civA', 'civB', 'civC'][Math.floor(rng() * 3)], x: 34, v: 3 + rng() * 1.5 });
   stepOp(dt); stepMission(dt);
 }
 
@@ -390,7 +390,7 @@ function simStep(dt) {
 const SAVE = 'chefe-de-plantao-1';
 function save() {
   try {
-    const o = { v: 1, mv: 3, when: Date.now(), rate: S.rate }; for (const k of ['t', 'cash', 'earned', 'closed', 'lost', 'cols', 'nCars', 'patrol', 'train', 'styled', 'n', 'won', 'wonSeen', 'ops', 'opsWon', 'xp', 'lvl', 'done', 'recN', 'opLv', 'want']) o[k] = S[k];
+    const o = { v: 1, mv: 4, when: Date.now(), rate: S.rate }; for (const k of ['t', 'cash', 'earned', 'closed', 'lost', 'cols', 'nCars', 'patrol', 'train', 'styled', 'n', 'won', 'wonSeen', 'ops', 'opsWon', 'xp', 'lvl', 'done', 'recN', 'opLv', 'want']) o[k] = S[k];
     o.ms = S.ms.map(m => ({ ...m })); o.busLv = S.bus.lv; o.agents = S.agents.map(a => ({ id: a.id, lv: a.lv, fi: a.fi, rest: a.rest, at: S.rooms.findIndex(r => r.id === a.room) }));
     o.rooms = S.rooms.map(r => ({ type: r.type, x: r.x, y: r.y, rot: r.rot, p: r.p, w: r.w, style: r.style, styled: r.styled, build: r.build, wait: r.wait }));
     localStorage.setItem(SAVE, JSON.stringify(o));
@@ -399,9 +399,9 @@ function save() {
 function readSave() { try { const o = JSON.parse(localStorage.getItem(SAVE)); return o && o.v === 1 && o.rooms.length ? o : null; } catch (e) { return null; } }
 function awayPay(rate, sec) { const s = Math.min(sec, tune.away_cap_h * 3600); return { sec, n: Math.max(0, (rate - wages()) * s * tune.away_rate) }; }
 function loadRun(o) {
-  newRun(); const { rooms, when, rate, v, mv, m, busLv, agents, ...rest } = o; Object.assign(S, rest); S.rooms = [];
+  newRun(); const { rooms, when, rate, v, mv, m, busLv, agents, ...rest } = o; Object.assign(S, rest); S.rooms = []; if (!(mv >= 4)) S.cols += 4; // the station was four tiles narrower and shorter before iteration 5
   for (const r of rooms) { const n = Object.assign(addRoom(r.type, r.x, r.y, r.rot), r); if (!r.p) n.p = Array(r.slots).fill(r.lv); fixRoom(n); } // one level for the whole room, before iteration 4
-  if (mv === 3) { S.bus.lv = busLv; S.agents = agents.map(({ at, ...a }) => ({ ...a, busy: false, room: S.rooms[at] ? S.rooms[at].id : 0 })); S.want = S.want.map(w => w === 1 ? 0 : w); }
+  if (mv >= 3) { S.bus.lv = busLv; S.agents = agents.map(({ at, ...a }) => ({ ...a, busy: false, room: S.rooms[at] ? S.rooms[at].id : 0 })); S.want = S.want.map(w => w === 1 ? 0 : w); }
   else { S.ms = []; addXp(S.closed); if (S.won) S.want[5] = 2; for (const M of MISSIONS) if (!M.own && !M.id.startsWith('want') && M.id !== 'boss' && M.p() >= M.n()) S.done.push(M.id); OUT.length = 0; } // a save from before iteration 3
   S.cars = []; for (let i = 0; i < S.nCars; i++) S.cars.push(newCar(i, 0.5 + i)); layout(); refill();
   return awayPay(rate || 0, (Date.now() - when) / 1000);
