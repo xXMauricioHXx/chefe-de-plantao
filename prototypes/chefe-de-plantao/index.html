@@ -186,7 +186,7 @@ ICON.file = '<svg viewBox="0 0 24 24"><path d="M3 5h7l2 2.500h9V20H3z" fill="#ff
 ICON.lock = '<svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#33415f" stroke-width="3"/><rect x="4" y="11" width="16" height="11" rx="3" fill="#33415f"/></svg>';
 const pics = {};
 function artPic(id, w, h, x, y, k, f) { if (pics[id]) return pics[id]; const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.translate(x, y); g.scale(k, k); f(g); return pics[id] = `url(${c.toDataURL()})`; }
-const propPic = (p, st = 0) => artPic('pp' + p + st, 170, 130, 85, p === 'wait' ? 94 : 96, p === 'wait' ? 3.8 : 2.7, g => prop(g, p, st));
+const propPic = (p, st = 0) => artPic('pp' + p + st, 170, 130, 85, p.startsWith('wait') ? 94 : 96, p.startsWith('wait') ? 3.8 : 2.7, g => prop(g, p, st));
 const carPic = () => artPic('car', 200, 150, 100, 100, 1.6, g => carArt(g, 'patrol'));
 function facePic(kind, look, id) { // a head-and-shoulders portrait
   if (pics[id]) return pics[id]; const c = document.createElement('canvas'); c.width = 150; c.height = 160; const g = c.getContext('2d'); g.translate(75, 158); g.scale(2.75, 2.75); figure(g, kind, false, null, look); return pics[id] = `url(${c.toDataURL()})`;
@@ -213,7 +213,7 @@ const more = () => `+${Math.round((tune.milestone_mult - 1) * 100)}%`;
 const toasts = [];
 function toast(s, cls = '') { toasts.push({ s, cls, t: 2.8 }); if (toasts.length > 3) toasts.shift(); }
 function missionArt(M) { // [picture, drawn icon]
-  if (M.it === 'bench') return [propPic('wait')]; if (M.type) return [roomPic(M.type, 0)]; if (M.tab === 'look') return [0, ICON.look]; if (M.go === '#cars') return M.id === 'bus3' ? [artPic('bus', 260, 200, 130, 145, 1.35, g => carArt(g, 'bus'))] : [carPic()];
+  if (M.it === 'bench') return [propPic('wait0')]; if (M.type) return [roomPic(M.type, 0)]; if (M.tab === 'look') return [0, ICON.look]; if (M.go === '#cars') return M.id === 'bus3' ? [artPic('bus', 260, 200, 130, 145, 1.35, g => carArt(g, 'bus'))] : [carPic()];
   if (M.go in POST && M.tab !== 'crew') return [propPic(POST[M.go][0])]; return [0, { '#ops': ICON.op, '#want': ICON.want, '#build': ICON.build, '#agents': ICON.team }[M.go] || (M.tab ? ICON.team : ICON.file)];
 }
 function hud() {
@@ -254,28 +254,30 @@ function teamPick() { // who goes, and the odds
     <div class="row foot"><button class="buy no" data-a="opback">Voltar</button><button class="buy ${why ? 'no' : ''}" data-a="opgo">${why || 'Enviar equipe'}</button></div>`;
 }
 const support2 = (r, l) => (tune[{ copa: 'copa_boost', cozi: 'cozi_calm', enf: 'enf_heal', acad: 'acad_power' }[r.type]] + tune[{ copa: 'copa_boost_lv', cozi: 'cozi_calm_lv', enf: 'enf_heal_lv', acad: 'acad_power_lv' }[r.type]] * (l - 1)) * (1 + spec(r));
+const frontZ = r => { const [w, h] = dims(r.type, r.rot); return Z(r.x + w - 0.6, r.y + h - 0.6) + (r.type === 'cela' ? 4.5 : 3.5); }; // just before the room's front wall
+const benchTier = l => l >= 12 ? 2 : l >= 5 ? 1 : 0; // the bench looks better as it goes up
 const HELP = { copa: 'Trabalho mais rápido por perto', cozi: 'Mais paciência nas filas', enf: 'Descanso mais rápido', acad: 'Mais força nas operações' };
 function roomData(r) { // the numbers of this room, kept apart from the buttons
   if (r.build) return `<div class="w">Em obras <b>pronta em ${Math.ceil(r.build)} s</b></div>`;
   if (r.type === 'armas') return `<div class="w">Prende casos até <b>${CASE[arms()]}</b></div><div class="w">${r.lv < 3 ? `No próximo nível <b>${CASE[r.lv + 1]}</b>` : 'Já dá para prender Dom Barroso.'}</div>`;
   if (!r.w.length) return `<div class="w">${HELP[r.type]} <b>+${pct(support2(r, r.lv))}</b></div>${r.type === 'copa' ? `<div class="w">No alcance <b>${S.rooms.filter(q => q.coffee).map(q => TYPES[q.type].name).join(', ') || 'nenhuma sala'}</b></div>` : ''}`;
   const red = isRed(r), hold = r.inn.some(p => p.hold);
-  return `<div>Ganho máximo <b>${rs(roomGain(r) * 60)}/min</b></div><div>Policiais <b>${r.type === 'cela' ? 1 : r.slots}</b></div><div>Tempo por preso <b>${num(postTime(r, r.p.indexOf(r.lv)))} s</b></div><div class="${red ? 'red' : ''}">Presos <b>${r.inn.length} de ${r.slots} · fila ${r.line.length}</b></div>${hold ? '<div class="w red">Pátio cheio: melhore o ônibus em Equipe, Viaturas</div>' : ''}`;
+  return `<div>Ganho máximo <b>${rs(roomGain(r) * 60)}/min</b></div><div>Policiais <b>${r.type === 'cela' ? 1 : r.slots}</b></div><div>Tempo por preso <b>${num(postTime(r, r.p.indexOf(r.lv)))} s</b></div><div class="${red ? 'red' : ''}">Presos <b>${r.inn.length} de ${r.slots} · fila ${r.line.length}</b></div><div>Sentados nos bancos <b>${r.line.filter(p => p.sit).length} de ${r.w.length}</b></div><div>Aguentam <b>${Math.round(patience())} s em pé</b></div>${hold ? '<div class="w red">Pátio cheio: melhore o ônibus em Equipe, Viaturas</div>' : ''}`;
 }
 function itemCard(r) { // the chosen desk, bed or bench
-  const { k, i } = it, own = i < r[k].length, l = r[k][i], one = spotMax(r, k) === 1, nm = `${k === 'w' ? 'Banco de espera' : POST[r.type][1]}${one ? '' : ' ' + (i + 1)}`, pic = `<div class="pic" style="background-image:${propPic(k === 'w' ? 'wait' : POST[r.type][0], r.style)}"></div>`;
+  const { k, i } = it, own = i < r[k].length, l = r[k][i], one = spotMax(r, k) === 1, nm = `${k === 'w' ? 'Banco de espera' : POST[r.type][1]}${one ? '' : ' ' + (i + 1)}`, pic = `<div class="pic" style="background-image:${propPic(k === 'w' ? 'wait' + benchTier(r.w[i] || 1) : POST[r.type][0], r.style)}"></div>`;
   if (!own) {
     const need = spotOpen(r, k, i), prev = i > r[k].length, ok = !prev && rank(r) >= need, c = spotCost(r, k);
-    return `<div class="card itc">${pic}<div class="tx"><b>${nm}</b>${ok ? k === 'w' ? 'Mais um lugar na fila com paciência maior.' : r.type === 'cela' ? 'Mais um preso por vez na Cela.' : `Vem com ${TYPES[r.type].slot}: mais um preso por vez.` : rank(r) < need ? `Abre com a sala no nível ${need}.` : 'Compre o anterior primeiro.'}</div>${ok ? btn('spot', 'Comprar', c, price(c), 'b2') : `<button class="buy no">${ICON.lock.replace('<svg', '<svg width="22" height="22"')}</button>`}</div>`;
+    return `<div class="card itc">${pic}<div class="tx"><b>${nm}</b>${ok ? k === 'w' ? `Quem senta espera ${num(1 + benchCalm(1))} vezes mais e é atendido ${pct(benchWork(1))} mais rápido.` : r.type === 'cela' ? 'Mais um preso por vez na Cela.' : `Vem com ${TYPES[r.type].slot}: mais um preso por vez.` : rank(r) < need ? `Abre com a sala no nível ${need}.` : 'Compre o anterior primeiro.'}</div>${ok ? btn('spot', 'Comprar', c, price(c), 'b2') : `<button class="buy no">${ICON.lock.replace('<svg', '<svg width="22" height="22"')}</button>`}</div>`;
   }
   const mx = l >= lvMax(r, k), c = upCost(r, k, l), work = r.w.length > 0, nx = work && k === 'p' ? miles().find(m => m > l) : 0, pv = [0, ...miles()].filter(m => m <= l).pop(), to = (a, b) => mx || a === b ? `<b style="display:inline;font-size:inherit">${a}</b>` : `${a} → <b style="display:inline;font-size:inherit">${b}</b>`;
-  const fx = k === 'w' ? `Paciência ${to('+' + pct(benchCalm(l)), '+' + pct(benchCalm(l + 1)))}` : r.type === 'armas' ? `Casos até ${to(CASE[l], CASE[l + 1])}` : !work ? `Efeito ${to('+' + pct(support2(r, l)), '+' + pct(support2(r, l + 1)))}` : `${to(rs(postPay(r, i)), rs(postPay(r, i, l + 1)))} por preso<br>${to(num(postTime(r, i)), num(postTime(r, i, l + 1)))} s de trabalho`;
+  const fx = k === 'w' ? `Paciência ${to('+' + pct(benchCalm(l)), '+' + pct(benchCalm(l + 1)))}<br>Atendido ${to(pct(benchWork(l)), pct(benchWork(l + 1)))} mais rápido` : r.type === 'armas' ? `Casos até ${to(CASE[l], CASE[l + 1])}` : !work ? `Efeito ${to('+' + pct(support2(r, l)), '+' + pct(support2(r, l + 1)))}` : `${to(rs(postPay(r, i)), rs(postPay(r, i, l + 1)))} por preso<br>${to(num(postTime(r, i)), num(postTime(r, i, l + 1)))} s de trabalho`;
   return `<div class="card itc">${pic}<div class="tx"><b>${nm} · nível ${l}</b>${nx ? `<div class="mb"><i style="width:${(l - pv) / (nx - pv) * 100}%"></i><span>Nível ${nx}: ${more()} de ganho</span></div>` : ''}${fx}</div>${mx ? '<button class="buy no">Máximo</button>' : btn('up', 'Melhorar', c, price(c))}</div>`;
 }
 function itemTiles(r) {
   let h = ''; for (const k of ['p', 'w']) for (let i = 0; i < spotMax(r, k); i++) {
     const own = i < r[k].length, ok = !own && i === r[k].length && rank(r) >= spotOpen(r, k, i), l = r[k][i], hot = own ? l < lvMax(r, k) && S.cash >= upCost(r, k, l) : ok && S.cash >= spotCost(r, k);
-    h += `<button class="tile ${own ? '' : ok ? 'new' : 'lock'} ${it.k === k && it.i === i ? 'on' : ''}" data-a="it:${k}.${i}" aria-label="${k === 'w' ? 'Banco' : POST[r.type][1]} ${i + 1}"><div style="background-image:${propPic(k === 'w' ? 'wait' : POST[r.type][0], r.style)}"></div>${own ? 'Nível ' + l : ok ? 'Comprar' : 'No nível ' + spotOpen(r, k, i)}${hot ? '<u>+</u>' : ''}${own || ok ? '' : ICON.lock}</button>`;
+    h += `<button class="tile ${own ? '' : ok ? 'new' : 'lock'} ${it.k === k && it.i === i ? 'on' : ''}" data-a="it:${k}.${i}" aria-label="${k === 'w' ? 'Banco' : POST[r.type][1]} ${i + 1}"><div style="background-image:${propPic(k === 'w' ? 'wait' + benchTier(r.w[i] || 1) : POST[r.type][0], r.style)}"></div>${own ? 'Nível ' + l : ok ? 'Comprar' : 'No nível ' + spotOpen(r, k, i)}${hot ? '<u>+</u>' : ''}${own || ok ? '' : ICON.lock}</button>`;
   }
   return `<div class="tiles">${h}</div>`;
 }
@@ -564,11 +566,15 @@ class Game extends Phaser.Scene {
     }
     for (const [id, o] of this.rooms) if (!seen.has(id)) { this.kill(o); this.rooms.delete(id); }
     const seats = new Set(); // the waiting benches stand along each room's line
-    for (const r of S.rooms) if (!r.build && r.chain) r.w.forEach((_, i) => { const id = r.id + '-' + i, [x, y] = lineSpot(r, i + 1); seats.add(id); let v = this.seats.get(id); if (!v) { const s = this.img(this.tex('pwait', 60, 50, 30, 36, c => prop(c, 'wait', 0)), 0, 0, 0); v = { all: [s], s }; this.seats.set(id, v); } v.s.setPosition(ix(x, y - 0.14), iy(x, y - 0.14)).setDepth(Z(x, y - 0.14)); });
+    for (const r of S.rooms) if (!r.build && r.seats) r.w.forEach((l, i) => {
+      const id = r.id + '-' + i, k = 'wait' + benchTier(l) + (r.rot ? 'r' : ''), [x, y] = r.seats[i]; seats.add(id); let v = this.seats.get(id); if (v && v.k !== k) { this.kill(v); v = null; }
+      if (!v) { const s = this.img(this.tex('p' + k, 60, 50, 30, 36, c => prop(c, k, 0)), 0, 0, 0); v = { all: [s], s, k }; this.seats.set(id, v); } v.s.setPosition(ix(x, y), iy(x, y)).setDepth(Math.max(Z(x, y), frontZ(r)));
+    });
     for (const [id, o] of this.seats) if (!seats.has(id)) { this.kill(o); this.seats.delete(id); }
     const live = new Set();
     for (const p of S.people) {
       live.add(p.id); let v = this.people.get(p.id); if (!v) { const s = this.add.image(0, 0, 'people', p.kind + '0' + FR).setOrigin(0.5, (CH - 9) / CH).setScale(1 / TX); v = { all: [s], s, g: 0 }; this.people.set(p.id, v); }
+      if (p.sit && !v.sit) { v.sit = this.img(this.tex('sit' + p.kind, CW, CH, CW / 2, CH - 9, c => figure(c, p.kind, false, 'sit')), 0, 0, 0); v.all.push(v.sit); } if (v.sit) { v.sit.setVisible(!!p.sit).setPosition(ix(p.x, p.y), iy(p.x, p.y)).setDepth(Math.max(Z(p.x, p.y), p.room ? frontZ(p.room) : 0) + 2).setFlipX(p.dx - p.dy < 0); v.s.setVisible(!p.sit); }
       const back = p.dx + p.dy < -0.01 ? 1 : 0, sxv = p.dx - p.dy, f = p.moving > 0 ? Math.floor(vt * 11 + p.id * 3) % FR : FR; v.s.setFrame(p.kind + back + f); v.s.setFlipX(sxv < 0); v.s.setPosition(ix(p.x, p.y), iy(p.x, p.y)).setDepth(Z(p.x, p.y, 1)); v.s.setScale((p.boss ? 1.25 : 1) / TX);
     }
     for (const [id, o] of this.people) if (!live.has(id)) { this.kill(o); this.people.delete(id); }
@@ -579,7 +585,7 @@ class Game extends Phaser.Scene {
     }
     for (const [id, o] of this.cars) if (!cars.has(id)) { this.kill(o); this.cars.delete(id); }
     const b = this.bars.clear(); // work done, over each suspect
-    for (const p of S.people) if (p.st === 'in' && p.need && p.work > 0) { const x = ix(p.x, p.y) - 13, y = iy(p.x, p.y) - 62 - (p.tier > 2 ? 9 : 0); b.fillStyle(0x22305c, 0.85).fillRoundedRect(x, y, 26, 6, 3).fillStyle(0x5fd592, 1).fillRoundedRect(x + 1, y + 1, Math.max(4, 24 * Math.min(1, p.work / p.need)), 4, 2); } else if (p.st === 'line' && p.wait > tune.patience * 0.35) { const x = ix(p.x, p.y) - 10, y = iy(p.x, p.y) - 60, l = 1 - p.wait / tune.patience; b.fillStyle(0x22305c, 0.85).fillRoundedRect(x, y, 20, 6, 3).fillStyle(0xff4a55, 1).fillRoundedRect(x + 1, y + 1, Math.max(3, 18 * Math.max(0, l)), 4, 2); }
+    for (const p of S.people) if (p.st === 'in' && p.need && p.work > 0) { const x = ix(p.x, p.y) - 13, y = iy(p.x, p.y) - 62 - (p.tier > 2 ? 9 : 0); b.fillStyle(0x22305c, 0.85).fillRoundedRect(x, y, 26, 6, 3).fillStyle(0x5fd592, 1).fillRoundedRect(x + 1, y + 1, Math.max(4, 24 * Math.min(1, p.work / p.need)), 4, 2); } else if (p.st === 'line' && (p.sit || p.wait > patience() * 0.35)) { const x = ix(p.x, p.y) - 10, y = iy(p.x, p.y) - 60, l = 1 - p.wait / patience(); b.fillStyle(0x22305c, 0.85).fillRoundedRect(x, y, 20, 6, 3).fillStyle(p.sit && l > 0.35 ? 0x45b8ff : 0xff4a55, 1).fillRoundedRect(x + 1, y + 1, Math.max(3, 18 * Math.max(0, l)), 4, 2); }
     for (const r of S.rooms) if (r.build > 0) { const x = ix(r.cx, r.cy) - 24, y = iy(r.cx, r.cy) - 44; b.fillStyle(0x22305c, 0.9).fillRoundedRect(x, y, 48, 10, 5).fillStyle(0xffd45e, 1).fillRoundedRect(x + 2, y + 2, Math.max(6, 44 * (1 - r.build / r.wait)), 6, 3); }
     const g = this.ghost.clear(), quad = (G, x, y, w, h, col, a, ln2) => { const P = [pt(x, y), pt(x + w, y), pt(x + w, y + h), pt(x, y + h)].map(q => ({ x: q[0], y: q[1] })); if (a) G.fillStyle(col, a).fillPoints(P, true); if (ln2) G.lineStyle(ln2, col, 1).strokePoints(P, true, true); };
     this.grid.clear();

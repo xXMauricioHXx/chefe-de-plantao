@@ -10,6 +10,7 @@
 - After play: "Seleções de operações / Contratação de policial e chance das operações darem certo ou não baseado no nivel do policial ou do nivel da operação / Listagem de bandidos procurados que dependem do nvl da delegacia / A delegacia poderia ter uma porta dos fundos que seria onde o onibus da porisão passa e pega os presos das celas / Ter missões de melhorias de atualização de carros da policia, celas, enfim, todas as estruturas e aparecer as missões de 3 em 3 / Ao clicar na missão, por exemplo, de atualizar a recepção, ja deve mover para a recepção e abrir o menu de compra / Poder contratar e alocar profissionais em cada construção tendo bonûs / Ter personagens que possam ter niveis, raridades e serem melhorados com dinheiro e fichas de personagem / Pode ter construções coomo cozinha, entre outros, que vão liberando conforme a progressão e tem tempo para liberar / Pode ter mais espaços para aumentar o terreno"
 - After play: "Peguei um jogo como exemplo para a questão de UI quando clica na construção" (imagem com as marcas: missões lado a lado, "Abas", "Nivel da construção", "Dados do setor")
 - After play: "A delegacia deve ser maior"
+- After play: "Os bancos parecem mais para enfeite"
 
 **Pitch:** Você é o chefe: monte a delegacia sala por sala e veja cada preso, policial e viatura transformar o caos em uma máquina que funciona sozinha.
 
@@ -50,6 +51,7 @@ Leads: gestão leva a planta, o fluxo e as missões; idle leva custos, ritmo e g
 - [x] Fluxo visível: viaturas, presos e policiais andando por 9 tipos de sala *(número guessed)*
 - [x] Posicionar e mudar salas de lugar numa grade, com encaixe mostrado: começa em 13 por 13 espaços e cresce até 25 por 13 com três ampliações do terreno
 - [x] Melhorias baratas e frequentes: cada mesa, cama e banco de espera tem nível próprio, com marcos, e juntos sobem o nível da sala, que abre novas vagas
+- [x] Bancos de espera usados de verdade: o preso senta, espera mais e é atendido mais rápido
 - [x] Painel da construção com abas (Sala, Equipe, Visual), nível, dados do setor e grade de itens
 - [x] Equipe: contratar e treinar policiais, com salários e armas que permitem operações maiores *(provisional)*
 - [x] Missões de melhoria e de casos, três de cada vez, cada vez mais difíceis

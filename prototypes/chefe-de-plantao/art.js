@@ -29,7 +29,7 @@ const KIND_LABEL = { atendente: 'Atendente', perito: 'Perito', detetive: 'Deteti
 const TIER_KIND = ['ladrao', 'assaltante', 'traficante', 'quadrilha', 'chefao'];
 function figure(c, kind, back, g, look) { // look: a named agent's own colours and one extra piece
   // g: gait in radians, null when standing
-  const K = '#27304f', w = g === null ? 0 : Math.sin(g), bob = g === null ? 0 : Math.abs(Math.cos(g)) * 1.8;
+  const sit = g === 'sit'; if (sit) g = null; const K = '#27304f', w = g === null ? 0 : Math.sin(g), bob = g === null ? 0 : Math.abs(Math.cos(g)) * 1.8;
   const D = {
     atendente: { leg: '#3c5a93', top: '#7db8f2', skin: '#f2c39c', bw: 8 }, perito: { leg: '#4d6188', top: '#f4f8ff', skin: '#c98d62', bw: 8 },
     detetive: { leg: '#6b5a4a', top: '#c79a5e', skin: '#f0bd92', bw: 8.5 }, carcereiro: { leg: '#2c4274', top: '#3f6cc0', skin: '#8f5f42', bw: 11 },
@@ -40,7 +40,8 @@ function figure(c, kind, back, g, look) { // look: a named agent's own colours a
   }[kind], b = D.bw, big = b > 10; Object.assign(D, look);
   el(c, 'rgba(35,45,90,.24)', 0, 0, b + 5, 5);
   if (D.ex === 'cape') pg(c, '#d23c48', [-b - 1, -27, b + 1, -27, b + 6, -3 + (w || 0) * 2, 0, -1, -b - 7, -3], K, 1.4);
-  for (const s of [-1, 1]) { const x = s * b * 0.45, a = s * w; ln(c, K, 8, [x, -11, x + a * 3, -2.5 - Math.max(0, a) * 3]); ln(c, D.leg, 5.6, [x, -11, x + a * 3, -2.5 - Math.max(0, a) * 3]); }
+  if (sit) for (const s of [-1, 1]) { const x = s * b * 0.45; for (const [col, wd] of [[K, 8], [D.leg, 5.6]]) ln(c, col, wd, [x, -10, x + 6, -8, x + 6.5, -1]); }
+  else for (const s of [-1, 1]) { const x = s * b * 0.45, a = s * w; ln(c, K, 8, [x, -11, x + a * 3, -2.5 - Math.max(0, a) * 3]); ln(c, D.leg, 5.6, [x, -11, x + a * 3, -2.5 - Math.max(0, a) * 3]); }
   c.save(); c.translate(0, -bob);
   const th = big ? 21 : 17, ty = -9 - th, arm = s => { const x = s * (b + 1), a = -s * w * 4; ln(c, K, 7, [x, ty + 6, x + s * 1.5 + a * 0.6, ty + 15]); ln(c, D.top, 4.8, [x, ty + 6, x + s * 1.5 + a * 0.6, ty + 14]); el(c, D.skin, x + s * 1.5 + a * 0.6, ty + 15.4, 2.5, 2.5); };
   arm(-1);
@@ -182,7 +183,10 @@ function prop(c, key, st) {
   if (key === 'desk') { bx(c, -0.4, -0.2, 0.4, 0.2, 0, 13, w); bx(c, -0.2, -0.14, 0.12, -0.06, 13, 24, '#39415c'); bx(c, 0.2, 0, 0.34, 0.14, 13, 15, '#fff'); }
   if (key === 'counter') { bx(c, -0.46, -0.2, 0.46, 0.22, 0, 16, S.trim); bx(c, -0.5, -0.24, 0.5, 0.26, 16, 19, w); bx(c, -0.1, -0.1, 0.16, 0, 19, 27, '#39415c'); }
   if (key === 'table') { bx(c, -0.4, -0.22, 0.4, 0.22, 9, 13, w); const a = pt(0, 0.22, 0), b = pt(0, 0.22, 9); ln(c, '#56637f', 4, [...a, ...b]); const l = pt(0.24, 0, 13); ln(c, '#39415c', 2, [l[0], l[1], l[0] + 3, l[1] - 12, l[0] - 5, l[1] - 16]); pg(c, '#ffd45e', [l[0] - 10, l[1] - 11, l[0] - 5, l[1] - 18, l[0], l[1] - 11]); }
-  if (key === 'wait') { for (const x of [-0.2, 0.16]) bx(c, x, -0.1, x + 0.06, 0.1, 0, 7, '#56637f'); bx(c, -0.27, -0.13, 0.27, 0.13, 7, 10, '#e0a06a'); bx(c, -0.27, -0.15, 0.27, -0.1, 12, 19, '#c98850'); }
+  if (key.startsWith('wait')) { // a waiting bench: wood, then a cushion, then a sofa; r turns it to the other wall
+    const n = +key[4] || 0, B = (x0, y0, x1, y1, z0, z1, col) => key.endsWith('r') ? bx(c, y0, x0, y1, x1, z0, z1, col) : bx(c, x0, y0, x1, y1, z0, z1, col), seat = ['#e0a06a', '#4f8fe0', '#d2505a'][n], bk = ['#c98850', '#3a74c4', '#b03c48'][n];
+    B(-0.27, -0.16, 0.27, -0.1, n > 1 ? 0 : 8, 21, bk); if (n > 1) B(-0.27, -0.1, 0.27, 0.13, 0, 7, bk); else for (const x of [-0.23, 0.17]) B(x, -0.08, x + 0.06, 0.1, 0, 7, '#56637f'); B(-0.27, -0.12, 0.27, 0.13, 7, 10, seat);
+  }
   if (key === 'bunk') { bx(c, -0.3, -0.18, 0.3, 0.2, 5, 9, '#7c8aa8'); bx(c, -0.28, -0.16, 0.28, 0.18, 9, 12, '#eaf0fa'); bx(c, -0.28, -0.16, -0.12, 0.18, 12, 15, '#ffffff'); bx(c, -0.02, -0.17, 0.29, 0.19, 11, 13, S.trim); }
   if (key === 'cabinet') { bx(c, -0.2, -0.2, 0.2, 0.2, 0, 28, S.trim); for (const z of [9, 18]) { const a = pt(-0.2, 0.2, z), b = pt(0.2, 0.2, z); ln(c, 'rgba(255,255,255,.7)', 1.3, [...a, ...b]); } }
   if (key === 'camera') { for (const d of [-6, 0, 6]) ln(c, '#39415c', 2, [0, -18, d, d ? 0 : 2]); rr(c, '#39415c', -7, -28, 14, 10, 2); el(c, '#9fdcff', 3, -23, 3.4, 3.4, '#fff', 1); rr(c, '#fff6c9', -6, -33, 7, 5, 1, '#39415c', 1); }

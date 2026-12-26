@@ -50,7 +50,7 @@ function layout() { // after any change to the plan
     const [dx, dy] = doorTile(r); r.f = field(dx, dy, b);
     r.chain = [[dx, dy]]; // the line runs from the door back toward the entrance
     for (let i = 0, [x, y] = [dx, dy]; i < 12; i++) { const n = nextTile(S.exit, x, y); if (!n || n[1] === ROWS) break; r.chain.push(n); [x, y] = n; }
-    const [w, h] = dims(r.type, r.rot); r.cx = r.x + w / 2; r.cy = r.y + h / 2;
+    const [w, h] = dims(r.type, r.rot); r.cx = r.x + w / 2; r.cy = r.y + h / 2; r.seats = r.w.length ? seatSpots(r) : [];
   }
   for (const r of S.rooms) r.coffee = Math.max(0, ...S.rooms.filter(c => c.type === 'copa' && !c.build && r.type !== 'copa' && Math.hypot(c.cx - r.cx, c.cy - r.cy) <= tune.copa_radius).map(c => (tune.copa_boost + tune.copa_boost_lv * (c.lv - 1)) * (1 + spec(c))));
 }
@@ -88,7 +88,7 @@ const postPay = (r, i, l = r.p[i]) => tune[r.type + '_pay'] * (1 + tune.up_pay *
 const postSpeed = (r, l) => (1 + tune.up_speed * (l - 1)) * (1 + tune.train_step * S.train) * (1 + (r.coffee || 0)) * (1 + spec(r));
 const postTime = (r, i, l = r.p[i]) => tune[r.type + '_time'] / postSpeed(r, l);
 const roomFlow = r => r.p.reduce((n, _, i) => n + 1 / postTime(r, i), 0), roomGain = r => r.p.reduce((n, _, i) => n + postPay(r, i) / postTime(r, i), 0); // suspects and money a second, when full
-const benchCalm = l => tune.bench_calm + tune.bench_calm_lv * (l - 1);
+const benchCalm = l => tune.bench_calm + tune.bench_calm_lv * (l - 1), benchWork = l => tune.bench_work + tune.bench_work_lv * (l - 1);
 const upBase = r => tune[r.type + '_up'] / slotStart(r);
 const upCost = (r, k = 'p', l = r.lv) => r.type === 'armas' ? tune.armas_up * tune.armas_growth ** (l - 1) : upBase(r) * (k === 'w' ? tune.bench_up : 1) * tune.up_growth ** (l - 1);
 const lvMax = (r, k = 'p') => r.type === 'armas' ? 3 : k === 'w' ? tune.bench_max : 60;
@@ -118,7 +118,7 @@ const patrolCost = () => tune.patrol_cost * tune.patrol_growth ** S.patrol;
 const busCost = () => tune.bus_cost * tune.bus_growth ** (S.bus.lv - 1);
 const busSeats = () => Math.round(tune.bus_seats + 2 * (S.bus.lv - 1));
 const trainCost = () => tune.train_cost * tune.train_growth ** S.train;
-const isRed = r => r.line.length >= tune.line_red || r.line.some(p => p.wait > patience() * 0.6);
+const isRed = r => r.line.length >= tune.line_red + Math.max(0, r.w.length - 1) || r.line.some(p => p.wait > patience() * 0.6);
 function pay(n) { if (S.cash < n) { emit('no', {}); return false; } S.cash -= n; return true; }
 const act = {
   up(r, k, i) { // one desk, bed or bench
@@ -173,6 +173,14 @@ function follow(p, f, dt, k) { // tile by tile along a field; true when on its l
   return false;
 }
 function spot(r, i) { return r.type === 'cela' ? inRoom(r, 0.42 + (i % 4) * 0.72, i < 4 ? 0.95 : 1.55) : inRoom(r, 0.5 + i, 1.52); }
+function seatSpots(r) { // the benches stand against the room's front wall, on both sides of its door
+  const D = Math.floor(TYPES[r.type].w / 2) + 0.5, b = blockedBy(S.rooms), doors = new Set(S.rooms.map(q => key(...doorTile(q)))), out = [];
+  for (let k = 0; k < 5 && out.length < BENCHES; k++) for (const s of [-1, 1]) {
+    const [x, y] = inRoom(r, D + s * (0.8 + k * 0.58), 2.32), t = key(Math.floor(x), Math.floor(y));
+    if (out.length < BENCHES && x > 0.2 && y > 0.2 && x < S.cols - 0.2 && y < ROWS - 0.2 && !b.has(t) && !(doors.has(t) && t !== key(...doorTile(r))) && t !== key(EX, ROWS - 1) && t !== key(BX, 0)) out.push([x, y]);
+  }
+  for (let i = 2; out.length < BENCHES; i++) out.push(lineSpot(r, i)); return out;
+}
 function lineSpot(r, i) { const u = i * 0.55, k = Math.min(Math.floor(u), r.chain.length - 1), a = r.chain[k], b = r.chain[Math.min(k + 1, r.chain.length - 1)], t = u - Math.floor(u); return [a[0] + 0.5 + (b[0] - a[0]) * t, a[1] + 0.5 + (b[1] - a[1]) * t]; }
 const STAGES = ['rec', 'fich', 'inter', 'cela'];
 function sendNext(p) { // the quickest room of the next stage, counting the walk and the line
@@ -208,18 +216,22 @@ function stepPerson(p, dt) {
     return;
   }
   if (p.st === 'line') {
-    const r = p.room, i = r.line.indexOf(p), a = lineSpot(r, i), at = goTo(p, a[0], a[1], dt); p.wait += i <= r.w.length ? dt / (1 + benchCalm(r.w[Math.max(0, i - 1)])) : dt; // on a bench, time weighs less
-    if (i === 0 && at && r.inn.length < r.slots) { r.line.shift(); p.slot = r.p.map((l, s) => [l, s]).filter(([, s]) => !r.inn.some(q => q.slot === s)).sort((a, b) => b[0] - a[0])[0][1]; r.inn.push(p); p.st = 'in'; p.work = 0; p.inDoor = false; return; }
-    if (p.wait > patience() && !keeps(p)) { r.line.splice(i, 1); S.lost++; for (const m of S.ms) if (mission(m.id).streak && !m.ok) m.p = 0; const f = Math.min(S.cash, postPay(r, 0) * tune.tier_pay ** p.tier * tune.fine); S.cash -= f; emit('lost', { x: p.x, y: p.y, n: f }); p.st = 'exit'; p.to = null; p.angry = true; }
+    const r = p.room, i = r.line.indexOf(p), next = i === 0 && r.inn.length < r.slots, before = r.line.slice(0, i).filter(q => q.seat === undefined).length;
+    if (!next && p.seat === undefined && !before) for (let s = 0; s < r.w.length; s++) if (!r.line.some(q => q.seat === s)) { p.seat = s; break; }
+    const sits = !next && p.seat !== undefined, a = sits ? r.seats[p.seat] : lineSpot(r, next ? 0 : before + 1), at = goTo(p, a[0], a[1], dt); p.sit = sits && at;
+    if (p.sit) { p.dx = r.rot ? 1 : 0; p.dy = r.rot ? 0 : 1; p.eased = benchWork(r.w[p.seat]); } // who sat down is calmer, and quicker to attend
+    p.wait += p.sit ? dt / (1 + benchCalm(r.w[p.seat])) : dt;
+    if (i === 0 && at && r.inn.length < r.slots) { r.line.shift(); p.slot = r.p.map((l, s) => [l, s]).filter(([, s]) => !r.inn.some(q => q.slot === s)).sort((a, b) => b[0] - a[0])[0][1]; r.inn.push(p); p.seat = undefined; p.sit = false; p.st = 'in'; p.work = 0; p.inDoor = false; return; }
+    if (p.wait > patience() && !keeps(p)) { r.line.splice(i, 1); p.seat = undefined; p.sit = false; S.lost++; for (const m of S.ms) if (mission(m.id).streak && !m.ok) m.p = 0; const f = Math.min(S.cash, postPay(r, 0) * tune.tier_pay ** p.tier * tune.fine); S.cash -= f; emit('lost', { x: p.x, y: p.y, n: f }); p.st = 'exit'; p.to = null; p.angry = true; }
     return;
   }
   if (p.st === 'in') {
     const r = p.room; if (!p.inDoor) { const [w] = [TYPES[r.type].w]; const d = inRoom(r, Math.floor(w / 2) + 0.5, 1.8); if (goTo(p, d[0], d[1], dt)) p.inDoor = true; return; }
     const a = spot(r, p.slot); if (!goTo(p, a[0], a[1], dt)) return;
     if (r.type !== 'cela') { p.dx = r.x - p.x; p.dy = r.y - p.y; }
-    p.need = postTime(r, p.slot) * (1 + tune.tier_slow * p.tier) * (p.boss ? tune.boss_slow : 1); p.work += dt; r.busy = 0.3;
+    p.need = postTime(r, p.slot) * (1 + tune.tier_slow * p.tier) * (p.boss ? tune.boss_slow : 1) / (1 + (p.eased || 0)); p.work += dt; r.busy = 0.3;
     p.hold = p.work >= p.need && r.type === 'cela' && S.back.size > 0 && inYard() >= tune.yard_max; if (p.hold) return; // no room outside: waits for the bus
-    if (p.work >= p.need) { r.inn.splice(r.inn.indexOf(p), 1); gain(postPay(r, p.slot) * tune.tier_pay ** p.tier, p.x, p.y); p.st = 'leave'; p.from = r; }
+    if (p.work >= p.need) { r.inn.splice(r.inn.indexOf(p), 1); gain(postPay(r, p.slot) * tune.tier_pay ** p.tier, p.x, p.y); p.st = 'leave'; p.eased = 0; p.from = r; }
     return;
   }
   if (p.st === 'leave') { const [dx, dy] = doorTile(p.from); if (goTo(p, dx + 0.5, dy + 0.5, dt)) { p.stage++; p.to = null; p.stage >= 4 ? close(p) : sendNext(p); } return; }
