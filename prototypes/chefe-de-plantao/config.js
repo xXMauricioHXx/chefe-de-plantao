@@ -191,7 +191,7 @@ window.CONFIG = {
   power3: { value: 22, min: 1, max: 200, step: 1 },
   bonus_lv: { value: 0.15, min: 0, max: 1, step: 0.01 }, // more room bonus per level
   power_lv: { value: 0.3, min: 0, max: 2, step: 0.05 },
-  power_other: { value: 0.55, min: 0, max: 1, step: 0.05 }, // share of the power for who is not a patrol officer
+  power_other: { value: 0.8, min: 0.1, max: 1, step: 0.05 }, // a jailer's strength next to a patrol officer's
   power_arms: { value: 0.15, min: 0, max: 1, step: 0.05 }, // per armoury level
   recruit_cost: { value: 80, min: 5, max: 5000, step: 5 },
   recruit_growth: { value: 1.22, min: 1, max: 3, step: 0.01 },
@@ -223,6 +223,7 @@ window.CONFIG = {
   op_cooldown: { value: 10, min: 0, max: 300, step: 1 },
   op_rest: { value: 45, min: 0, max: 600, step: 5 }, // seconds a beaten team rests
   op_tokens: { value: 4, min: 0, max: 50, step: 1 },
+  op_tokens_room: { value: 0.5, min: 0, max: 1, step: 0.05 }, // share of a won operation's tokens for each specialist at a room
 
   // The wanted: station level, difficulty and reward
   want0_lv: { value: 2, min: 1, max: 40, step: 1 },

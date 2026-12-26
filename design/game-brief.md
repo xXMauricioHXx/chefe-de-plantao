@@ -11,6 +11,7 @@
 - After play: "Peguei um jogo como exemplo para a questão de UI quando clica na construção" (imagem com as marcas: missões lado a lado, "Abas", "Nivel da construção", "Dados do setor")
 - After play: "A delegacia deve ser maior"
 - After play: "Os bancos parecem mais para enfeite"
+- After play: "Na seleção para operação acho que so deveria aparecer os patrulheiros e carcereiros"
 
 **Pitch:** Você é o chefe: monte a delegacia sala por sala e veja cada preso, policial e viatura transformar o caos em uma máquina que funciona sozinha.
 
@@ -58,7 +59,7 @@ Leads: gestão leva a planta, o fluxo e as missões; idle leva custos, ritmo e g
 - [x] Visual das salas: 3 estilos para trocar em cada uma *(número guessed)*
 - [x] Ganhos com o jogo fechado, e bônus opcional por anúncio *(thin stand-in)*
 - [x] Informativo de cada sala: balão ao passar o mouse e botão de informação ao clicar
-- [x] Operações para escolher, com equipe e chance de dar certo pela força dos agentes e pelo nível da operação
+- [x] Operações para escolher, com equipe só de patrulheiros e carcereiros, e chance de dar certo pela força dos agentes e pelo nível da operação
 - [x] 6 procurados que aparecem conforme o nível da delegacia *(número guessed)*
 - [x] 15 agentes com nível e raridade, melhorados com dinheiro e fichas, e bônus na sala onde ficam *(número guessed)*
 - [x] Porta dos fundos, pátio e ônibus da prisão

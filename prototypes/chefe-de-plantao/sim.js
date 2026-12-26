@@ -142,7 +142,7 @@ const act = {
   agentUp(a) { if (a.lv >= tune.agent_max || a.fi < agentTokens(a) || !pay(agentCost(a))) return false; a.fi -= agentTokens(a); a.lv++; layout(); emit('up', { agent: a.id }); return true; },
   assign(a, r) { if (a.busy) return false; if (r) for (const o of S.agents) if (o.room === r.id) o.room = 0; a.room = r ? r.id : 0; layout(); emit('assign', { r }); return true; },
   op(kind, i, team) { // sends a team out; the odds are the ones on screen
-    const o = opInfo(kind, i); if (S.op || S.opCd > 0 || !team.length || opBlock(kind, i)) return false;
+    const o = opInfo(kind, i); if (S.op || S.opCd > 0 || !team.length || !team.every(a => goesOut(a) && free(a)) || opBlock(kind, i)) return false;
     for (const a of team) a.busy = true; S.op = { kind, i, team: team.map(a => a.id), t: o.time, T: o.time, chance: chanceOf(team, o.d) }; layout();
     const c = newCar(4, 0); Object.assign(c, { kind: 'van', once: true, st: 'go', x: c.stop, y: ROWS + 1.75, op: 1 }); S.cars.push(c); S.ops++; emit('op', {}); return true;
   },
@@ -287,6 +287,7 @@ const AGENTS = [
 ];
 const agentDef = id => AGENTS.find(a => a.id === id), owned = id => S.agents.find(a => a.id === id);
 const free = a => !a.busy && a.rest <= 0;
+const goesOut = a => ['patrulheiro', 'carcereiro'].includes(agentDef(a.id).k); // only these go out on operations
 const agentBonus = (a, type) => { const d = agentDef(a.id); return tune['bonus' + d.rar] * (1 + tune.bonus_lv * (a.lv - 1)) * (d.k === TYPES[type].who ? 1 : 0.5); };
 function spec(r) { const a = S.agents.find(q => q.room === r.id); return a && free(a) ? agentBonus(a, r.type) : 0; }
 const power = a => { const d = agentDef(a.id); return tune['power' + d.rar] * (1 + tune.power_lv * (a.lv - 1)) * (d.k === 'patrulheiro' ? 1 : tune.power_other) * (1 + tune.power_arms * arms()) * (1 + gym()); };
@@ -313,6 +314,7 @@ function stepOp(dt) {
   const q = S.op; if (!q) return; q.t -= dt; if (q.t > 0) return;
   const o = opInfo(q.kind, q.i), team = q.team.map(owned), win = rng() < q.chance; S.op = null; S.opCd = tune.op_cooldown;
   for (const a of team) { a.busy = false; if (win) a.fi += o.tokens; else a.rest = tune.op_rest; } layout();
+  if (win) for (const a of S.agents) if (a.room && !goesOut(a)) a.fi += Math.round(o.tokens * tune.op_tokens_room); // the ones who hold the station learn too
   const c = newCar(4, 0); Object.assign(c, { kind: 'van', once: true, op: 1, load: [] }); S.cars.push(c);
   if (win) {
     S.opsWon++; if (q.kind === 'want') { S.want[q.i] = 1; c.load = [{ tier: o.tier, want: q.i, boss: o.boss }]; } else { S.opLv[q.i]++; c.load = Array.from({ length: o.n }, () => ({ tier: o.tier })); S.cash += o.cash; S.earned += o.cash; }
