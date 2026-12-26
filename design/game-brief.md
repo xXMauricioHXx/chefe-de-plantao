@@ -8,6 +8,7 @@
 - After play: "Poderia ter um informativo que ao clicar ou passar o mouse por cima explica oque é aquela construção"
 - After play: "Gostei do jogo, porém achei a progressão muito rapida, mas no geral o jogo é bom, oque voce imagina de proximos passos?"
 - After play: "Seleções de operações / Contratação de policial e chance das operações darem certo ou não baseado no nivel do policial ou do nivel da operação / Listagem de bandidos procurados que dependem do nvl da delegacia / A delegacia poderia ter uma porta dos fundos que seria onde o onibus da porisão passa e pega os presos das celas / Ter missões de melhorias de atualização de carros da policia, celas, enfim, todas as estruturas e aparecer as missões de 3 em 3 / Ao clicar na missão, por exemplo, de atualizar a recepção, ja deve mover para a recepção e abrir o menu de compra / Poder contratar e alocar profissionais em cada construção tendo bonûs / Ter personagens que possam ter niveis, raridades e serem melhorados com dinheiro e fichas de personagem / Pode ter construções coomo cozinha, entre outros, que vão liberando conforme a progressão e tem tempo para liberar / Pode ter mais espaços para aumentar o terreno"
+- After play: "Peguei um jogo como exemplo para a questão de UI quando clica na construção" (imagem com as marcas: missões lado a lado, "Abas", "Nivel da construção", "Dados do setor")
 
 **Pitch:** Você é o chefe: monte a delegacia sala por sala e veja cada preso, policial e viatura transformar o caos em uma máquina que funciona sozinha.
 
@@ -23,7 +24,7 @@
 
 ## Look and references
 - Look: maquete colorida e clara, sem telhado, com paredes baixas e grossas, piso com cor por sala, bonecos arredondados e luz de manhã com sombras suaves. Azul para a polícia, laranja para os presos, verde para o dinheiro, vermelho só para problema. Assinatura: a luz giratória de cada sala acende azul quando ela trabalha e vermelha quando a fila aperta. Tudo desenhado, sem emoji, sem círculos simples. *(guessed)*
-- References: Idle Police Tycoon (gerenciar a delegacia, o papel de chefe, a visão que parece 3D). Nome, arte, telas e personagens são próprios.
+- References: Idle Police Tycoon (gerenciar a delegacia, o papel de chefe, a visão que parece 3D). Nome, arte, telas e personagens são próprios. Do painel da construção da imagem vem só a organização: abas, nível, dados do setor e grade de itens.
 - View: 2.5D · Camera: isométrica fixa, com arrastar e zoom.
 
 ## First minute
@@ -47,7 +48,8 @@ Leads: gestão leva a planta, o fluxo e as missões; idle leva custos, ritmo e g
 ## Features
 - [x] Fluxo visível: viaturas, presos e policiais andando por 9 tipos de sala *(número guessed)*
 - [x] Posicionar e mudar salas de lugar numa grade, com encaixe mostrado, e três ampliações do terreno
-- [x] Melhorias baratas e frequentes por sala, com marcos que aumentam o ganho da sala
+- [x] Melhorias baratas e frequentes: cada mesa, cama e banco de espera tem nível próprio, com marcos, e juntos sobem o nível da sala, que abre novas vagas
+- [x] Painel da construção com abas (Sala, Equipe, Visual), nível, dados do setor e grade de itens
 - [x] Equipe: contratar e treinar policiais, com salários e armas que permitem operações maiores *(provisional)*
 - [x] Missões de melhoria e de casos, três de cada vez, cada vez mais difíceis
 - [x] Visual das salas: 3 estilos para trocar em cada uma *(número guessed)*

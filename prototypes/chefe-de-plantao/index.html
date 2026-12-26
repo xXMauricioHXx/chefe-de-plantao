@@ -29,8 +29,12 @@
   #lvl { background: #fff; border-radius: .8rem; padding: .3rem .6rem .4rem; box-shadow: 0 .18rem 0 #c5d3ea; font-weight: 900; font-size: .85rem; width: 6.6rem; } #lvl .pb { background: #dfe6f2; margin-top: .22rem; }
   .pb { height: .42rem; border-radius: .3rem; background: rgba(10,20,60,.45); overflow: hidden; }
   .pb i { display: block; height: 100%; border-radius: .3rem; background: #ffd45e; }
-  .ms { display: block; width: 100%; margin-top: .32rem; background: #22397a; color: #fff; border-radius: .65rem; padding: .28rem .6rem .36rem; box-shadow: 0 .14rem 0 #16275a; text-align: left; }
-  .ms .l { display: flex; gap: .5rem; font-weight: 800; font-size: .84rem; margin-bottom: .2rem; } .ms .l span:first-child { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ms .l em { font-style: normal; color: #ffe08a; }
+  .mss { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; margin-top: .45rem; }
+  .ms { display: grid; grid-template-columns: 2.1rem 1fr; grid-template-rows: 1fr auto; gap: .2rem .35rem; min-width: 0; background: #22397a; color: #fff; border-radius: .7rem; padding: .35rem .4rem .4rem; box-shadow: 0 .16rem 0 #16275a; text-align: left; }
+  .ms .mi { height: 2.1rem; align-self: center; background: center/contain no-repeat; } .ms .mi svg { width: 100%; height: 100%; display: block; }
+  .ms .mt { font-weight: 800; font-size: .74rem; line-height: 1.16; min-height: 2.6rem; display: grid; align-content: center; }
+  .ms .mf { grid-column: 1 / -1; display: flex; align-items: center; gap: .35rem; font-size: .74rem; font-weight: 900; color: #ffe08a; white-space: nowrap; }
+  .mq { position: relative; flex: 1; height: 1.05rem; border-radius: .4rem; background: #111f4d; overflow: hidden; } .mq i { position: absolute; inset: 0 auto 0 0; background: #2f7fe0; } .mq span { position: absolute; inset: 0; text-align: center; color: #fff; line-height: 1.05rem; }
   .ms.ok { background: #17864e; box-shadow: 0 .14rem 0 #0d5f35; animation: bob .7s infinite alternate ease-in-out; }
   @keyframes bob { to { transform: translateY(.18rem); } }
   #bottom { bottom: 0; padding: 0 .6rem .6rem; display: flex; gap: .35rem; align-items: flex-end; }
@@ -72,9 +76,19 @@
   .stat .red { color: #c22732; }
   .mb { position: relative; background: #dfe6f2; height: 1.25rem; border-radius: .6rem; overflow: hidden; }
   .mb i { position: absolute; inset: 0 auto 0 0; background: #ffd45e; } .mb span { position: absolute; inset: 0; text-align: center; font-size: .78rem; font-weight: 800; line-height: 1.25rem; color: #3a2f0a; }
+  #panel { position: absolute; left: 0; right: 0; bottom: 0; height: 51%; background: #dfe7f5; border-radius: 1.1rem 1.1rem 0 0; box-shadow: 0 -.4rem 1.4rem rgba(20,35,90,.3); display: flex; flex-direction: column; pointer-events: auto; }
+  .ptabs { position: absolute; right: .9rem; bottom: 100%; display: flex; gap: .3rem; } .ptabs button { background: #b9c8e6; border-radius: .8rem .8rem 0 0; padding: .3rem .7rem .2rem; font-size: .74rem; font-weight: 800; display: grid; justify-items: center; } .ptabs svg { width: 1.6rem; height: 1.6rem; } .ptabs .on { background: #22397a; color: #fff; }
+  .ph { display: flex; align-items: center; gap: .6rem; background: #22397a; color: #fff; border-radius: 1.1rem 1.1rem 0 0; padding: .5rem .8rem .55rem; } .ph .c { flex: 1; min-width: 0; text-align: center; font-weight: 900; font-size: 1.15rem; line-height: 1.2; } .ph .c em { font-style: normal; color: #ffd45e; font-size: .95rem; margin-left: .35rem; }
+  .ph .mq { height: .95rem; margin-top: .2rem; } .ph .mq i { background: #a86200; } .ph .mq span { font-size: .72rem; font-weight: 800; line-height: .95rem; } .ph .x { margin: 0; color: #22305c; } .ph .inf { margin: 0; }
+  .pd { display: grid; grid-template-columns: 1.15fr 1fr; gap: .1rem .8rem; background: #fff; margin: .5rem .6rem 0; border-radius: .8rem; padding: .4rem .7rem; font-size: .8rem; font-weight: 700; color: #45547d; } .pd b { color: #1c5fb8; float: right; } .pd .w { grid-column: 1 / -1; } .pd .red, .pd .red b { color: #b3202c; }
+  .pbd { flex: 1; overflow-y: auto; padding: .5rem .6rem .7rem; touch-action: pan-y; } .pbd > .card { background: #fff; border: 0; border-radius: .8rem; padding: .45rem .6rem; margin-bottom: .4rem; }
+  .itc .pic { width: 3.6rem; background-color: #e6ecf7; } .itc .mb { height: 1.05rem; margin: .2rem 0; } .itc .mb span { line-height: 1.05rem; font-size: .72rem; }
+  .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: .45rem; padding-top: .35rem; } .tile { position: relative; background: #fff; border-radius: .75rem; padding: .15rem .2rem .3rem; font-size: .74rem; font-weight: 800; text-align: center; box-shadow: 0 .15rem 0 #b9c6de; } .tile div { height: 2.5rem; background: center/contain no-repeat; }
+  .tile.on { background: #ffe08a; box-shadow: 0 .15rem 0 #d9b24a; } .tile.new { background: #d5efdf; color: #14663a; } .tile.lock { background: #c6d1e6; color: #44527a; } .tile.lock div { filter: grayscale(1) opacity(.45); } .tile.new div { filter: opacity(.6); } .tile.lock.on, .tile.new.on { background: #ffe08a; color: #22305c; }
+  .tile u { position: absolute; right: -.2rem; top: -.35rem; width: 1.15rem; height: 1.15rem; border-radius: .4rem; background: #147544; color: #fff; text-decoration: none; line-height: 1.15rem; } .tile svg { position: absolute; right: .25rem; top: .25rem; width: 1rem; height: 1rem; }
   .sty { flex: 1; border-radius: .7rem; padding: .25rem; background: #e6ecf7; font-size: .78rem; font-weight: 800; text-align: center; } .sty.on { background: #ffe08a; }
   .sty div { height: 3rem; background: center/contain no-repeat; }
-  #toast { top: 12.6rem; display: grid; gap: .3rem; justify-items: center; pointer-events: none; }
+  #toast { top: 10rem; display: grid; gap: .3rem; justify-items: center; pointer-events: none; }
   #toast div { pointer-events: none; background: #22305c; color: #fff; font-weight: 800; font-size: .88rem; padding: .35rem .8rem; border-radius: .7rem; } #toast .bad { background: #b3202c; } #toast .good { background: #147544; }
   .modal { position: absolute; inset: 0; background: rgba(28,45,105,.72); display: grid; place-items: center; padding: 1.2rem; text-align: center; }
   .modal .box { background: #fff; border-radius: 1.2rem; padding: 1.2rem 1.2rem 1.3rem; width: 100%; max-width: 24rem; box-shadow: 0 .35rem 0 #c5d3ea; }
@@ -116,7 +130,7 @@ function rng() { // mulberry32; every gameplay random call reads this, never Mat
 }
 const events = []; // window.game.events
 const $ = id => document.getElementById(id), stage = $('stage'), canvas = $('game');
-let scene = 'title', sheet = null, sel = null, placing = null, info = null, tip = null, tab = 'agents', opSel = null, card = null, away = null, video = null, vt = 0;
+let scene = 'title', sheet = null, sel = null, placing = null, info = null, tip = null, tab = 'agents', ptab = 'items', it = { k: 'p', i: 0 }, opSel = null, card = null, away = null, video = null, vt = 0;
 
 // ---- Input: keys by position (event.code), OS key repeat ignored ------------------------
 const down = new Set(), hit = new Set();
@@ -167,7 +181,13 @@ const ICON = {
   info: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="7" fill="#2459b8"/><path d="M12 11v6" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M12 6.800v.1" stroke="#fff" stroke-width="3.400" stroke-linecap="round"/></svg>',
   mute: '<svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z" fill="#8492b3"/><path d="M16 9l5 6M21 9l-5 6" stroke="#b3202c" stroke-width="2" stroke-linecap="round"/></svg>',
 };
+ICON.look = '<svg viewBox="0 0 24 24"><path d="M4 3h13v6H4z" fill="#ff9a3d" stroke="#22305c" stroke-width="1.600" stroke-linejoin="round"/><path d="M17 6h3v6h-9v3" fill="none" stroke="#22305c" stroke-width="1.800"/><path d="M9.500 15h3v6.500h-3z" fill="#ffd45e" stroke="#22305c" stroke-width="1.600" stroke-linejoin="round"/></svg>';
+ICON.file = '<svg viewBox="0 0 24 24"><path d="M3 5h7l2 2.500h9V20H3z" fill="#ffd45e" stroke="#0f1b45" stroke-width="1.600" stroke-linejoin="round"/><path d="m8 13.500 3 3 5-5.500" fill="none" stroke="#17864e" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ICON.lock = '<svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#33415f" stroke-width="3"/><rect x="4" y="11" width="16" height="11" rx="3" fill="#33415f"/></svg>';
 const pics = {};
+function artPic(id, w, h, x, y, k, f) { if (pics[id]) return pics[id]; const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.translate(x, y); g.scale(k, k); f(g); return pics[id] = `url(${c.toDataURL()})`; }
+const propPic = (p, st = 0) => artPic('pp' + p + st, 170, 130, 85, p === 'wait' ? 94 : 96, p === 'wait' ? 3.8 : 2.7, g => prop(g, p, st));
+const carPic = () => artPic('car', 200, 150, 100, 100, 1.6, g => carArt(g, 'patrol'));
 function facePic(kind, look, id) { // a head-and-shoulders portrait
   if (pics[id]) return pics[id]; const c = document.createElement('canvas'); c.width = 150; c.height = 160; const g = c.getContext('2d'); g.translate(75, 158); g.scale(2.75, 2.75); figure(g, kind, false, null, look); return pics[id] = `url(${c.toDataURL()})`;
 }
@@ -192,24 +212,28 @@ const inf = t => `<button class="inf" data-a="i:${t}" aria-label="O que é: ${TY
 const more = () => `+${Math.round((tune.milestone_mult - 1) * 100)}%`;
 const toasts = [];
 function toast(s, cls = '') { toasts.push({ s, cls, t: 2.8 }); if (toasts.length > 3) toasts.shift(); }
+function missionArt(M) { // [picture, drawn icon]
+  if (M.it === 'bench') return [propPic('wait')]; if (M.type) return [roomPic(M.type, 0)]; if (M.tab === 'look') return [0, ICON.look]; if (M.go === '#cars') return M.id === 'bus3' ? [artPic('bus', 260, 200, 130, 145, 1.35, g => carArt(g, 'bus'))] : [carPic()];
+  if (M.go in POST && M.tab !== 'crew') return [propPic(POST[M.go][0])]; return [0, { '#ops': ICON.op, '#want': ICON.want, '#build': ICON.build, '#agents': ICON.team }[M.go] || (M.tab ? ICON.team : ICON.file)];
+}
 function hud() {
   if (!S) return; const play = scene === 'play' || scene === 'pause' || scene === 'results';
   if (play) {
     const net = S.rate - wages();
     put('top', `<div class="bar"><div class="cash"><b>${rs(S.shown ?? S.cash)}</b><span>${net >= 0 ? '+' : '−'}${rs(Math.abs(net))}/s · salários ${rs(wages())}/s</span></div><div id="lvl">Nível ${S.lvl}<div class="pb"><i style="width:${S.xp / xpNeed(S.lvl) * 100}%"></i></div></div><div class="sp"></div>
       <button class="ib" data-a="mute" aria-label="Som">${muted ? ICON.mute : ICON.snd}</button><button class="ib" data-a="pause" aria-label="Pausa">${ICON.pause}</button></div>
-      ${S.ms.map(m => { const M = mission(m.id), v = Math.min(mVal(m), M.n()); return `<button class="ms ${m.ok ? 'ok' : ''}" data-a="m:${m.id.replace(/:/g, '.')}"><div class="l"><span>${M.t()}</span>${m.ok ? `<span>Receber ${rs(mPay(m))}</span>` : `<span>${v}/${M.n()}${M.time ? ` · ${Math.ceil(M.time() - m.t)} s` : ''}</span><em>${rs(mPay(m))}</em>`}</div><div class="pb"><i style="width:${v / M.n() * 100}%"></i></div></button>`; }).join('')}`, 'ui');
+      <div class="mss">${S.ms.map(m => { const M = mission(m.id), v = Math.min(mVal(m), M.n()), [pic, ic] = missionArt(M); return `<button class="ms ${m.ok ? 'ok' : ''}" data-a="m:${m.id.replace(/:/g, '.')}"><div class="mi"${pic ? ` style="background-image:${pic}"` : ''}>${ic || ''}</div><div class="mt">${M.t()}</div><div class="mf">${m.ok ? `Receber ${rs(mPay(m))}` : `<div class="mq"><i style="width:${v / M.n() * 100}%"></i><span>${M.time ? `${Math.ceil(M.time() - m.t)} s · ` : ''}${v}/${M.n()}</span></div>${rs(mPay(m))}`}</div></button>`; }).join('')}</div>`, 'ui');
     put('toast', toasts.map(t => `<div class="${t.cls}">${t.s}</div>`).join(''), 'ui');
     if (placing) {
       const why = placing.why;
-      put('sheet', null); put('bottom', `<div class="place">${placing.room ? 'Mover' : 'Posicionar'}: ${TYPES[placing.type].name}<div class="why ${why ? 'red' : 'gr'}">${why || 'Encaixa aqui. Arraste para mudar'}</div>
+      put('sheet', null); put('panel', null); put('bottom', `<div class="place">${placing.room ? 'Mover' : 'Posicionar'}: ${TYPES[placing.type].name}<div class="why ${why ? 'red' : 'gr'}">${why || 'Encaixa aqui. Arraste para mudar'}</div>
         <div class="row"><button class="buy no" data-a="pcancel">Cancelar</button><button class="buy b2" data-a="pturn">Girar</button><button class="buy ${why ? 'no' : ''}" data-a="pok">Colocar${placing.room ? '' : `<small>${price(buildCost(placing.type))}</small>`}</button></div></div>`, 'ui');
     } else {
       const q = S.op, hot = !q && S.opCd <= 0 && !sheet && S.ms.some(m => m.id === 'ops1'), nav = (k, ic, l, c) => `<button class="nav ${sheet === k ? 'on' : ''} ${c ? 'call' : ''}" data-a="s:${k}">${ic}${l}</button>`;
-      put('bottom', nav('build', ICON.build, 'Construir', !sheet && S.ms.some(m => m.id === 'fich2' && !m.ok) && !S.ms.some(m => m.id === 'fich3') && countOf('fich') < 2) + nav('team', ICON.team, 'Equipe') + nav('ops', ICON.op, q ? `${Math.ceil(q.t)} s` : 'Operações', hot) + nav('want', ICON.want, 'Procurados') + nav('gift', ICON.gift, 'Bônus'), 'ui');
+      if (sheet === 'room' && sel) put('bottom', null); else put('bottom', nav('build', ICON.build, 'Construir', !sheet && S.ms.some(m => m.id === 'fich2' && !m.ok) && !S.ms.some(m => m.id === 'fich3') && countOf('fich') < 2) + nav('team', ICON.team, 'Equipe') + nav('ops', ICON.op, q ? `${Math.ceil(q.t)} s` : 'Operações', hot) + nav('want', ICON.want, 'Procurados') + nav('gift', ICON.gift, 'Bônus'), 'ui');
       sheetHud();
     }
-  } else for (const z of ['top', 'toast', 'bottom', 'sheet']) put(z, null);
+  } else for (const z of ['top', 'toast', 'bottom', 'sheet', 'panel']) put(z, null);
   modalHud(); tipHud();
 }
 function tipHud() { // the balloon under the mouse; a finger uses the information button instead
@@ -229,28 +253,48 @@ function teamPick() { // who goes, and the odds
     <div class="stat">Quem está numa sala deixa o posto até voltar. Se der errado, a equipe só descansa um pouco.</div>
     <div class="row foot"><button class="buy no" data-a="opback">Voltar</button><button class="buy ${why ? 'no' : ''}" data-a="opgo">${why || 'Enviar equipe'}</button></div>`;
 }
+const support2 = (r, l) => (tune[{ copa: 'copa_boost', cozi: 'cozi_calm', enf: 'enf_heal', acad: 'acad_power' }[r.type]] + tune[{ copa: 'copa_boost_lv', cozi: 'cozi_calm_lv', enf: 'enf_heal_lv', acad: 'acad_power_lv' }[r.type]] * (l - 1)) * (1 + spec(r));
+const HELP = { copa: 'Trabalho mais rápido por perto', cozi: 'Mais paciência nas filas', enf: 'Descanso mais rápido', acad: 'Mais força nas operações' };
+function roomData(r) { // the numbers of this room, kept apart from the buttons
+  if (r.build) return `<div class="w">Em obras <b>pronta em ${Math.ceil(r.build)} s</b></div>`;
+  if (r.type === 'armas') return `<div class="w">Prende casos até <b>${CASE[arms()]}</b></div><div class="w">${r.lv < 3 ? `No próximo nível <b>${CASE[r.lv + 1]}</b>` : 'Já dá para prender Dom Barroso.'}</div>`;
+  if (!r.w.length) return `<div class="w">${HELP[r.type]} <b>+${pct(support2(r, r.lv))}</b></div>${r.type === 'copa' ? `<div class="w">No alcance <b>${S.rooms.filter(q => q.coffee).map(q => TYPES[q.type].name).join(', ') || 'nenhuma sala'}</b></div>` : ''}`;
+  const red = isRed(r), hold = r.inn.some(p => p.hold);
+  return `<div>Ganho máximo <b>${rs(roomGain(r) * 60)}/min</b></div><div>Policiais <b>${r.type === 'cela' ? 1 : r.slots}</b></div><div>Tempo por preso <b>${num(postTime(r, r.p.indexOf(r.lv)))} s</b></div><div class="${red ? 'red' : ''}">Presos <b>${r.inn.length} de ${r.slots} · fila ${r.line.length}</b></div>${hold ? '<div class="w red">Pátio cheio: melhore o ônibus em Equipe, Viaturas</div>' : ''}`;
+}
+function itemCard(r) { // the chosen desk, bed or bench
+  const { k, i } = it, own = i < r[k].length, l = r[k][i], one = spotMax(r, k) === 1, nm = `${k === 'w' ? 'Banco de espera' : POST[r.type][1]}${one ? '' : ' ' + (i + 1)}`, pic = `<div class="pic" style="background-image:${propPic(k === 'w' ? 'wait' : POST[r.type][0], r.style)}"></div>`;
+  if (!own) {
+    const need = spotOpen(r, k, i), prev = i > r[k].length, ok = !prev && rank(r) >= need, c = spotCost(r, k);
+    return `<div class="card itc">${pic}<div class="tx"><b>${nm}</b>${ok ? k === 'w' ? 'Mais um lugar na fila com paciência maior.' : r.type === 'cela' ? 'Mais um preso por vez na Cela.' : `Vem com ${TYPES[r.type].slot}: mais um preso por vez.` : rank(r) < need ? `Abre com a sala no nível ${need}.` : 'Compre o anterior primeiro.'}</div>${ok ? btn('spot', 'Comprar', c, price(c), 'b2') : `<button class="buy no">${ICON.lock.replace('<svg', '<svg width="22" height="22"')}</button>`}</div>`;
+  }
+  const mx = l >= lvMax(r, k), c = upCost(r, k, l), work = r.w.length > 0, nx = work && k === 'p' ? miles().find(m => m > l) : 0, pv = [0, ...miles()].filter(m => m <= l).pop(), to = (a, b) => mx || a === b ? `<b style="display:inline;font-size:inherit">${a}</b>` : `${a} → <b style="display:inline;font-size:inherit">${b}</b>`;
+  const fx = k === 'w' ? `Paciência ${to('+' + pct(benchCalm(l)), '+' + pct(benchCalm(l + 1)))}` : r.type === 'armas' ? `Casos até ${to(CASE[l], CASE[l + 1])}` : !work ? `Efeito ${to('+' + pct(support2(r, l)), '+' + pct(support2(r, l + 1)))}` : `${to(rs(postPay(r, i)), rs(postPay(r, i, l + 1)))} por preso<br>${to(num(postTime(r, i)), num(postTime(r, i, l + 1)))} s de trabalho`;
+  return `<div class="card itc">${pic}<div class="tx"><b>${nm} · nível ${l}</b>${nx ? `<div class="mb"><i style="width:${(l - pv) / (nx - pv) * 100}%"></i><span>Nível ${nx}: ${more()} de ganho</span></div>` : ''}${fx}</div>${mx ? '<button class="buy no">Máximo</button>' : btn('up', 'Melhorar', c, price(c))}</div>`;
+}
+function itemTiles(r) {
+  let h = ''; for (const k of ['p', 'w']) for (let i = 0; i < spotMax(r, k); i++) {
+    const own = i < r[k].length, ok = !own && i === r[k].length && rank(r) >= spotOpen(r, k, i), l = r[k][i], hot = own ? l < lvMax(r, k) && S.cash >= upCost(r, k, l) : ok && S.cash >= spotCost(r, k);
+    h += `<button class="tile ${own ? '' : ok ? 'new' : 'lock'} ${it.k === k && it.i === i ? 'on' : ''}" data-a="it:${k}.${i}" aria-label="${k === 'w' ? 'Banco' : POST[r.type][1]} ${i + 1}"><div style="background-image:${propPic(k === 'w' ? 'wait' : POST[r.type][0], r.style)}"></div>${own ? 'Nível ' + l : ok ? 'Comprar' : 'No nível ' + spotOpen(r, k, i)}${hot ? '<u>+</u>' : ''}${own || ok ? '' : ICON.lock}</button>`;
+  }
+  return `<div class="tiles">${h}</div>`;
+}
+function roomPanel(r) {
+  const T = TYPES[r.type], l = rank(r), w = r.w.length > 0, a0 = ptsFor(l), a1 = ptsFor(l + 1), pt2 = roomPts(r), full = !w && r.lv >= lvMax(r), cur2 = seatOf(r); let bd = '';
+  if (r.build) bd = `<div class="card"><div class="mb" style="flex:1"><i style="width:${(1 - r.build / r.wait) * 100}%"></i></div></div><div class="row"><button data-a="finish" class="buy b2 ${S.adCd > 0 ? 'no' : ''}">Terminar agora<small>${S.adCd > 0 ? Math.ceil(S.adCd) + ' s' : 'ver vídeo'}</small></button><button data-a="move" class="buy b2">Mover<small>grátis</small></button></div>`;
+  else if (ptab === 'items') bd = itemCard(r) + itemTiles(r);
+  else if (ptab === 'crew') bd = `<div class="stat">Um especialista por sala. ${KIND_LABEL[T.who]} rende o dobro aqui.</div>` + [...S.agents].sort((a, b) => (b === cur2) - (a === cur2) || agentBonus(b, r.type) - agentBonus(a, r.type)).map(a => { const d = agentDef(a.id), on = a === cur2; return `<div class="card">${por(d)}<div class="tx"><b>${d.name}</b><span class="t${d.rar}">${RARITY[d.rar]}</span> · ${KIND_LABEL[d.k]} · nível ${a.lv}<br>Bônus aqui: +${pct(agentBonus(a, r.type))} · ${state(a)}</div><button class="buy ${a.busy || on ? 'no' : 'b2'}" data-a="as:${on ? '-' : a.id}">${on ? 'Retirar' : 'Alocar'}</button></div>`; }).join('') + '<div class="stat">Consiga mais agentes em Equipe, Agentes.</div>';
+  else bd = `<div class="row" style="margin-top:0">${STYLES.map((s, i) => `<button class="sty ${r.style === i ? 'on' : ''}" style="${r.style === i ? '' : 'background:#fff'}" data-a="st:${i}"><div style="background-image:${roomPic(r.type, i)}"></div>${s.name}${r.style === i ? '' : ' · ' + price(tune.style_cost)}</button>`).join('')}</div><div class="row"><button data-a="move" class="buy b2">Mover a sala<small>grátis</small></button></div>`;
+  const tb = (k, ic, s) => `<button class="${ptab === k ? 'on' : ''}" data-a="pt:${k}">${ic}${s}</button>`;
+  const parts = [r.build ? '' : tb('items', ICON.build, 'Sala') + tb('crew', ICON.team, 'Equipe') + tb('look', ICON.look, 'Visual'),
+    `${inf(r.type)}<div class="c">${T.name}<em>Nível ${l}</em><div class="mq"><i style="width:${w ? (pt2 - a0) / (a1 - a0) * 100 : full ? 100 : l / lvMax(r) * 100}%"></i><span>${w ? `${pt2 - a0} de ${a1 - a0} melhorias` : full ? 'Nível máximo' : `Máximo: ${lvMax(r)}`}</span></div></div><button class="x" data-a="close">Fechar</button>`, roomData(r), bd];
+  const kd = r.id + ptab + (r.build > 0); if (!zones.panel || zones.panel.kind !== kd) { put('panel', null); put('panel', '<div class="ptabs"></div><div class="ph"></div><div class="pd"></div><div class="pbd"></div>'); zones.panel.kind = kd; zones.panel.parts = []; }
+  const z = zones.panel; parts.forEach((h, i) => { if (z.parts[i] !== h) { z.parts[i] = h; z.el.children[i].innerHTML = h; } });
+}
 function sheetHud() {
+  if (sheet === 'room' && sel) { put('sheet', null); return roomPanel(sel); } put('panel', null);
   let hd = '', bd = '';
-  if (sheet === 'room' && sel) {
-    const r = sel, T = TYPES[r.type], c = upCost(r), nx = miles().find(m => m > r.lv), pv = [0, ...miles()].filter(m => m <= r.lv).pop();
-    hd = `${T.name}<small>nível ${r.lv}</small>${inf(r.type)}`;
-    if (r.build) bd = `<div class="stat">Em obras: pronta em <b>${Math.ceil(r.build)} s</b></div><div class="mb"><i style="width:${(1 - r.build / r.wait) * 100}%"></i></div><div class="row"><button data-a="finish" class="buy b2 ${S.adCd > 0 ? 'no' : ''}">Terminar agora<small>${S.adCd > 0 ? Math.ceil(S.adCd) + ' s' : 'ver vídeo'}</small></button><button data-a="move" class="buy b2">Mover<small>grátis</small></button></div>`;
-    else {
-      const eff = (v, s) => `<div class="stat">${s} <b>${pct(v)}</b>.</div>`;
-      if (r.type === 'armas') bd = `<div class="stat">Casos até: <b>${CASE[arms()]}</b>. ${r.lv < 3 ? `Próximo nível: <b>${CASE[r.lv + 1]}</b>, que paga bem mais.` : 'Armas no máximo: já dá para prender Dom Barroso.'}</div>`;
-      else if (r.type === 'copa') bd = `<div class="stat">Salas no alcance trabalham <b>${pct((tune.copa_boost + tune.copa_boost_lv * (r.lv - 1)) * (1 + spec(r)))} mais rápido</b>: ${S.rooms.filter(q => q.coffee).map(q => TYPES[q.type].name).join(', ') || 'nenhuma sala por perto'}.</div>`;
-      else if (r.type === 'cozi') bd = eff(kitchen(), 'Paciência nas filas: mais'); else if (r.type === 'enf') bd = eff(clinic(), 'Descanso dos feridos mais rápido em'); else if (r.type === 'acad') bd = eff(gym(), 'Força das equipes: mais');
-      else bd = `<div class="stat">${rs(roomPay(r))} por preso · ${num(roomTime(r))} s cada${r.coffee ? ' · com café' : ''}<br>${r.inn.some(p => p.hold) ? '<span class="red">Pátio cheio: presos esperam o ônibus. Melhore o ônibus em Equipe</span>' : `Ocupação ${r.inn.length} de ${r.slots} · <span class="${isRed(r) ? 'red' : ''}">fila ${r.line.length}${isRed(r) ? ': melhore, contrate ou construa outra' : ''}</span>`}</div>
-        <div class="mb"><i style="width:${nx ? (r.lv - pv) / (nx - pv) * 100 : 100}%"></i><span>${nx ? `Nível ${nx}: ${more()} de ganho` : 'Todos os marcos'}</span></div>`;
-      bd += '<div class="row">'; if (r.lv < lvMax(r)) bd += btn('up', 'Melhorar', c, price(c)); if (r.slots < T.max) bd += btn('slot', r.type === 'cela' ? 'Mais 1 vaga' : `Contratar ${T.slot}`, slotCost(r), price(slotCost(r)), 'b2'); bd += '<button data-a="move" class="buy b2">Mover<small>grátis</small></button></div>';
-      const a = seatOf(r), d = a && agentDef(a.id);
-      bd += `<div class="card" style="margin-top:.4rem">${d ? por(d) : ''}<div class="tx"><b>Especialista: ${d ? d.name : 'vaga livre'}</b>${d ? `${free(a) ? `Efeito da sala +${pct(agentBonus(a, r.type))}` : state(a)}` : `Aloque um agente. ${KIND_LABEL[T.who]} rende o dobro aqui.`}</div><button class="buy b2" data-a="s:seat">${d ? 'Trocar' : 'Alocar'}</button></div>`;
-      bd += `<div class="row">${STYLES.map((s, i) => `<button class="sty ${r.style === i ? 'on' : ''}" data-a="st:${i}"><div style="background-image:${roomPic(r.type, i)}"></div>${s.name}${r.style === i ? '' : ' · ' + price(tune.style_cost)}</button>`).join('')}</div>`;
-    }
-  } else if (sheet === 'seat' && sel) {
-    hd = `Especialista<small>${TYPES[sel.type].name}</small>`; const cur = seatOf(sel);
-    bd = [...S.agents].sort((a, b) => agentBonus(b, sel.type) - agentBonus(a, sel.type)).map(a => { const d = agentDef(a.id), on = a === cur; return `<div class="card">${por(d)}<div class="tx"><b>${d.name}</b><span class="t${d.rar}">${RARITY[d.rar]}</span> · ${KIND_LABEL[d.k]} · nível ${a.lv}<br>Bônus aqui: +${pct(agentBonus(a, sel.type))} · ${state(a)}</div><button class="buy ${a.busy ? 'no' : on ? 'no' : 'b2'}" data-a="as:${on ? '-' : a.id}">${on ? 'Retirar' : 'Alocar'}</button></div>`; }).join('') + '<div class="stat">Consiga mais agentes em Equipe, Agentes.</div>';
-  } else if (sheet === 'build') {
+  if (sheet === 'build') {
     hd = 'Construir'; const p = plot();
     if (p < 3) bd += `<div class="card"><div class="tx"><b>${p ? 'Mais um terreno' : 'Terreno ao lado'} (${p} de 3)</b>${S.lvl >= tune['land_open' + p] ? 'Quatro colunas a mais para novas salas.' : `À venda com a delegacia no nível ${tune['land_open' + p]}.`}</div>${S.lvl >= tune['land_open' + p] ? btn('land', price(tune['land_cost' + p]), tune['land_cost' + p]) : ''}</div>`;
     const rc = t => { const n = countOf(t), full = n >= buildMax(t), ok = unlocked(t); return `<div class="card" data-i="${t}"><div class="pic" style="background-image:${roomPic(t, 0)}${ok ? '' : ';filter:grayscale(1) opacity(.5)'}"></div><div class="tx"><b>${TYPES[t].name}${inf(t)}</b>${TYPES[t].d} ${ok ? `Você tem ${n}. Obra: ${span(buildTime(t))}.` : `Abre no nível ${openAt(t)}.`}</div>${!ok ? '' : full ? '<button class="buy no">Completo</button>' : btn('b:' + t, price(buildCost(t)), buildCost(t))}</div>`; };
@@ -317,14 +361,14 @@ function doAct(a) {
   else if (k === 'i') { info = v; tip = null; } else if (k === 'iok') info = null;
   else if (k === 'cardok') card = null;
   else if (k === 'm') { const m = S.ms.find(q => q.id === v.replace(/\./g, ':')); if (m) m.ok ? claim(m) : goMission(mission(m.id)); }
-  else if (k === 's') { opSel = null; if (v === 'seat') sheet = 'seat'; else { sheet = sheet === v ? null : v; sel = null; } } else if (k === 'close') { if (sheet === 'seat') sheet = 'room'; else { sheet = null; sel = null; } opSel = null; }
+  else if (k === 's') { opSel = null; sheet = sheet === v ? null : v; sel = null; } else if (k === 'close') sheet = sel = opSel = null; else if (k === 'pt') ptab = v; else if (k === 'it') it = { k: v[0], i: +v.slice(2) };
   else if (k === 'tab') tab = v; else if (k === 'recruit') act.recruit(); else if (k === 'ag') { const a = owned(v); if (a.fi < agentTokens(a)) { sfx.no(); toast('Faltam fichas: vença operações com este agente'); } else act.agentUp(a); }
-  else if (k === 'as' && r) { const a = v === '-' ? seatOf(r) : owned(v); if (a && act.assign(a, v === '-' ? null : r)) sheet = 'room'; else sfx.no(); }
+  else if (k === 'as' && r) { const a = v === '-' ? seatOf(r) : owned(v); if (!a || !act.assign(a, v === '-' ? null : r)) sfx.no(); }
   else if (k === 'os') { const [q, i] = v.split('.'); opSel = { kind: q, i: +i, team: [] }; }
   else if (k === 'tp' && opSel) { const t = opSel.team, i = t.indexOf(v); if (i >= 0) t.splice(i, 1); else if (t.length < 3 && free(owned(v))) t.push(v); else sfx.no(); }
   else if (k === 'opback') opSel = null; else if (k === 'opgo' && opSel) { if (act.op(opSel.kind, opSel.i, opSel.team.map(owned))) sheet = opSel = null; else sfx.no(); }
   else if (k === 'finish' && r) { if (S.adCd <= 0) video = { t: tune.ad_len, f: () => { S.adCd = tune.ad_cooldown; act.finish(r); } }; }
-  else if (k === 'up' && r) act.up(r); else if (k === 'slot' && r) act.slot(r); else if (k === 'st' && r) act.style(r, +v); else if (k === 'move' && r) lift(r);
+  else if (k === 'up' && r) act.up(r, it.k, it.i); else if (k === 'spot' && r) act.spot(r, it.k); else if (k === 'st' && r) act.style(r, +v); else if (k === 'move' && r) lift(r);
   else if (k === 'car' || k === 'patrol' || k === 'train' || k === 'bus') act[k](); else if (k === 'land') { if (act.land()) sheet = null; }
   else if (k === 'b') { if (S.cash < buildCost(v)) emit('no', {}); else beginPlace(v); }
   else if (k === 'ad') { if (S.adCd <= 0) video = { t: tune.ad_len, f: () => act.ad(v) }; }
@@ -333,11 +377,11 @@ function doAct(a) {
 }
 $('hud').addEventListener('pointermove', e => { const c = e.pointerType === 'mouse' && e.target.closest('[data-i]'); tip = c ? { type: c.dataset.i, x: e.clientX, y: e.clientY } : null; tipHud(); });
 stage.addEventListener('pointerleave', () => { tip = null; tipHud(); });
-function openRoom(r) { sel = r; sheet = 'room'; opSel = null; if (view) view.look(r); }
+function openRoom(r, i, t) { if (sel !== r || i || t) { it = i || { k: 'p', i: r.p.indexOf(Math.min(...r.p)) }; ptab = t || 'items'; } sel = r; sheet = 'room'; opSel = null; if (view) view.look(r); }
 function goMission(M) { // straight to where the mission is done
   const g = M.go; opSel = null; sel = null;
   if (g === '#build') sheet = 'build'; else if (g === '#ops') sheet = 'ops'; else if (g === '#want') sheet = 'want'; else if (g === '#agents' || g === '#cars') { sheet = 'team'; tab = g.slice(1); }
-  else { const pool = S.rooms.filter(r => g ? r.type === g : isRed(r)).sort((a, b) => b.lv - a.lv), r = pool[0] || S.rooms.filter(q => WORK.includes(q.type)).sort((a, b) => b.line.length - a.line.length)[0]; if (r) openRoom(r); }
+  else { const pool = S.rooms.filter(r => g ? r.type === g : isRed(r)).sort((a, b) => b.lv - a.lv), r = pool[0] || S.rooms.filter(q => WORK.includes(q.type)).sort((a, b) => b.line.length - a.line.length)[0]; if (r) openRoom(r, M.it === 'top' ? { k: 'p', i: r.p.indexOf(r.lv) } : M.it === 'bench' ? { k: 'w', i: r.w.indexOf(Math.max(...r.w)) } : M.it === 'new' ? { k: 'p', i: Math.min(r.p.length, spotMax(r, 'p') - 1) } : null, M.tab); }
 }
 let armed = null; // a button fires on release over the same one, even if the page was redrawn between
 $('hud').addEventListener('pointerdown', e => { const b = e.target.closest('[data-a]'); armed = b && b.dataset.a; });
@@ -367,7 +411,7 @@ function step() {
     if (away && pressed('Enter')) doAct('away');
     if ((info || card) && (pressed('Escape') || pressed('Enter'))) info = card = null; else if (pressed('Escape') && (placing || sheet)) { placing = sheet = sel = opSel = null; } else if (pressed('KeyP') || pressed('Escape')) scene = 'pause';
     if (pressed('KeyB')) doAct('s:build'); if (pressed('KeyE')) doAct('s:team'); if (pressed('KeyO')) doAct('s:ops'); if (pressed('KeyC')) doAct('s:want'); if (pressed('Space')) claim(S.ms.find(m => m.ok));
-    if (pressed('KeyU')) { const r = S.rooms.filter(q => !q.build && q.lv < lvMax(q)).sort((a, b) => upCost(a) - upCost(b))[0]; if (r) act.up(r); }
+    if (pressed('KeyU')) { const q = S.rooms.filter(r => !r.build).flatMap(items).filter(q => q.l < lvMax(q.r, q.k)).sort((a, b) => upCost(a.r, a.k, a.l) - upCost(b.r, b.k, b.l))[0]; if (q) act.up(q.r, q.k, q.i); }
     if (placing) { const q = placing, o = [q.x, q.y]; if (pressed('ArrowLeft')) q.x--; if (pressed('ArrowRight')) q.x++; if (pressed('ArrowUp')) q.y--; if (pressed('ArrowDown')) q.y++; if (o[0] !== q.x || o[1] !== q.y) fitPlace(); if (pressed('KeyR')) doAct('pturn'); if (pressed('Enter')) doAct('pok'); }
     if (!away && !video) simStep(STEP);
     S.shown = Math.abs(S.cash - (S.shown ?? S.cash)) < 0.5 ? S.cash : S.shown + (S.cash - S.shown) * 0.16;
@@ -391,7 +435,7 @@ class Game extends Phaser.Scene {
   }
   img(k, x, y, d) { const o = this.org[k]; return this.add.image(x, y, k).setOrigin(o[0], o[1]).setScale(o[2]).setDepth(d); }
   create() {
-    this.org = {}; this.people = new Map(); this.cars = new Map(); this.rooms = new Map(); this.pops = []; this.fx = []; this.cam = { x: 0, y: 150, z: 1, tx: 0, ty: 150, tz: 1 };
+    this.org = {}; this.people = new Map(); this.cars = new Map(); this.rooms = new Map(); this.seats = new Map(); this.pops = []; this.fx = []; this.cam = { x: 0, y: 150, z: 1, tx: 0, ty: 150, tz: 1 };
     const sheetC = document.createElement('canvas'); sheetC.width = CW * TX * (FR + 1); sheetC.height = CH * TX * KINDS.length * 2; const g = sheetC.getContext('2d');
     KINDS.forEach((k, i) => { for (let b = 0; b < 2; b++) for (let f = 0; f <= FR; f++) { g.setTransform(TX, 0, 0, TX, (f + 0.5) * CW * TX, ((i * 2 + b + 1) * CH - 9) * TX); figure(g, k, !!b, f === FR ? null : f / FR * TAU); } });
     const ft = this.textures.addCanvas('people', sheetC); KINDS.forEach((k, i) => { for (let b = 0; b < 2; b++) for (let f = 0; f <= FR; f++) ft.add(`${k}${b}${f}`, 0, f * CW * TX, (i * 2 + b) * CH * TX, CW * TX, CH * TX); });
@@ -439,7 +483,7 @@ class Game extends Phaser.Scene {
     const arch = this.tex('arch', 110, 110, 55, 84, c => { c.save(); c.transform(1, 0.5, 0, 1, 0, 0); rr(c, '#2459b8', -34, -58, 68, 19, 4, '#ffffff', 2); c.fillStyle = '#fff'; c.font = '900 12px "Segoe UI",sans-serif'; c.textAlign = 'center'; c.fillText('DELEGACIA', 0, -44); c.restore(); });
     this.sh = [this.img(back, 0, 0, 1), this.img(front, 0, 0, Z(EX, ROWS) + 2), this.img(arch, ix(EX + 0.5, ROWS + 0.26), iy(EX + 0.5, ROWS + 0.26), Z(EX + 0.5, ROWS + 0.4))]; const sx = PLOTS[plot()] + 2; this.sign.setVisible(plot() < 3).setPosition(ix(sx, 5), iy(sx, 5)).setDepth(Z(sx, 5));
   }
-  fresh() { for (const m of [this.people, this.cars, this.rooms]) { for (const o of m.values()) this.kill(o); m.clear(); } this.shell(); this.home(true); }
+  fresh() { for (const m of [this.people, this.cars, this.rooms, this.seats]) { for (const o of m.values()) this.kill(o); m.clear(); } this.shell(); this.home(true); }
   kill(o) { for (const k of o.all) k.destroy(); }
   home(now) { const c = this.cam, n = S.cols; c.tx = ix(n / 2, ROWS / 2 + 0.6); c.ty = iy(n / 2, ROWS / 2 + 0.6) - 26; c.tz = Math.max(0.52, Math.min(1.5, this.vw / ((n + ROWS + 1.2) * HW))) || 1; if (now) { c.x = c.tx; c.y = c.ty; c.z = c.tz; } }
   resize() {
@@ -447,7 +491,7 @@ class Game extends Phaser.Scene {
     this.vw = W; this.vh = H; this.iw = innerWidth; this.dpr = d; this.scale.resize(W * d, H * d); canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; this.cameras.main.setSize(W * d, H * d); const c = this.cam; if (sheet === 'room' && sel) { this.look(sel); c.x = c.tx; c.y = c.ty; } else this.home(true);
   }
   world(px, py) { const c = this.cam, x = c.x + (px - this.vw / 2) / c.z, y = c.y + (py - this.vh / 2) / c.z; return [(x / HW + y / HH) / 2, (y / HH - x / HW) / 2]; }
-  look(r) { this.cam.tx = ix(r.cx, r.cy); this.cam.ty = iy(r.cx, r.cy) + this.vh * 0.14 / this.cam.z; }
+  look(r) { this.cam.tx = ix(r.cx, r.cy); this.cam.ty = iy(r.cx, r.cy) + this.vh * 0.155 / this.cam.z; }
   center() { return this.world(this.vw / 2, this.vh / 2); }
   pointer() { // drag, pinch, wheel, tap and hold
     const P = new Map(); let mode = '', sx = 0, sy = 0, hold = 0, dist = 0, off = [0, 0]; const pos = e => { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
@@ -494,7 +538,8 @@ class Game extends Phaser.Scene {
       if (events.length < 5000) events.push(e); const [x, y] = [e.x, e.y]; if (scene === 'title' && e.k !== 'x') { if (e.k === 'cash') this.pop('+' + rs(e.n), x, y, '#14804a'); continue; }
       if (sfx[e.k]) sfx[e.k](); if (e.k === 'cash') { this.pop('+' + rs(e.n), x, y, '#14804a'); this.spark('note', x, y, 1); }
       if (e.k === 'lost') { this.pop('Caso perdido', x, y, '#b3202c'); this.fx.push({ o: this.img('mad', 0, 0, 7500), x: ix(x, y), y: iy(x, y) - 50, t: 1.4, vy: -8 }); }
-      if (e.k === 'up' && e.r) this.spark('star', e.r.cx, e.r.cy, 4); if (e.k === 'mile') { this.spark('star', e.r.cx, e.r.cy, 16); toast(`${TYPES[e.r.type].name} nível ${e.r.lv}: ${more()} de ganho!`, 'good'); }
+      if (e.k === 'up' && e.r) this.spark('star', e.r.cx, e.r.cy, 4); if (e.k === 'mile') { this.spark('star', e.r.cx, e.r.cy, 16); toast(`${TYPES[e.r.type].name} ${POST[e.r.type][1].toLowerCase()} no nível ${e.l}: ${more()} de ganho!`, 'good'); }
+      if (e.k === 'rank') { this.spark('star', e.r.cx, e.r.cy, 12); toast(`${TYPES[e.r.type].name} subiu para o nível ${e.l}`, 'good'); }
       if (e.k === 'place') this.spark('puff', e.r.cx, e.r.cy, 9); if (e.k === 'style') this.spark('star', e.r.cx, e.r.cy, 6); if (e.k === 'no') toast('Falta dinheiro. Espere mais uns casos'); if (e.k === 'land') { this.shell(); this.home(); toast('Delegacia ampliada!', 'good'); sfx.mile(); }
       if (e.k === 'op') toast('Equipe na rua. Boa sorte!', 'good'); if (e.k === 'claim') { sfx.mile(); toast('+' + rs(e.n), 'good'); }
       if (e.k === 'opend') { e.win ? sfx.mile() : sfx.lost(); toast(e.win ? `${e.name}: deu certo! ${e.cash ? '+' + rs(e.cash) + ' e ' : ''}${e.tokens} fichas` : `${e.name}: deu errado. A equipe vai descansar`, e.win ? 'good' : 'bad'); }
@@ -516,6 +561,9 @@ class Game extends Phaser.Scene {
       v.crew.forEach((s, i) => { s.y = s.by - (r.busy > 0 ? Math.abs(Math.sin(vt * 9 + i)) * 1.6 : 0); }); const dim = placing && placing.room === r ? 0.35 : 1; for (const o of v.all) if (o !== v.gl && o !== v.ha) o.setAlpha(dim);
     }
     for (const [id, o] of this.rooms) if (!seen.has(id)) { this.kill(o); this.rooms.delete(id); }
+    const seats = new Set(); // the waiting benches stand along each room's line
+    for (const r of S.rooms) if (!r.build && r.chain) r.w.forEach((_, i) => { const id = r.id + '-' + i, [x, y] = lineSpot(r, i + 1); seats.add(id); let v = this.seats.get(id); if (!v) { const s = this.img(this.tex('pwait', 60, 50, 30, 36, c => prop(c, 'wait', 0)), 0, 0, 0); v = { all: [s], s }; this.seats.set(id, v); } v.s.setPosition(ix(x, y - 0.14), iy(x, y - 0.14)).setDepth(Z(x, y - 0.14)); });
+    for (const [id, o] of this.seats) if (!seats.has(id)) { this.kill(o); this.seats.delete(id); }
     const live = new Set();
     for (const p of S.people) {
       live.add(p.id); let v = this.people.get(p.id); if (!v) { const s = this.add.image(0, 0, 'people', p.kind + '0' + FR).setOrigin(0.5, (CH - 9) / CH).setScale(1 / TX); v = { all: [s], s, g: 0 }; this.people.set(p.id, v); }

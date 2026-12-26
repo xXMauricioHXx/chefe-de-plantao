@@ -130,6 +130,18 @@ window.CONFIG = {
   acad_open: { value: 8, min: 1, max: 30, step: 1 },
   acad_wait: { value: 100, min: 1, max: 900, step: 1 },
 
+  // Each desk, bed and bench has its own level; together they raise the room's level
+  room_step: { value: 2, min: 1, max: 20, step: 1 }, // upgrades for room level 2; each level after asks this many more
+  room_bonus: { value: 0.04, min: 0, max: 0.5, step: 0.01 }, // more pay per room level
+  spot_step: { value: 2, min: 1, max: 10, step: 1 }, // room levels between one new spot and the next
+  bench_calm: { value: 0.2, min: 0, max: 3, step: 0.05 }, // more patience for who waits on a bench
+  bench_calm_lv: { value: 0.08, min: 0, max: 1, step: 0.01 }, // and per bench level
+  bench_up: { value: 0.7, min: 0.1, max: 5, step: 0.1 }, // bench upgrade price, times the room's upgrade price
+  bench_buy: { value: 3, min: 0.5, max: 20, step: 0.5 }, // one more bench, times the room's upgrade price
+  bench_max: { value: 20, min: 3, max: 60, step: 1 },
+  m_bench: { value: 3, min: 2, max: 20, step: 1 }, // mission: bench level
+  m_room: { value: 3, min: 2, max: 20, step: 1 }, // mission: room level
+
   // Kitchen, infirmary and gym
   cozi_build: { value: 420, min: 5, max: 9000, step: 10 },
   cozi_up: { value: 70, min: 5, max: 3000, step: 5 },
