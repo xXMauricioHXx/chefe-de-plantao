@@ -2,22 +2,24 @@
 // The rules: rooms on a grid, suspects walking through them, cars, money and missions.
 // No drawing here. The view reads S and the events in OUT.
 'use strict';
-const ROWS = 9, COLS0 = 9, COLS1 = 13, EX = 4; // the entrance is on the street side, at column EX
+const ROWS = 9, PLOTS = [9, 13, 17, 21], EX = 4, BX = 4; // the entrance is on the street side, at column EX; the back door at BX
+const WORK = ['rec', 'fich', 'inter', 'cela'];
 const CASE = ['Furto', 'Roubo', 'Tráfico', 'Quadrilha', 'Chefão'];
 let S, OUT = []; // the run, and what just happened
 const emit = (k, d) => { OUT.push({ k, ...d }); if (OUT.length > 200) OUT.shift(); };
 const key = (x, y) => y * 32 + x;
 
 function newRun() {
-  S = { t: 0, cash: tune.start_cash, earned: 0, rate: 0, closed: 0, lost: 0, cols: COLS0, nid: 1, rooms: [], people: [], cars: [], traf: [],
-    nCars: 1, patrol: 0, train: 0, m: { i: 0, t: 0, p: 0, done: 0 }, opCd: 0, bossOut: false, won: false, wonSeen: false,
-    boost: 0, adCd: 0, styled: 0, n: [0, 0, 0, 0, 0], pays: [], calm: 0 };
+  S = { t: 0, cash: tune.start_cash, earned: 0, rate: 0, closed: 0, lost: 0, cols: PLOTS[0], nid: 1, rooms: [], people: [], cars: [], traf: [],
+    nCars: 1, patrol: 0, train: 0, xp: 0, lvl: 1, ms: [], done: [], agents: [{ id: 'zeca', lv: 1, fi: 0, room: 0, rest: 0, busy: false }], recN: 0,
+    op: null, opCd: 0, opLv: [1, 1, 1, 1], opsWon: 0, ops: 0, want: WANTED.map(() => 0), bus: { lv: 1, st: 'away', wait: tune.bus_cycle, x: -12, n: 0 },
+    won: false, wonSeen: false, boost: 0, adCd: 0, styled: 0, n: [0, 0, 0, 0, 0], pays: [], calm: 0 };
   addRoom('rec', 3, 5, 0); addRoom('fich', 6, 2, 0); addRoom('cela', 1, 1, 0);
-  layout(); S.cars.push(newCar(0, 0.5));
+  layout(); S.cars.push(newCar(0, 0.5)); refill();
   return S;
 }
 function addRoom(type, x, y, rot) {
-  const r = { id: S.nid++, type, x, y, rot, lv: 1, slots: type === 'cela' ? 3 : 1, style: 0, line: [], inn: [], busy: 0 };
+  const r = { id: S.nid++, type, x, y, rot, lv: 1, slots: type === 'cela' ? 3 : 1, style: 0, line: [], inn: [], busy: 0, build: 0 };
   S.rooms.push(r); return r;
 }
 
@@ -43,14 +45,14 @@ function field(tx, ty, blocked) { // steps to a tile, from every free one
   return f;
 }
 function layout() { // after any change to the plan
-  const b = blockedBy(S.rooms); S.exit = field(EX, ROWS, b);
+  const b = blockedBy(S.rooms); S.exit = field(EX, ROWS, b); S.back = field(BX, 0, b);
   for (const r of S.rooms) {
     const [dx, dy] = doorTile(r); r.f = field(dx, dy, b);
     r.chain = [[dx, dy]]; // the line runs from the door back toward the entrance
     for (let i = 0, [x, y] = [dx, dy]; i < 12; i++) { const n = nextTile(S.exit, x, y); if (!n || n[1] === ROWS) break; r.chain.push(n); [x, y] = n; }
     const [w, h] = dims(r.type, r.rot); r.cx = r.x + w / 2; r.cy = r.y + h / 2;
   }
-  for (const r of S.rooms) r.coffee = Math.max(0, ...S.rooms.filter(c => c.type === 'copa' && r.type !== 'copa' && Math.hypot(c.cx - r.cx, c.cy - r.cy) <= tune.copa_radius).map(c => tune.copa_boost + tune.copa_boost_lv * (c.lv - 1)));
+  for (const r of S.rooms) r.coffee = Math.max(0, ...S.rooms.filter(c => c.type === 'copa' && !c.build && r.type !== 'copa' && Math.hypot(c.cx - r.cx, c.cy - r.cy) <= tune.copa_radius).map(c => (tune.copa_boost + tune.copa_boost_lv * (c.lv - 1)) * (1 + spec(c))));
 }
 function nextTile(f, x, y) {
   let best = f.get(key(x, y)), to = null;
@@ -63,7 +65,9 @@ function canPlace(type, x, y, rot, skip) { // '' when it fits, or why it does no
   const b = blockedBy(rest); for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if (b.has(key(x + i, y + j))) return 'Já tem uma sala aqui';
   const all = [...rest, g], nb = blockedBy(all);
   if (nb.has(key(EX, ROWS - 1))) return 'Bloqueia a entrada';
-  const ex = field(EX, ROWS, nb); for (const r of all) if (!ex.has(key(...doorTile(r)))) return r === g ? 'A porta fica sem caminho' : 'Fecha o caminho de outra sala';
+  if (nb.has(key(BX, 0)) && !blockedBy(S.rooms).has(key(BX, 0))) return 'Bloqueia a porta dos fundos';
+  const ex = field(EX, ROWS, nb); if (S.exit.has(key(BX, 0)) && !ex.has(key(BX, 0))) return 'Fecha o caminho dos fundos';
+  for (const r of all) if (!ex.has(key(...doorTile(r)))) return r === g ? 'A porta fica sem caminho' : 'Fecha o caminho de outra sala';
   return '';
 }
 function moveRoom(r, x, y, rot) {
@@ -75,8 +79,8 @@ function moveRoom(r, x, y, rot) {
 // ---- Prices and rates ------------------------------------------------------------------------
 const miles = () => [tune.mile1, tune.mile2, tune.mile3, tune.mile4, tune.mile5];
 const mult = lv => miles().filter(m => lv >= m).length;
-const roomPay = r => tune[r.type + '_pay'] * (1 + tune.up_pay * (r.lv - 1)) * tune.milestone_mult ** mult(r.lv);
-const roomSpeed = r => (1 + tune.up_speed * (r.lv - 1)) * (1 + tune.train_step * S.train) * (1 + (r.coffee || 0));
+const roomPay = r => tune[r.type + '_pay'] * (1 + tune.up_pay * (r.lv - 1)) * tune.milestone_mult ** mult(r.lv) * (1 + spec(r));
+const roomSpeed = r => (1 + tune.up_speed * (r.lv - 1)) * (1 + tune.train_step * S.train) * (1 + (r.coffee || 0)) * (1 + spec(r));
 const roomTime = r => tune[r.type + '_time'] / roomSpeed(r);
 const upCost = r => r.type === 'armas' ? tune.armas_up * tune.armas_growth ** (r.lv - 1) : tune[r.type + '_up'] * tune.up_growth ** (r.lv - 1);
 const lvMax = r => r.type === 'armas' ? 3 : 60;
@@ -84,36 +88,54 @@ const slotStart = r => r.type === 'cela' ? 3 : 1;
 const slotCost = r => tune[r.type + '_up'] * tune.slot_cost * tune.slot_growth ** (r.slots - slotStart(r));
 const START = { rec: 1, fich: 1, cela: 1 };
 const countOf = type => S.rooms.filter(r => r.type === type).length;
+const ready = type => S.rooms.filter(r => r.type === type && !r.build);
 const buildCost = type => tune[type + '_build'] * tune.build_growth ** (countOf(type) - (START[type] || 0));
-const buildMax = type => type === 'armas' ? 1 : type === 'copa' ? 2 : 4;
-const UNLOCK = { rec: 'beds', fich: 'fich2', inter: 'inter', cela: 'beds', armas: 'style', copa: 'streak' }; // the mission that opens each
-const unlocked = type => S.m.i >= mAt(UNLOCK[type]);
-const arms = () => { const a = S.rooms.find(r => r.type === 'armas'); return a ? a.lv : 0; };
+const buildMax = type => ['armas', 'cozi', 'enf', 'acad'].includes(type) ? 1 : type === 'copa' ? 2 : 4;
+const buildTime = type => tune[type + '_wait'];
+const openAt = type => tune[type + '_open']; // the station level that opens each room
+const unlocked = type => S.lvl >= openAt(type);
+const arms = () => { const a = ready('armas')[0]; return a ? a.lv : 0; };
+const plot = () => PLOTS.indexOf(S.cols); // how many plots were bought
+const support = (type, base, step) => { const r = ready(type)[0]; return r ? (base + step * (r.lv - 1)) * (1 + spec(r)) : 0; };
+const kitchen = () => support('cozi', tune.cozi_calm, tune.cozi_calm_lv), clinic = () => support('enf', tune.enf_heal, tune.enf_heal_lv), gym = () => support('acad', tune.acad_power, tune.acad_power_lv);
+const patience = () => tune.patience * (1 + kitchen());
 const officers = () => S.nCars * 2 + S.rooms.reduce((n, r) => n + (r.type === 'cela' ? 1 : r.slots), 0);
 const wages = () => officers() * tune.wage * (1 + tune.train_wage * S.train);
 const carCost = () => tune.car_cost * tune.car_growth ** (S.nCars - 1);
 const patrolCost = () => tune.patrol_cost * tune.patrol_growth ** S.patrol;
+const busCost = () => tune.bus_cost * tune.bus_growth ** (S.bus.lv - 1);
+const busSeats = () => Math.round(tune.bus_seats + 2 * (S.bus.lv - 1));
 const trainCost = () => tune.train_cost * tune.train_growth ** S.train;
-const isRed = r => r.line.length >= tune.line_red || r.line.some(p => p.wait > tune.patience * 0.6);
+const isRed = r => r.line.length >= tune.line_red || r.line.some(p => p.wait > patience() * 0.6);
 function pay(n) { if (S.cash < n) { emit('no', {}); return false; } S.cash -= n; return true; }
 const act = {
-  up(r) { if (r.lv >= lvMax(r) || !pay(upCost(r))) return false; const a = mult(r.lv); r.lv++; layout(); emit(mult(r.lv) > a && r.type !== 'armas' ? 'mile' : 'up', { r }); return true; },
+  up(r) { if (r.build || r.lv >= lvMax(r) || !pay(upCost(r))) return false; const a = mult(r.lv); r.lv++; layout(); emit(mult(r.lv) > a && r.type !== 'armas' ? 'mile' : 'up', { r }); return true; },
   slot(r) { if (r.slots >= TYPES[r.type].max || !pay(slotCost(r))) return false; r.slots++; emit('up', { r, slot: 1 }); return true; },
   style(r, i) { if (r.style === i || !pay(tune.style_cost)) return false; r.style = i; r.styled = 1; S.styled = S.rooms.filter(q => q.styled).length; emit('style', { r }); return true; },
-  build(type, x, y, rot) { if (!unlocked(type) || countOf(type) >= buildMax(type) || canPlace(type, x, y, rot) || !pay(buildCost(type))) return null; const r = addRoom(type, x, y, rot); layout(); emit('place', { r }); return r; },
+  build(type, x, y, rot) { if (!unlocked(type) || countOf(type) >= buildMax(type) || canPlace(type, x, y, rot) || !pay(buildCost(type))) return null; const r = addRoom(type, x, y, rot); r.build = r.wait = buildTime(type); layout(); emit('place', { r }); return r; },
   car() { if (S.nCars >= 4 || !pay(carCost())) return false; S.cars.push(newCar(S.nCars, 0.5)); S.nCars++; emit('up', {}); return true; },
   patrol() { if (!pay(patrolCost())) return false; S.patrol++; emit('up', {}); return true; },
   train() { if (!pay(trainCost())) return false; S.train++; emit('up', {}); return true; },
-  land() { if (S.m.i < mAt('land') || S.cols === COLS1 || !pay(tune.land_cost)) return false; S.cols = COLS1; layout(); emit('land', {}); return true; },
-  op() {
-    if (!arms() || S.opCd > 0) return false; const boss = mIs('boss') && arms() >= 3 && !S.bossOut && !S.won;
-    S.opCd = tune.op_cooldown; const c = newCar(4, 1.5); c.kind = 'van'; c.op = boss ? 2 : 1; c.once = true; S.cars.push(c); if (boss) S.bossOut = true;
-    S.ops = (S.ops || 0) + 1; if (mIs('ops')) S.m.p++; emit('op', { boss }); return true;
+  bus() { if (!pay(busCost())) return false; S.bus.lv++; emit('up', {}); return true; },
+  land() { const i = plot(); if (i >= 3 || S.lvl < tune['land_open' + i] || !pay(tune['land_cost' + i])) return false; S.cols = PLOTS[i + 1]; layout(); emit('land', {}); return true; },
+  recruit() { // money only: a new agent, or tokens for one already here
+    if (!pay(recruitCost())) return false; S.recN++;
+    let x = rng() * RARITY.reduce((n, r, i) => n + tune['odds' + i], 0), k = 0; while (k < 3 && (x -= tune['odds' + k]) >= 0) k++;
+    const pool = AGENTS.filter(a => a.rar === k), fresh = pool.filter(a => !owned(a.id)), from = fresh.length && rng() < 0.7 ? fresh : pool, d = from[Math.floor(rng() * from.length)], a = owned(d.id);
+    if (a) a.fi += tune.dup_tokens; else S.agents.push({ id: d.id, lv: 1, fi: 0, room: 0, rest: 0, busy: false }); emit('agent', { id: d.id, dup: !!a }); return true;
   },
+  agentUp(a) { if (a.lv >= tune.agent_max || a.fi < agentTokens(a) || !pay(agentCost(a))) return false; a.fi -= agentTokens(a); a.lv++; layout(); emit('up', { agent: a.id }); return true; },
+  assign(a, r) { if (a.busy) return false; if (r) for (const o of S.agents) if (o.room === r.id) o.room = 0; a.room = r ? r.id : 0; layout(); emit('assign', { r }); return true; },
+  op(kind, i, team) { // sends a team out; the odds are the ones on screen
+    const o = opInfo(kind, i); if (S.op || S.opCd > 0 || !team.length || opBlock(kind, i)) return false;
+    for (const a of team) a.busy = true; S.op = { kind, i, team: team.map(a => a.id), t: o.time, T: o.time, chance: chanceOf(team, o.d) }; layout();
+    const c = newCar(4, 0); Object.assign(c, { kind: 'van', once: true, st: 'go', x: c.stop, y: ROWS + 1.75, op: 1 }); S.cars.push(c); S.ops++; emit('op', {}); return true;
+  },
+  finish(r) { r.build = Math.min(r.build, 0.01); },
   ad(kind) {
     S.adCd = tune.ad_cooldown;
     if (kind === 'boost') S.boost = tune.ad_boost_time;
-    if (kind === 'free') { const r = S.rooms.filter(q => q.type !== 'armas' && q.type !== 'copa').sort((a, b) => a.lv - b.lv)[0]; r.lv += 2; layout(); emit('up', { r }); }
+    if (kind === 'free') { const r = S.rooms.filter(q => WORK.includes(q.type)).sort((a, b) => a.lv - b.lv)[0]; r.lv += 2; layout(); emit('up', { r }); }
   },
 };
 
@@ -142,7 +164,7 @@ function sendNext(p) { // the quickest room of the next stage, counting the walk
   while (p.stage < 4) {
     const type = STAGES[p.stage]; if (type === 'inter' && p.tier === 0) { p.stage++; continue; }
     let best = null, bt = 1e9;
-    for (const r of S.rooms) if (r.type === type) {
+    for (const r of S.rooms) if (r.type === type && !r.build) {
       const w = r.f.get(key(Math.floor(p.x), Math.floor(p.y))) ?? 30, coming = S.people.filter(q => q.room === r && q.st === 'walk').length;
       const e = w / tune.walk + (r.line.length + r.inn.length + coming) * roomTime(r) / r.slots; if (e < bt) { bt = e; best = r; }
     }
@@ -153,14 +175,18 @@ function sendNext(p) { // the quickest room of the next stage, counting the walk
 }
 function gain(n, x, y) { n *= S.boost > 0 ? tune.ad_boost : 1; S.cash += n; S.earned += n; S.pays.push([S.t, n]); emit('cash', { n, x, y }); }
 function close(p) {
-  S.closed++; S.n[p.tier]++; p.st = 'exit'; p.to = null; p.free = true;
-  const M = MISSIONS[S.m.i]; if (M && M.on && M.on(p)) S.m.p++;
-  if (p.boss) { S.won = true; emit('boss', { x: p.x, y: p.y }); }
+  S.closed++; S.n[p.tier]++; p.to = null; p.free = true; addXp(1 + p.tier);
+  p.st = S.back.has(key(Math.floor(p.x), Math.floor(p.y))) ? 'toback' : 'exit';
+  for (const m of S.ms) { const M = mission(m.id); if (M.on && M.on(p)) m.p++; }
+  if (p.want !== undefined) { const W = WANTED[p.want]; S.want[p.want] = 2; const n = tune['want' + p.want + '_cash']; S.cash += n; S.earned += n; addXp(tune.want_xp * (p.want + 1)); emit('wanted', { i: p.want, n, x: p.x, y: p.y }); if (W.boss) { S.won = true; emit('boss', { x: p.x, y: p.y }); } }
 }
+const YARD = new Set(['toback', 'yard']);
+const inYard = () => S.people.reduce((n, p) => n + (YARD.has(p.st) ? 1 : 0), 0);
+const keeps = p => p.boss || p.want !== undefined; // the wanted never slip away from a line
 function stepPerson(p, dt) {
   p.moving = Math.max(0, p.moving - dt); const hurry = p.boss ? 0.8 : 1;
   if (p.st === 'enter') { if (goTo(p, EX + 0.5, ROWS + 0.5, dt)) p.cop ? p.st = 'escort' : sendNext(p); return; }
-  if (p.st === 'escort') { const r = S.rooms.find(q => q.type === 'rec'); if (follow(p, r.f, dt)) { p.st = 'exit'; p.to = null; } return; }
+  if (p.st === 'escort') { const r = ready('rec')[0]; if (follow(p, r.f, dt)) { p.st = 'exit'; p.to = null; } return; }
   if (p.st === 'walk') {
     const r = p.room, d = r.f.get(key(Math.floor(p.x), Math.floor(p.y)));
     if (follow(p, r.f, dt, hurry) || (d !== undefined && d <= Math.floor(r.line.length * 0.55) && !p.to)) { p.st = 'line'; r.line.push(p); }
@@ -169,7 +195,7 @@ function stepPerson(p, dt) {
   if (p.st === 'line') {
     const r = p.room, i = r.line.indexOf(p), a = lineSpot(r, i), at = goTo(p, a[0], a[1], dt); p.wait += dt;
     if (i === 0 && at && r.inn.length < r.slots) { r.line.shift(); let s = 0; while (r.inn.some(q => q.slot === s)) s++; p.slot = s; r.inn.push(p); p.st = 'in'; p.work = 0; p.inDoor = false; return; }
-    if (p.wait > tune.patience && !p.boss) { r.line.splice(i, 1); S.lost++; if (MISSIONS[S.m.i] && MISSIONS[S.m.i].streak && !S.m.ok) S.m.p = 0; const f = Math.min(S.cash, roomPay(r) * tune.tier_pay ** p.tier * tune.fine); S.cash -= f; emit('lost', { x: p.x, y: p.y, n: f }); p.st = 'exit'; p.to = null; p.angry = true; }
+    if (p.wait > patience() && !keeps(p)) { r.line.splice(i, 1); S.lost++; for (const m of S.ms) if (mission(m.id).streak && !m.ok) m.p = 0; const f = Math.min(S.cash, roomPay(r) * tune.tier_pay ** p.tier * tune.fine); S.cash -= f; emit('lost', { x: p.x, y: p.y, n: f }); p.st = 'exit'; p.to = null; p.angry = true; }
     return;
   }
   if (p.st === 'in') {
@@ -177,99 +203,187 @@ function stepPerson(p, dt) {
     const a = spot(r, p.slot); if (!goTo(p, a[0], a[1], dt)) return;
     if (r.type !== 'cela') { p.dx = r.x - p.x; p.dy = r.y - p.y; }
     p.need = roomTime(r) * (1 + tune.tier_slow * p.tier) * (p.boss ? tune.boss_slow : 1); p.work += dt; r.busy = 0.3;
+    p.hold = p.work >= p.need && r.type === 'cela' && S.back.size > 0 && inYard() >= tune.yard_max; if (p.hold) return; // no room outside: waits for the bus
     if (p.work >= p.need) { r.inn.splice(r.inn.indexOf(p), 1); gain(roomPay(r) * tune.tier_pay ** p.tier, p.x, p.y); p.st = 'leave'; p.from = r; }
     return;
   }
   if (p.st === 'leave') { const [dx, dy] = doorTile(p.from); if (goTo(p, dx + 0.5, dy + 0.5, dt)) { p.stage++; p.to = null; p.stage >= 4 ? close(p) : sendNext(p); } return; }
+  if (p.st === 'toback') { if (follow(p, S.back, dt)) { p.st = 'yard'; p.out = false; } else if (!S.back.size) p.st = 'exit'; return; }
+  if (p.st === 'yard') {
+    if (!p.out) { if (goTo(p, BX + 0.5, -1.3, dt)) p.out = true; return; }
+    let i = 0; for (const q of S.people) { if (q === p) break; if (q.st === 'yard') i++; } p.at = goTo(p, BX + 1.3 + (i % 6) * 0.55, -1.6 - Math.floor(i / 6) * 0.45, dt); if (p.at) { p.dx = 0; p.dy = -1; } return;
+  }
+  if (p.st === 'board') { if (goTo(p, S.bus.x + 0.9, -2.75, dt, 1.6)) { p.dead = true; gain(tune.bus_pay * (1 + tune.bus_step * (S.bus.lv - 1)) * tune.tier_pay ** p.tier, p.x, p.y); } return; }
   if (p.st === 'exit') { if (follow(p, S.exit, dt, p.angry ? 1.6 : 1.2)) p.st = 'away'; return; }
   if (p.st === 'away') { if (goTo(p, -3.5, ROWS + 0.55, dt, 1.2)) p.dead = true; }
 }
 
 // ---- Cars ---------------------------------------------------------------------------------------
 const STOPS = [0, -2.7, 2.7, -5.4, 5.6];
+function stepBus(dt) { // the prison bus, on the street behind
+  const b = S.bus, stop = BX + 1.6; b.wait -= dt;
+  if (b.st === 'away') { if (b.wait <= 0) { b.st = 'come'; b.x = -12; b.n = 0; } return; }
+  if (b.st === 'come') { b.x += tune.car_speed * Math.min(1, 0.15 + (stop - b.x) / 5) * dt; if (b.x >= stop - 0.03) { b.st = 'load'; b.wait = 0.5; emit('door', { x: b.x, y: -2.8 }); } return; }
+  if (b.st === 'load') { if (b.wait > 0) return; const p = b.n < busSeats() && S.people.find(q => q.st === 'yard' && q.at); if (p) { p.st = 'board'; b.n++; b.wait = 0.35; } else if (!S.people.some(q => q.st === 'board' || (b.n < busSeats() && YARD.has(q.st)))) { b.st = 'go'; } return; }
+  b.x += tune.car_speed * dt; if (b.x > 25) { b.st = 'away'; b.wait = tune.bus_cycle * (1 - tune.bus_quick) ** (b.lv - 1); }
+}
 function newCar(i, wait) { return { id: S.nid++, i, kind: 'patrol', st: 'street', wait, x: -11, y: ROWS + 3, stop: EX + 0.5 + STOPS[i] }; }
 function stepCar(c, dt) {
   const park = ROWS + 1.75, lane = ROWS + 2.9;
-  if (c.st === 'street') { c.wait -= dt; if (c.wait <= 0 && (c.op || S.people.length < tune.crowd_max)) { c.st = 'come'; c.x = -11; } return; }
+  if (c.st === 'street') { c.wait -= dt; if (c.wait <= 0 && (c.load || S.people.length < tune.crowd_max)) { c.st = 'come'; c.x = -11; } return; }
   if (c.st === 'come' || c.st === 'go') {
     const d = c.st === 'come' ? c.stop - c.x : 30, v = tune.car_speed * (c.st === 'come' ? Math.min(1, 0.18 + d / 4) : 1); c.x += v * dt;
     const n = c.st === 'come' ? Math.max(0, Math.min(1, d / 3.5)) : Math.max(0, Math.min(1, (c.x - c.stop) / 3)); c.y = park + (lane - park) * n;
-    if (c.st === 'come' && c.x >= c.stop - 0.03) { c.st = 'drop'; c.wait = 0.4; c.left = c.op ? tune.op_size : 1 + Math.floor(S.patrol * tune.patrol_step + rng()); if (c.op === 2) c.left = 4; }
+    if (c.st === 'come' && c.x >= c.stop - 0.03) { c.st = 'drop'; c.wait = 0.4; c.left = c.load ? c.load.length : 1 + Math.floor(S.patrol * tune.patrol_step + rng()); }
     if (c.st === 'go' && c.x > 21) { if (c.once) c.dead = true; else { c.st = 'street'; c.wait = tune.car_cycle; } }
     return;
   }
   c.wait -= dt; if (c.wait > 0) return;
   if (c.left > 0) {
-    const top = arms(), boss = c.op === 2 && c.left === 4, tier = boss ? 4 : c.op ? top : Math.min(top, Math.floor(rng() ** 1.15 * (top + 1)));
-    person({ kind: TIER_KIND[tier], tier, boss, st: 'enter', stage: 0, x: c.x, y: ROWS + 1.1 }); c.left--; c.wait = 0.55;
+    const top = arms(), L = c.load && c.load[c.load.length - c.left], tier = L ? L.tier : Math.min(top, Math.floor(rng() ** 1.15 * (top + 1)));
+    person({ kind: TIER_KIND[tier], tier, boss: L && L.boss, want: L ? L.want : undefined, st: 'enter', stage: 0, x: c.x, y: ROWS + 1.1 }); c.left--; c.wait = 0.55;
     if (!c.left) person({ kind: 'patrulheiro', cop: true, st: 'enter', x: c.x - 0.7, y: ROWS + 1.1 }); emit('door', { x: c.x, y: ROWS + 1.1 });
   } else { c.st = 'go'; }
 }
 
-// ---- Missions ------------------------------------------------------------------------------------
-const best = (type, k) => Math.max(0, ...S.rooms.filter(r => r.type === type).map(r => r[k]));
-const MISSIONS = [
-  { id: 'fich3', t: () => 'Melhore o Fichamento até o nível 3', h: 'Toque na sala amarela e em Melhorar', n: () => 3, p: () => best('fich', 'lv'), at: 'fich' },
-  { id: 'fich2', t: () => 'Construa um segundo Fichamento', h: 'Abra Construir e arraste a sala até um espaço livre', n: () => 2, p: () => countOf('fich'), at: 'build' },
-  { id: 'cases', t: () => `Feche ${tune.m_cases} casos`, h: 'O caso fecha quando o preso sai da cela', n: () => tune.m_cases, on: () => true },
-  { id: 'beds', t: () => `Aumente uma Cela para ${tune.m_beds} vagas`, h: 'Cela cheia trava a delegacia inteira', n: () => tune.m_beds, p: () => best('cela', 'slots'), at: 'cela' },
-  { id: 'level', t: () => `Leve uma sala ao nível ${tune.m_level}`, h: 'Nos marcos a sala passa a pagar mais', n: () => tune.m_level, p: () => Math.max(...S.rooms.map(r => r.lv)), open: 'Interrogatório liberado' },
-  { id: 'inter', t: () => 'Construa o Interrogatório', h: 'Casos maiores vão precisar dele', n: () => 1, p: () => countOf('inter'), at: 'build', open: 'Arsenal liberado' },
-  { id: 'style', t: () => 'Troque o visual de 2 salas', h: 'Toque numa sala e escolha um estilo', n: () => 2, p: () => S.styled, open: 'Copa liberada' },
-  { id: 'streak', t: () => `Feche ${tune.m_streak} casos sem perder nenhum`, h: 'Um caso perdido zera a contagem', n: () => tune.m_streak, on: () => true, streak: true },
-  { id: 'robbers', t: () => `Feche ${tune.m_robbers} casos de roubo ou maiores`, h: 'Construa o Arsenal para armar a patrulha', n: () => tune.m_robbers, on: p => p.tier >= 1, at: 'armas' },
-  { id: 'team', t: () => `Tenha 2 viaturas e Patrulha nível ${tune.m_patrol}`, h: 'Abra Equipe para reforçar a rua', n: () => 2 + tune.m_patrol, p: () => Math.min(2, S.nCars) + Math.min(tune.m_patrol, S.patrol), open: 'Terreno ao lado à venda' },
-  { id: 'land', t: () => 'Compre o terreno ao lado', h: 'Abra Construir e amplie a delegacia', n: () => 1, p: () => S.cols === COLS1 ? 1 : 0, at: 'build' },
-  { id: 'rush', t: () => `Feche ${tune.m_rush_cases} casos em ${tune.m_rush_time / 60} minutos`, h: 'Se o tempo acabar, a contagem recomeça', n: () => tune.m_rush_cases, on: () => true, time: () => tune.m_rush_time },
-  { id: 'copa', t: () => `Deixe ${tune.m_coffee} salas no alcance da Copa`, h: 'Construa a Copa e aproxime as salas dela', n: () => tune.m_coffee, p: () => S.rooms.filter(r => r.coffee > 0).length, at: 'copa' },
-  { id: 'dealers', t: () => `Feche ${tune.m_dealers} casos de tráfico ou maiores`, h: 'Precisa do Arsenal nível 2', n: () => tune.m_dealers, on: p => p.tier >= 2, at: 'armas' },
-  { id: 'ops', t: () => `Faça ${tune.m_ops} operações`, h: 'Toque em Operação e prepare as salas', n: () => tune.m_ops },
-  { id: 'calm', t: () => `Fique ${tune.m_calm_time} s sem luz vermelha, com 3 viaturas`, h: 'Reforce a sala que acende vermelho', n: () => tune.m_calm_time, p: () => Math.floor(S.calm) },
-  { id: 'big', t: () => `Feche ${tune.m_big} casos grandes sem perder nenhum`, h: 'Tráfico ou maiores. Caso perdido zera a contagem', n: () => tune.m_big, on: p => p.tier >= 2, streak: true },
-  { id: 'boss', t: () => 'Prenda o Chefão e feche o caso dele', h: 'Arsenal nível 3 e o botão Operação', n: () => 1, p: () => S.won ? 1 : 0, at: 'armas' },
+// ---- Agents: people with a name, a rarity and a level --------------------------------------------
+const RARITY = ['Comum', 'Raro', 'Épico', 'Lendário'];
+const AGENTS = [
+  { id: 'zeca', name: 'Zeca Moura', k: 'patrulheiro', rar: 0, o: { skin: '#c98d62', ex: 'beard' } }, { id: 'lia', name: 'Lia Prado', k: 'atendente', rar: 0, o: { hair: '#2b2233', ex: 'bow' } },
+  { id: 'caio', name: 'Caio Lemos', k: 'perito', rar: 0, o: { skin: '#f2c39c', hair: '#b8622e' } }, { id: 'tonho', name: 'Tonho Brás', k: 'carcereiro', rar: 0, o: { skin: '#e6b088', ex: 'beard' } },
+  { id: 'cida', name: 'Dona Cida', k: 'cozinheiro', rar: 0, o: { skin: '#8f5f42', ex: 'bow' } }, { id: 'rui', name: 'Rui Falcão', k: 'detetive', rar: 1, o: { top: '#8a97ad', ex: 'scarf' } },
+  { id: 'bento', name: 'Bento Reis', k: 'atendente', rar: 1, o: { skin: '#8f5f42', hair: '#1f1a26', top: '#8fdcc4' } }, { id: 'nina', name: 'Nina Sales', k: 'patrulheiro', rar: 1, o: { skin: '#f2c39c', top: '#3f86d6', ex: 'pony' } },
+  { id: 'marta', name: 'Marta Rocha', k: 'carcereiro', rar: 1, o: { skin: '#b97d56', top: '#5a57b8', ex: 'pony' } }, { id: 'davi', name: 'Dr. Davi Luz', k: 'medico', rar: 1, o: { skin: '#c98d62' } },
+  { id: 'iris', name: 'Íris Vidal', k: 'perito', rar: 2, o: { skin: '#f0bd92', hair: '#a33d6b', ex: 'pony' } }, { id: 'raul', name: 'Chef Raul', k: 'cozinheiro', rar: 2, o: { ex: 'beard' } },
+  { id: 'otavio', name: 'Otávio Leme', k: 'patrulheiro', rar: 2, o: { skin: '#8f5f42', top: '#33415f', ex: 'scarf' } }, { id: 'dalia', name: 'Dália Nunes', k: 'detetive', rar: 3, o: { skin: '#c98d62', top: '#a8344a', ex: 'pony' } },
+  { id: 'aurora', name: 'Capitã Aurora', k: 'patrulheiro', rar: 3, o: { skin: '#f2c39c', top: '#22397a', ex: 'cape' } },
 ];
-for (const M of MISSIONS) { M.p = M.p || (() => S.m.p); Object.defineProperty(M, 'pay', { get: () => tune['pay_' + M.id] }); }
-const mAt = id => MISSIONS.findIndex(M => M.id === id), mIs = id => S.m.i === mAt(id);
-const OLD_M = ['fich3', 'fich2', 'cases', 'beds', 'inter', 'style', 'robbers', 'land', 'rush', 'dealers', 'calm', 'boss']; // saves from before iteration 2
-function stepMission(dt) {
-  const m = S.m, M = MISSIONS[m.i]; if (!M) return; m.t += dt;
-  if (mIs('calm')) S.calm = S.nCars >= 3 && !S.rooms.some(isRed) ? S.calm + dt : m.ok ? S.calm : 0;
-  if (M.time && !m.ok && m.t > M.time()) { m.t = 0; m.p = 0; emit('retry', {}); }
-  if (!m.ok && M.p() >= M.n()) { m.ok = true; m.wait = 6; emit('ready', {}); }
-  if (m.ok) { m.wait -= dt; if (m.wait <= 0) claim(); }
+const agentDef = id => AGENTS.find(a => a.id === id), owned = id => S.agents.find(a => a.id === id);
+const free = a => !a.busy && a.rest <= 0;
+const agentBonus = (a, type) => { const d = agentDef(a.id); return tune['bonus' + d.rar] * (1 + tune.bonus_lv * (a.lv - 1)) * (d.k === TYPES[type].who ? 1 : 0.5); };
+function spec(r) { const a = S.agents.find(q => q.room === r.id); return a && free(a) ? agentBonus(a, r.type) : 0; }
+const power = a => { const d = agentDef(a.id); return tune['power' + d.rar] * (1 + tune.power_lv * (a.lv - 1)) * (d.k === 'patrulheiro' ? 1 : tune.power_other) * (1 + tune.power_arms * arms()) * (1 + gym()); };
+const agentTokens = a => tune.token_step * a.lv, agentCost = a => tune.agent_cost * (1 + agentDef(a.id).rar) * tune.agent_growth ** (a.lv - 1);
+const recruitCost = () => tune.recruit_cost * tune.recruit_growth ** S.recN;
+
+// ---- Operations and the wanted -------------------------------------------------------------------
+const OPS = [{ name: 'Batida no beco', tier: 0 }, { name: 'Assalto ao banco', tier: 1 }, { name: 'Carga no porto', tier: 2 }, { name: 'Galpão da quadrilha', tier: 3 }];
+const WANTED = [
+  { name: 'Mão Leve', tier: 0, o: { ex: 'beard' }, say: 'Some com carteiras no centro.' }, { name: 'Rita Faísca', tier: 1, o: { skin: '#f0bd92', hair: '#c2452d', ex: 'pony' }, say: 'Abre cofres com maçarico.' }, { name: 'Vulto do Cais', tier: 1, o: { skin: '#8f5f42', top: '#4a5568', ex: 'scarf' }, say: 'Assalta barcos de madrugada.' },
+  { name: 'Barão do Porto', tier: 2, o: { top: '#5a57b8', ex: 'beard' }, say: 'Comanda a carga ilegal.' }, { name: 'Tanque', tier: 3, o: { skin: '#b97d56', top: '#b3202c' }, say: 'Chefe dos capangas.' }, { name: 'Dom Barroso', tier: 4, boss: true, say: 'O Chefão da cidade.' },
+];
+function opInfo(kind, i) {
+  if (kind === 'want') return { ...WANTED[i], d: tune['want' + i + '_d'], cash: tune['want' + i + '_cash'], time: tune.want_time, n: 1, tokens: tune.op_tokens * 2 };
+  const lv = S.opLv[i]; return { ...OPS[i], lv, d: tune['op' + i + '_d'] * tune.op_growth ** (lv - 1), cash: tune['op' + i + '_cash'] * tune.op_cash_growth ** (lv - 1), time: tune['op' + i + '_time'], n: tune['op' + i + '_n'], tokens: Math.round(tune.op_tokens * (1 + i * 0.5)) };
 }
-function claim() {
-  const m = S.m, M = MISSIONS[m.i]; if (!M || !m.ok) return; S.cash += M.pay; emit('claim', { n: M.pay, open: M.open });
-  S.m = { i: m.i + 1, t: 0, p: 0 }; S.calm = 0;
+function opBlock(kind, i) { // '' when it can go, or what is missing
+  const o = kind === 'want' ? WANTED[i] : OPS[i], need = Math.min(3, o.tier); if (kind === 'want' && S.lvl < tune['want' + i + '_lv']) return `Delegacia nível ${tune['want' + i + '_lv']}`;
+  if (kind === 'want' && S.want[i]) return S.want[i] === 2 ? 'Preso' : 'Na delegacia'; return arms() < need ? `Arsenal nível ${need}` : '';
+}
+function chanceOf(team, d) { const p = team.reduce((n, a) => n + power(a), 0); return p ? Math.max(0.05, Math.min(0.97, 1 / (1 + 0.8 * (d / p) ** 1.6))) : 0; }
+function stepOp(dt) {
+  for (const a of S.agents) if (a.rest > 0) { a.rest -= dt * (1 + clinic()); if (a.rest <= 0) { a.rest = 0; layout(); } }
+  const q = S.op; if (!q) return; q.t -= dt; if (q.t > 0) return;
+  const o = opInfo(q.kind, q.i), team = q.team.map(owned), win = rng() < q.chance; S.op = null; S.opCd = tune.op_cooldown;
+  for (const a of team) { a.busy = false; if (win) a.fi += o.tokens; else a.rest = tune.op_rest; } layout();
+  const c = newCar(4, 0); Object.assign(c, { kind: 'van', once: true, op: 1, load: [] }); S.cars.push(c);
+  if (win) {
+    S.opsWon++; if (q.kind === 'want') { S.want[q.i] = 1; c.load = [{ tier: o.tier, want: q.i, boss: o.boss }]; } else { S.opLv[q.i]++; c.load = Array.from({ length: o.n }, () => ({ tier: o.tier })); S.cash += o.cash; S.earned += o.cash; }
+    for (const m of S.ms) if (m.id.startsWith('ops')) m.p++; addXp(2 + o.tier * 2);
+  }
+  emit('opend', { win, name: o.name, cash: q.kind === 'want' ? 0 : o.cash, tokens: o.tokens });
+}
+
+// ---- The station's level -------------------------------------------------------------------------
+const xpNeed = l => Math.round(tune.xp_base * l ** tune.xp_pow);
+function addXp(n) { S.xp += n; while (S.xp >= xpNeed(S.lvl)) { S.xp -= xpNeed(S.lvl); S.lvl++; emit('lvl', { l: S.lvl }); } }
+
+// ---- Missions: three at a time -------------------------------------------------------------------
+const best = (type, k) => Math.max(0, ...ready(type).map(r => r[k]));
+const mLevel = (id, type, n, lv) => ({ id, lv, t: () => `Leve ${THE[type]} ao nível ${n}`, n: () => n, p: () => best(type, 'lv'), go: type });
+const mBuild = (id, type, n) => ({ id, type, t: () => n > 1 ? `Construa um segundo ${TYPES[type].name}` : `Construa ${THE[type]}`, n: () => n, p: () => ready(type).length, go: '#build' });
+const mWant = (id, i) => ({ id, want: i, t: () => `Prenda ${WANTED[i].name}, da lista de procurados`, n: () => 1, p: () => S.want[i] === 2 ? 1 : 0, go: '#want' });
+const mCount = (id, t, n, on, x) => ({ id, t, n, on, ...x });
+const mLand = (id, i) => ({ id, land: i, t: () => i ? 'Compre mais um terreno' : 'Compre o terreno ao lado', n: () => 1, p: () => plot() > i ? 1 : 0, go: '#build' });
+const THE = { rec: 'a Recepção', fich: 'o Fichamento', inter: 'o Interrogatório', cela: 'a Cela', armas: 'o Arsenal', copa: 'a Copa', cozi: 'a Cozinha', enf: 'a Enfermaria', acad: 'a Academia' };
+const any = () => true;
+const MISSIONS = [
+  mLevel('fich3', 'fich', 3), mBuild('fich2', 'fich', 2), mLevel('rec3', 'rec', 3),
+  mCount('cases', () => `Feche ${tune.m_cases} casos`, () => tune.m_cases, any), { id: 'ops1', t: () => 'Vença 1 operação', n: () => 1, go: '#ops' },
+  { id: 'patrol2', t: () => 'Melhore as viaturas até o nível 2', n: () => 2, p: () => S.patrol, go: '#cars' }, { id: 'beds', t: () => `Aumente uma Cela para ${tune.m_beds} vagas`, n: () => tune.m_beds, p: () => best('cela', 'slots'), go: 'cela' },
+  mBuild('inter', 'inter', 1), { id: 'recruit', t: () => 'Recrute 1 agente', n: () => 1, p: () => S.recN, go: '#agents' }, { id: 'assign', t: () => 'Aloque um especialista em uma sala', n: () => 1, p: () => S.agents.filter(a => a.room).length, go: 'rec' },
+  mLevel('cela6', 'cela', 6), mWant('want0', 0), { id: 'style', t: () => 'Troque o visual de 2 salas', n: () => 2, p: () => S.styled, go: 'rec' },
+  mCount('streak', () => `Feche ${tune.m_streak} casos sem perder nenhum`, () => tune.m_streak, any, { streak: true }), mBuild('armas', 'armas', 1), { id: 'cars2', t: () => 'Tenha 2 viaturas', n: () => 2, p: () => S.nCars, go: '#cars' },
+  mLevel('fich10', 'fich', 10), mCount('robbers', () => `Feche ${tune.m_robbers} casos de roubo ou maiores`, () => tune.m_robbers, p => p.tier >= 1), { id: 'agent3', t: () => 'Leve um agente ao nível 3', n: () => 3, p: () => Math.max(...S.agents.map(a => a.lv)), go: '#agents' },
+  mWant('want1', 1), mLand('land', 0), mBuild('copa', 'copa', 1), { id: 'bus3', t: () => 'Melhore o ônibus até o nível 3', n: () => 3, p: () => S.bus.lv, go: '#cars' },
+  { id: 'coffee', t: () => `Deixe ${tune.m_coffee} salas no alcance da Copa`, n: () => tune.m_coffee, p: () => S.rooms.filter(r => r.coffee > 0).length, go: 'copa' }, mLevel('inter10', 'inter', 10),
+  mCount('rush', () => `Feche ${tune.m_rush_cases} casos em ${tune.m_rush_time / 60} minutos`, () => tune.m_rush_cases, any, { time: () => tune.m_rush_time }), mBuild('cozi', 'cozi', 1), mWant('want2', 2),
+  { id: 'ops4', t: () => `Vença ${tune.m_ops} operações`, n: () => tune.m_ops, go: '#ops' }, mLevel('cela15', 'cela', 15), mLevel('armas2', 'armas', 2), mBuild('enf', 'enf', 1),
+  mCount('dealers', () => `Feche ${tune.m_dealers} casos de tráfico ou maiores`, () => tune.m_dealers, p => p.tier >= 2), { id: 'patrol8', t: () => 'Melhore as viaturas até o nível 8', n: () => 8, p: () => S.patrol, go: '#cars' }, mWant('want3', 3),
+  mLand('land2', 1), { id: 'calm', t: () => `Fique ${tune.m_calm_time} s sem luz vermelha, com 3 viaturas`, n: () => tune.m_calm_time, p: () => Math.floor(S.calm), go: '#cars' }, mBuild('acad', 'acad', 1), mLevel('rec18', 'rec', 18),
+  { id: 'agent6', t: () => 'Leve um agente ao nível 6', n: () => 6, p: () => Math.max(...S.agents.map(a => a.lv)), go: '#agents' }, mLevel('armas3', 'armas', 3),
+  mCount('big', () => `Feche ${tune.m_big} casos grandes sem perder nenhum`, () => tune.m_big, p => p.tier >= 2, { streak: true }), mWant('want4', 4), mLevel('fich25', 'fich', 25), mLand('land3', 2), mWant('boss', 5),
+];
+for (const M of MISSIONS) { M.own = !M.p; }
+const mOpen = M => M.type ? S.lvl >= openAt(M.type) : M.want !== undefined ? S.lvl >= tune['want' + M.want + '_lv'] : M.land !== undefined ? S.lvl >= tune['land_open' + M.land] : !(M.go in THE) || ready(M.go).length > 0;
+const gens = {};
+function mission(id) { // a listed one, or an endless "raise this room" one: g:type:level
+  if (!id.startsWith('g:')) return MISSIONS.find(M => M.id === id);
+  if (!gens[id]) { const [, type, n] = id.split(':'); gens[id] = mLevel(id, type, +n); } return gens[id];
+}
+const mVal = m => { const M = mission(m.id); return M.own ? m.p : M.p(); };
+const mPay = m => { if (m.id.startsWith('g:')) return m.pay; return tune.prize_base * tune.prize_growth ** MISSIONS.findIndex(M => M.id === m.id); };
+function refill() {
+  while (S.ms.length < 3) {
+    const on = id => S.ms.some(m => m.id === id), M = MISSIONS.find(q => !S.done.includes(q.id) && !on(q.id) && mOpen(q));
+    if (M) { S.ms.push({ id: M.id, p: 0, t: 0 }); if (M.id === 'calm') S.calm = 0; continue; }
+    const r = S.rooms.filter(q => !q.build && WORK.includes(q.type) && best(q.type, 'lv') === q.lv && q.lv < 58 && !S.ms.some(m => m.id.startsWith('g:' + q.type))).sort((a, b) => a.lv - b.lv)[0];
+    if (!r) return; S.ms.push({ id: `g:${r.type}:${r.lv + 3}`, p: 0, t: 0, pay: upCost(r) * tune.prize_room });
+  }
+}
+function stepMission(dt) {
+  if (S.ms.some(m => m.id === 'calm' && !m.ok)) S.calm = S.nCars >= 3 && !S.rooms.some(isRed) ? S.calm + dt : 0;
+  for (const m of [...S.ms]) {
+    const M = mission(m.id); if (m.ok) { m.wait -= dt; if (m.wait <= 0) claim(m); continue; } m.t += dt;
+    if (M.time && m.t > M.time()) { m.t = 0; m.p = 0; emit('retry', {}); }
+    if (mVal(m) >= M.n()) { m.ok = true; m.wait = tune.claim_wait; emit('ready', {}); }
+  }
+  refill();
+}
+function claim(m) {
+  if (!m || !m.ok || !S.ms.includes(m)) return; const n = mPay(m); S.cash += n; S.ms.splice(S.ms.indexOf(m), 1); if (!m.id.startsWith('g:')) S.done.push(m.id); emit('claim', { n }); addXp(tune.prize_xp); refill();
 }
 function simStep(dt) {
   S.t += dt; S.cash = Math.max(0, S.cash - wages() * dt);
   S.boost = Math.max(0, S.boost - dt); S.adCd = Math.max(0, S.adCd - dt); S.opCd = Math.max(0, S.opCd - dt);
-  for (const c of S.cars) stepCar(c, dt); for (const p of [...S.people]) stepPerson(p, dt);
+  for (const r of S.rooms) if (r.build) { r.build -= dt; if (r.build <= 0) { r.build = 0; layout(); emit('built', { r }); } }
+  for (const c of S.cars) stepCar(c, dt); stepBus(dt); for (const p of [...S.people]) stepPerson(p, dt);
   for (const r of S.rooms) r.busy = Math.max(0, r.busy - dt);
   if (S.people.some(p => p.dead)) S.people = S.people.filter(p => !p.dead); if (S.cars.some(c => c.dead)) S.cars = S.cars.filter(c => !c.dead);
   while (S.pays.length && S.pays[0][0] < S.t - 30) S.pays.shift();
   S.rate = S.pays.reduce((n, a) => n + a[1], 0) / Math.min(30, Math.max(8, S.t));
   for (const c of S.traf) c.x -= c.v * dt; S.traf = S.traf.filter(c => c.x > -15);
   if (S.traf.length < 2 && rng() < dt * 0.16) S.traf.push({ id: S.nid++, kind: ['civA', 'civB', 'civC'][Math.floor(rng() * 3)], x: 27, v: 3 + rng() * 1.5 });
-  stepMission(dt);
+  stepOp(dt); stepMission(dt);
 }
 
 // ---- Save and the time away ------------------------------------------------------------------------
 const SAVE = 'chefe-de-plantao-1';
 function save() {
   try {
-    const o = { v: 1, mv: 2, when: Date.now(), rate: S.rate }; for (const k of ['t', 'cash', 'earned', 'closed', 'lost', 'cols', 'nCars', 'patrol', 'train', 'styled', 'n', 'won', 'wonSeen', 'ops']) o[k] = S[k];
-    o.m = { ...S.m }; o.rooms = S.rooms.map(r => ({ type: r.type, x: r.x, y: r.y, rot: r.rot, lv: r.lv, slots: r.slots, style: r.style, styled: r.styled }));
+    const o = { v: 1, mv: 3, when: Date.now(), rate: S.rate }; for (const k of ['t', 'cash', 'earned', 'closed', 'lost', 'cols', 'nCars', 'patrol', 'train', 'styled', 'n', 'won', 'wonSeen', 'ops', 'opsWon', 'xp', 'lvl', 'done', 'recN', 'opLv', 'want']) o[k] = S[k];
+    o.ms = S.ms.map(m => ({ ...m })); o.busLv = S.bus.lv; o.agents = S.agents.map(a => ({ id: a.id, lv: a.lv, fi: a.fi, rest: a.rest, at: S.rooms.findIndex(r => r.id === a.room) }));
+    o.rooms = S.rooms.map(r => ({ type: r.type, x: r.x, y: r.y, rot: r.rot, lv: r.lv, slots: r.slots, style: r.style, styled: r.styled, build: r.build, wait: r.wait }));
     localStorage.setItem(SAVE, JSON.stringify(o));
   } catch (e) { /* no storage: the run just is not kept */ }
 }
 function readSave() { try { const o = JSON.parse(localStorage.getItem(SAVE)); return o && o.v === 1 && o.rooms.length ? o : null; } catch (e) { return null; } }
 function awayPay(rate, sec) { const s = Math.min(sec, tune.away_cap_h * 3600); return { sec, n: Math.max(0, (rate - wages()) * s * tune.away_rate) }; }
 function loadRun(o) {
-  newRun(); const { rooms, when, rate, v, mv, ...rest } = o; Object.assign(S, rest);
-  if (mv !== 2) S.m = { i: OLD_M[S.m.i] ? mAt(OLD_M[S.m.i]) : MISSIONS.length, t: 0, p: 0 }; S.rooms = [];
+  newRun(); const { rooms, when, rate, v, mv, m, busLv, agents, ...rest } = o; Object.assign(S, rest); S.rooms = [];
   for (const r of rooms) Object.assign(addRoom(r.type, r.x, r.y, r.rot), r);
-  S.cars = []; for (let i = 0; i < S.nCars; i++) S.cars.push(newCar(i, 0.5 + i)); layout();
+  if (mv === 3) { S.bus.lv = busLv; S.agents = agents.map(({ at, ...a }) => ({ ...a, busy: false, room: S.rooms[at] ? S.rooms[at].id : 0 })); S.want = S.want.map(w => w === 1 ? 0 : w); }
+  else { S.ms = []; addXp(S.closed); if (S.won) S.want[5] = 2; for (const M of MISSIONS) if (!M.own && !M.id.startsWith('want') && M.id !== 'boss' && M.p() >= M.n()) S.done.push(M.id); OUT.length = 0; } // a save from before iteration 3
+  S.cars = []; for (let i = 0; i < S.nCars; i++) S.cars.push(newCar(i, 0.5 + i)); layout(); refill();
   return awayPay(rate || 0, (Date.now() - when) / 1000);
 }

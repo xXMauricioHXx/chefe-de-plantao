@@ -54,7 +54,6 @@ window.CONFIG = {
   slot_cost: { value: 4, min: 1, max: 20, step: 0.5 }, // one more officer or bed, times the room's upgrade price base
   slot_growth: { value: 1.7, min: 1.1, max: 5, step: 0.1 },
   style_cost: { value: 20, min: 0, max: 1000, step: 5 },
-  land_cost: { value: 700, min: 10, max: 20000, step: 50 },
 
   // Patrol
   car_cycle: { value: 2, min: 0.5, max: 60, step: 0.5 }, // seconds on the street between arrests
@@ -80,14 +79,10 @@ window.CONFIG = {
   tier_pay: { value: 1.9, min: 1, max: 6, step: 0.1 },
   tier_slow: { value: 0.18, min: 0, max: 2, step: 0.01 },
   boss_slow: { value: 2.4, min: 1, max: 10, step: 0.1 },
-  op_cooldown: { value: 75, min: 5, max: 600, step: 5 }, // seconds
-  op_size: { value: 5, min: 1, max: 9, step: 1 },
 
   // Missions: how much each asks
   m_cases: { value: 8, min: 1, max: 100, step: 1 },
-  m_level: { value: 8, min: 2, max: 60, step: 1 },
   m_streak: { value: 12, min: 1, max: 100, step: 1 }, // cases in a row with none lost
-  m_patrol: { value: 4, min: 1, max: 30, step: 1 },
   m_coffee: { value: 3, min: 1, max: 10, step: 1 }, // rooms within reach of a Copa
   m_ops: { value: 4, min: 1, max: 30, step: 1 },
   m_big: { value: 12, min: 1, max: 100, step: 1 }, // big cases in a row with none lost
@@ -99,28 +94,141 @@ window.CONFIG = {
   m_calm_time: { value: 120, min: 5, max: 600, step: 5 }, // seconds with no red light
 
   // Mission prizes
-  pay_fich3: { value: 50, min: 0, max: 500, step: 5 },
-  pay_fich2: { value: 45, min: 0, max: 500, step: 5 },
-  pay_cases: { value: 60, min: 0, max: 600, step: 5 },
-  pay_beds: { value: 90, min: 0, max: 900, step: 5 },
-  pay_level: { value: 120, min: 0, max: 1200, step: 5 },
-  pay_inter: { value: 150, min: 0, max: 1500, step: 5 },
-  pay_style: { value: 100, min: 0, max: 1000, step: 5 },
-  pay_streak: { value: 200, min: 0, max: 2000, step: 5 },
-  pay_robbers: { value: 300, min: 0, max: 3000, step: 5 },
-  pay_team: { value: 350, min: 0, max: 3500, step: 5 },
-  pay_land: { value: 300, min: 0, max: 3000, step: 5 },
-  pay_rush: { value: 600, min: 0, max: 6000, step: 5 },
-  pay_copa: { value: 500, min: 0, max: 5000, step: 5 },
-  pay_dealers: { value: 1000, min: 0, max: 10000, step: 5 },
-  pay_ops: { value: 1200, min: 0, max: 12000, step: 5 },
-  pay_calm: { value: 1800, min: 0, max: 18000, step: 5 },
-  pay_big: { value: 2500, min: 0, max: 25000, step: 5 },
-  pay_boss: { value: 6000, min: 0, max: 60000, step: 5 },
+  prize_base: { value: 50, min: 5, max: 1000, step: 5 }, // the first mission
+  prize_growth: { value: 1.125, min: 1, max: 2, step: 0.005 }, // each later mission pays this much more
+  prize_room: { value: 2, min: 0, max: 20, step: 0.5 }, // an endless mission pays this many upgrades
+  prize_xp: { value: 3, min: 0, max: 50, step: 1 },
+  claim_wait: { value: 12, min: 1, max: 60, step: 1 }, // seconds before a finished mission pays by itself
 
   // The optional bonus (a pretend video)
   ad_len: { value: 4, min: 1, max: 30, step: 1 }, // seconds
   ad_cooldown: { value: 120, min: 0, max: 900, step: 10 }, // seconds
   ad_boost: { value: 2, min: 1, max: 5, step: 0.5 },
   ad_boost_time: { value: 60, min: 5, max: 600, step: 5 }, // seconds
+
+  // Station level: experience comes from closed cases, missions and operations
+  xp_base: { value: 8, min: 1, max: 200, step: 1 },
+  xp_pow: { value: 1.4, min: 0.5, max: 3, step: 0.05 },
+
+  // When each room opens (station level) and how long it takes to build (seconds)
+  fich_open: { value: 1, min: 1, max: 30, step: 1 },
+  fich_wait: { value: 6, min: 1, max: 900, step: 1 },
+  rec_open: { value: 2, min: 1, max: 30, step: 1 },
+  rec_wait: { value: 15, min: 1, max: 900, step: 1 },
+  cela_open: { value: 2, min: 1, max: 30, step: 1 },
+  cela_wait: { value: 15, min: 1, max: 900, step: 1 },
+  inter_open: { value: 2, min: 1, max: 30, step: 1 },
+  inter_wait: { value: 20, min: 1, max: 900, step: 1 },
+  armas_open: { value: 3, min: 1, max: 30, step: 1 },
+  armas_wait: { value: 35, min: 1, max: 900, step: 1 },
+  copa_open: { value: 4, min: 1, max: 30, step: 1 },
+  copa_wait: { value: 30, min: 1, max: 900, step: 1 },
+  cozi_open: { value: 5, min: 1, max: 30, step: 1 },
+  cozi_wait: { value: 60, min: 1, max: 900, step: 1 },
+  enf_open: { value: 6, min: 1, max: 30, step: 1 },
+  enf_wait: { value: 75, min: 1, max: 900, step: 1 },
+  acad_open: { value: 8, min: 1, max: 30, step: 1 },
+  acad_wait: { value: 100, min: 1, max: 900, step: 1 },
+
+  // Kitchen, infirmary and gym
+  cozi_build: { value: 420, min: 5, max: 9000, step: 10 },
+  cozi_up: { value: 70, min: 5, max: 3000, step: 5 },
+  cozi_calm: { value: 0.4, min: 0, max: 3, step: 0.05 }, // more patience in every line
+  cozi_calm_lv: { value: 0.03, min: 0, max: 0.5, step: 0.01 },
+  enf_build: { value: 650, min: 5, max: 9000, step: 10 },
+  enf_up: { value: 90, min: 5, max: 3000, step: 5 },
+  enf_heal: { value: 1, min: 0, max: 9, step: 0.1 }, // faster rest after a failed operation
+  enf_heal_lv: { value: 0.08, min: 0, max: 1, step: 0.01 },
+  acad_build: { value: 1400, min: 5, max: 20000, step: 10 },
+  acad_up: { value: 130, min: 5, max: 5000, step: 5 },
+  acad_power: { value: 0.15, min: 0, max: 2, step: 0.01 }, // stronger teams
+  acad_power_lv: { value: 0.02, min: 0, max: 0.5, step: 0.01 },
+
+  // More land: price and the station level that opens each plot
+  land_cost0: { value: 700, min: 10, max: 99000, step: 50 },
+  land_open0: { value: 4, min: 1, max: 30, step: 1 },
+  land_cost1: { value: 3500, min: 10, max: 99000, step: 50 },
+  land_open1: { value: 8, min: 1, max: 30, step: 1 },
+  land_cost2: { value: 12000, min: 10, max: 99000, step: 50 },
+  land_open2: { value: 11, min: 1, max: 30, step: 1 },
+
+  // The prison bus, at the back door
+  bus_cycle: { value: 20, min: 2, max: 180, step: 1 }, // seconds between visits
+  bus_quick: { value: 0.06, min: 0, max: 0.5, step: 0.01 },
+  bus_seats: { value: 7, min: 1, max: 40, step: 1 },
+  bus_pay: { value: 2, min: 0, max: 50, step: 0.5 }, // for each prisoner taken
+  bus_step: { value: 0.2, min: 0, max: 2, step: 0.05 },
+  bus_cost: { value: 50, min: 5, max: 2000, step: 5 },
+  bus_growth: { value: 1.45, min: 1.05, max: 4, step: 0.05 },
+  yard_max: { value: 12, min: 2, max: 24, step: 1 }, // waiting outside before the cells hold them
+
+  // Agents, by rarity: 0 comum, 1 raro, 2 épico, 3 lendário
+  odds0: { value: 62, min: 0, max: 100, step: 1 },
+  odds1: { value: 26, min: 0, max: 100, step: 1 },
+  odds2: { value: 10, min: 0, max: 100, step: 1 },
+  odds3: { value: 2, min: 0, max: 100, step: 1 },
+  bonus0: { value: 0.1, min: 0, max: 2, step: 0.01 },
+  bonus1: { value: 0.16, min: 0, max: 2, step: 0.01 },
+  bonus2: { value: 0.24, min: 0, max: 2, step: 0.01 },
+  bonus3: { value: 0.36, min: 0, max: 2, step: 0.01 },
+  power0: { value: 6, min: 1, max: 200, step: 1 },
+  power1: { value: 9, min: 1, max: 200, step: 1 },
+  power2: { value: 14, min: 1, max: 200, step: 1 },
+  power3: { value: 22, min: 1, max: 200, step: 1 },
+  bonus_lv: { value: 0.15, min: 0, max: 1, step: 0.01 }, // more room bonus per level
+  power_lv: { value: 0.3, min: 0, max: 2, step: 0.05 },
+  power_other: { value: 0.55, min: 0, max: 1, step: 0.05 }, // share of the power for who is not a patrol officer
+  power_arms: { value: 0.15, min: 0, max: 1, step: 0.05 }, // per armoury level
+  recruit_cost: { value: 80, min: 5, max: 5000, step: 5 },
+  recruit_growth: { value: 1.22, min: 1, max: 3, step: 0.01 },
+  dup_tokens: { value: 10, min: 1, max: 100, step: 1 },
+  token_step: { value: 5, min: 1, max: 50, step: 1 },
+  agent_cost: { value: 40, min: 1, max: 2000, step: 5 },
+  agent_growth: { value: 1.5, min: 1, max: 4, step: 0.05 },
+  agent_max: { value: 15, min: 2, max: 50, step: 1 },
+
+  // Operations: difficulty, prize, seconds away and suspects brought in
+  op0_d: { value: 6, min: 1, max: 999, step: 1 },
+  op0_cash: { value: 30, min: 0, max: 9999, step: 5 },
+  op0_time: { value: 18, min: 3, max: 300, step: 1 },
+  op0_n: { value: 2, min: 1, max: 8, step: 1 },
+  op1_d: { value: 18, min: 1, max: 999, step: 1 },
+  op1_cash: { value: 90, min: 0, max: 9999, step: 5 },
+  op1_time: { value: 28, min: 3, max: 300, step: 1 },
+  op1_n: { value: 3, min: 1, max: 8, step: 1 },
+  op2_d: { value: 42, min: 1, max: 999, step: 1 },
+  op2_cash: { value: 240, min: 0, max: 9999, step: 5 },
+  op2_time: { value: 38, min: 3, max: 300, step: 1 },
+  op2_n: { value: 4, min: 1, max: 8, step: 1 },
+  op3_d: { value: 85, min: 1, max: 999, step: 1 },
+  op3_cash: { value: 600, min: 0, max: 9999, step: 5 },
+  op3_time: { value: 50, min: 3, max: 300, step: 1 },
+  op3_n: { value: 5, min: 1, max: 8, step: 1 },
+  op_growth: { value: 1.15, min: 1, max: 2, step: 0.01 }, // harder after each win
+  op_cash_growth: { value: 1.18, min: 1, max: 2, step: 0.01 },
+  op_cooldown: { value: 10, min: 0, max: 300, step: 1 },
+  op_rest: { value: 45, min: 0, max: 600, step: 5 }, // seconds a beaten team rests
+  op_tokens: { value: 4, min: 0, max: 50, step: 1 },
+
+  // The wanted: station level, difficulty and reward
+  want0_lv: { value: 2, min: 1, max: 40, step: 1 },
+  want0_d: { value: 8, min: 1, max: 2000, step: 1 },
+  want0_cash: { value: 120, min: 0, max: 99999, step: 10 },
+  want1_lv: { value: 4, min: 1, max: 40, step: 1 },
+  want1_d: { value: 22, min: 1, max: 2000, step: 1 },
+  want1_cash: { value: 350, min: 0, max: 99999, step: 10 },
+  want2_lv: { value: 6, min: 1, max: 40, step: 1 },
+  want2_d: { value: 45, min: 1, max: 2000, step: 1 },
+  want2_cash: { value: 900, min: 0, max: 99999, step: 10 },
+  want3_lv: { value: 8, min: 1, max: 40, step: 1 },
+  want3_d: { value: 85, min: 1, max: 2000, step: 1 },
+  want3_cash: { value: 2200, min: 0, max: 99999, step: 10 },
+  want4_lv: { value: 10, min: 1, max: 40, step: 1 },
+  want4_d: { value: 130, min: 1, max: 2000, step: 1 },
+  want4_cash: { value: 5000, min: 0, max: 99999, step: 10 },
+  want5_lv: { value: 12, min: 1, max: 40, step: 1 },
+  want5_d: { value: 190, min: 1, max: 2000, step: 1 },
+  want5_cash: { value: 12000, min: 0, max: 99999, step: 10 },
+  want_time: { value: 35, min: 3, max: 300, step: 1 },
+  want_xp: { value: 6, min: 0, max: 100, step: 1 },
 };
