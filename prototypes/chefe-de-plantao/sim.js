@@ -13,8 +13,9 @@ function newRun() {
   S = { t: 0, cash: tune.start_cash, earned: 0, rate: 0, closed: 0, lost: 0, cols: PLOTS[0], nid: 1, rooms: [], people: [], cars: [], traf: [],
     nCars: 1, patrol: 0, train: 0, xp: 0, lvl: 1, ms: [], done: [], agents: [{ id: 'zeca', lv: 1, fi: 0, room: 0, rest: 0, busy: false }], recN: 0,
     op: null, opCd: 0, opLv: [1, 1, 1, 1], opsWon: 0, ops: 0, want: WANTED.map(() => 0), bus: { lv: 1, st: 'away', wait: tune.bus_cycle, x: -12, n: 0 },
-    won: false, wonSeen: false, boost: 0, adCd: 0, styled: 0, n: [0, 0, 0, 0, 0], pays: [], calm: 0 };
-  addRoom('rec', 5, 9, 0); addRoom('fich', 8, 5, 0); addRoom('cela', 5, 2, 0);
+    won: false, wonSeen: false, boost: 0, adCd: 0, styled: 0, n: [0, 0, 0, 0, 0], pays: [], calm: 0,
+    calls: [], callLog: [], callT: tune.call_first, callN: 1, callsWon: 0, lastCall: '' };
+  addRoom('rec', 5, 9, 0); addRoom('fich', 8, 5, 0); addRoom('cela', 5, 2, 0); addRoom('chefe', 2, 9, 0);
   layout(); S.cars.push(newCar(0, 0.5)); refill();
   return S;
 }
@@ -52,7 +53,7 @@ function layout() { // after any change to the plan
     for (let i = 0, [x, y] = [dx, dy]; i < 12; i++) { const n = nextTile(S.exit, x, y); if (!n || n[1] === ROWS) break; r.chain.push(n); [x, y] = n; }
     const [w, h] = dims(r.type, r.rot); r.cx = r.x + w / 2; r.cy = r.y + h / 2; r.seats = r.w.length ? seatSpots(r) : [];
   }
-  for (const r of S.rooms) r.coffee = Math.max(0, ...S.rooms.filter(c => c.type === 'copa' && !c.build && r.type !== 'copa' && Math.hypot(c.cx - r.cx, c.cy - r.cy) <= tune.copa_radius).map(c => (tune.copa_boost + tune.copa_boost_lv * (c.lv - 1)) * (1 + spec(c))));
+  for (const r of S.rooms) r.coffee = Math.max(0, ...S.rooms.filter(c => c.type === 'copa' && !c.build && r.type !== 'copa' && r.type !== 'chefe' && Math.hypot(c.cx - r.cx, c.cy - r.cy) <= tune.copa_radius).map(c => (tune.copa_boost + tune.copa_boost_lv * (c.lv - 1)) * (1 + spec(c))));
 }
 function nextTile(f, x, y) {
   let best = f.get(key(x, y)), to = null;
@@ -91,7 +92,7 @@ const roomFlow = r => r.p.reduce((n, _, i) => n + 1 / postTime(r, i), 0), roomGa
 const benchCalm = l => tune.bench_calm + tune.bench_calm_lv * (l - 1), benchWork = l => tune.bench_work + tune.bench_work_lv * (l - 1);
 const upBase = r => tune[r.type + '_up'] / slotStart(r);
 const upCost = (r, k = 'p', l = r.lv) => r.type === 'armas' ? tune.armas_up * tune.armas_growth ** (l - 1) : upBase(r) * (k === 'w' ? tune.bench_up : 1) * tune.up_growth ** (l - 1);
-const lvMax = (r, k = 'p') => r.type === 'armas' ? 3 : k === 'w' ? tune.bench_max : 60;
+const lvMax = (r, k = 'p') => r.type === 'chefe' ? 1 : r.type === 'armas' ? 3 : k === 'w' ? tune.bench_max : 60;
 const BENCHES = 4, spotMax = (r, k) => k === 'w' ? (r.w.length ? BENCHES : 0) : TYPES[r.type].max;
 const spotOpen = (r, k, i) => k === 'w' ? i * tune.spot_step : 1 + (i - slotStart(r)) * tune.spot_step; // the room level that opens a spot
 const spotCost = (r, k) => k === 'w' ? upBase(r) * tune.bench_buy * tune.slot_growth ** (r.w.length - 1) : slotCost(r);
@@ -102,7 +103,7 @@ const START = { rec: 1, fich: 1, cela: 1 };
 const countOf = type => S.rooms.filter(r => r.type === type).length;
 const ready = type => S.rooms.filter(r => r.type === type && !r.build);
 const buildCost = type => tune[type + '_build'] * tune.build_growth ** (countOf(type) - (START[type] || 0));
-const buildMax = type => ['armas', 'cozi', 'enf', 'acad'].includes(type) ? 1 : type === 'copa' ? 2 : 4;
+const buildMax = type => ['chefe', 'armas', 'cozi', 'enf', 'acad'].includes(type) ? 1 : type === 'copa' ? 2 : 4;
 const buildTime = type => tune[type + '_wait'];
 const openAt = type => tune[type + '_open']; // the station level that opens each room
 const unlocked = type => S.lvl >= openAt(type);
@@ -111,7 +112,7 @@ const plot = () => PLOTS.indexOf(S.cols); // how many plots were bought
 const support = (type, base, step) => { const r = ready(type)[0]; return r ? (base + step * (r.lv - 1)) * (1 + spec(r)) : 0; };
 const kitchen = () => support('cozi', tune.cozi_calm, tune.cozi_calm_lv), clinic = () => support('enf', tune.enf_heal, tune.enf_heal_lv), gym = () => support('acad', tune.acad_power, tune.acad_power_lv);
 const patience = () => tune.patience * (1 + kitchen());
-const officers = () => S.nCars * 2 + S.rooms.reduce((n, r) => n + (r.type === 'cela' ? 1 : r.slots), 0);
+const officers = () => S.nCars * 2 + S.rooms.reduce((n, r) => n + (r.type === 'chefe' ? 0 : r.type === 'cela' ? 1 : r.slots), 0); // the chief is not on the payroll
 const wages = () => officers() * tune.wage * (1 + tune.train_wage * S.train);
 const carCost = () => tune.car_cost * tune.car_growth ** (S.nCars - 1);
 const patrolCost = () => tune.patrol_cost * tune.patrol_growth ** S.patrol;
@@ -207,9 +208,9 @@ const YARD = new Set(['toback', 'yard']);
 const inYard = () => S.people.reduce((n, p) => n + (YARD.has(p.st) ? 1 : 0), 0);
 const keeps = p => p.boss || p.want !== undefined; // the wanted never slip away from a line
 function stepPerson(p, dt) {
-  p.moving = Math.max(0, p.moving - dt); const hurry = p.boss ? 0.8 : 1;
+  p.moving = Math.max(0, p.moving - dt); const hurry = p.boss ? 0.8 : 1; if (stepWalker(p, dt)) return;
   if (p.st === 'enter') { if (goTo(p, EX + 0.5, ROWS + 0.5, dt)) p.cop ? p.st = 'escort' : sendNext(p); return; }
-  if (p.st === 'escort') { const r = ready('rec')[0]; if (follow(p, r.f, dt)) { p.st = 'exit'; p.to = null; } return; }
+  if (p.st === 'escort') { const r = ready('rec')[0]; if (follow(p, r.f, dt)) { p.st = 'exit'; p.to = null; if (p.stay) p.dead = true; } return; }
   if (p.st === 'walk') {
     const r = p.room, d = r.f.get(key(Math.floor(p.x), Math.floor(p.y)));
     if (follow(p, r.f, dt, hurry) || (d !== undefined && d <= Math.floor(r.line.length * 0.55) && !p.to)) { p.st = 'line'; r.line.push(p); }
@@ -256,12 +257,12 @@ function stepBus(dt) { // the prison bus, on the street behind
 }
 function newCar(i, wait) { return { id: S.nid++, i, kind: 'patrol', st: 'street', wait, x: -11, y: ROWS + 3, stop: EX + 0.5 + STOPS[i] }; }
 function stepCar(c, dt) {
-  const park = ROWS + 1.75, lane = ROWS + 2.9;
-  if (c.st === 'street') { c.wait -= dt; if (c.wait <= 0 && (c.load || S.people.length < tune.crowd_max)) { c.st = 'come'; c.x = -11; } return; }
+  const park = ROWS + 1.75, lane = ROWS + 2.9; if (stepCallCar(c, dt)) return;
+  if (c.st === 'street') { c.wait -= dt; if (c.call) c.pick = true; if ((c.wait <= 0 || c.pick) && (c.pick || c.load || S.people.length < tune.crowd_max)) { c.st = 'come'; c.x = -11; } return; }
   if (c.st === 'come' || c.st === 'go') {
     const d = c.st === 'come' ? c.stop - c.x : 30, v = tune.car_speed * (c.st === 'come' ? Math.min(1, 0.18 + d / 4) : 1); c.x += v * dt;
     const n = c.st === 'come' ? Math.max(0, Math.min(1, d / 3.5)) : Math.max(0, Math.min(1, (c.x - c.stop) / 3)); c.y = park + (lane - park) * n;
-    if (c.st === 'come' && c.x >= c.stop - 0.03) { c.st = 'drop'; c.wait = 0.4; c.left = c.load ? c.load.length : 1 + Math.floor(S.patrol * tune.patrol_step + rng()); }
+    if (c.st === 'come' && c.x >= c.stop - 0.03) { c.st = 'drop'; c.wait = 0.4; c.left = c.pick || c.out ? 0 : c.load ? c.load.length : 1 + Math.floor(S.patrol * tune.patrol_step + rng()); c.pick = false; }
     if (c.st === 'go' && c.x > 30) { if (c.once) c.dead = true; else { c.st = 'street'; c.wait = tune.car_cycle; } }
     return;
   }
@@ -313,7 +314,7 @@ function opBlock(kind, i) { // '' when it can go, or what is missing
 }
 function chanceOf(team, d) { const p = team.reduce((n, a) => n + power(a), 0); return p ? Math.max(0.05, Math.min(0.97, 1 / (1 + 0.8 * (d / p) ** 1.6))) : 0; }
 function stepOp(dt) {
-  for (const a of S.agents) if (a.rest > 0) { a.rest -= dt * (1 + clinic()); if (a.rest <= 0) { a.rest = 0; layout(); } }
+  for (const a of S.agents) if (a.rest > 0) { a.rest -= dt * (1 + clinic()); if (a.rest <= 0) { a.rest = 0; a.tired = false; layout(); } }
   const q = S.op; if (!q) return; q.t -= dt; if (q.t > 0) return;
   const o = opInfo(q.kind, q.i), team = q.team.map(owned), win = rng() < q.chance; S.op = null; S.opCd = tune.op_cooldown;
   for (const a of team) { a.busy = false; if (win) a.fi += o.tokens; else a.rest = tune.op_rest; } layout();
@@ -344,10 +345,12 @@ const THE = { rec: 'a Recepção', fich: 'o Fichamento', inter: 'o Interrogatór
 const any = () => true;
 const MISSIONS = [
   mLevel('fich3', 'fich', 3), mBuild('fich2', 'fich', 2), mLevel('rec3', 'rec', 3),
+  { id: 'call1', call: true, t: () => 'Atenda 1 chamado', n: () => 1, go: '#calls' },
   mCount('cases', () => `Feche ${tune.m_cases} casos`, () => tune.m_cases, any), { id: 'bench', t: () => `Banco da Recepção no nível ${tune.m_bench}`, n: () => tune.m_bench, p: () => Math.max(0, ...ready('rec').flatMap(r => r.w)), go: 'rec', it: 'bench' },
   { id: 'room', t: () => `Fichamento no nível ${tune.m_room} de sala`, n: () => tune.m_room, p: () => Math.max(0, ...ready('fich').map(rank)), go: 'fich' }, { id: 'ops1', t: () => 'Vença 1 operação', n: () => 1, go: '#ops' },
   { id: 'patrol2', t: () => 'Melhore as viaturas até o nível 2', n: () => 2, p: () => S.patrol, go: '#cars' }, { id: 'beds', t: () => `Aumente uma Cela para ${tune.m_beds} vagas`, n: () => tune.m_beds, p: () => best('cela', 'slots'), go: 'cela', it: 'new' },
   mBuild('inter', 'inter', 1), { id: 'recruit', t: () => 'Recrute 1 agente', n: () => 1, p: () => S.recN, go: '#agents' }, { id: 'assign', t: () => 'Aloque um especialista em uma sala', n: () => 1, p: () => S.agents.filter(a => a.room).length, can: () => !!fitRoom(), get go() { const r = fitRoom(); return r ? r.type : '#agents'; }, tab: 'crew' },
+  { id: 'calls5', call: true, t: () => `Atenda ${tune.m_calls} chamados`, n: () => tune.m_calls, go: '#calls' },
   mLevel('cela6', 'cela', 6), mWant('want0', 0), { id: 'style', t: () => 'Troque o visual de 2 salas', n: () => 2, p: () => S.styled, go: 'rec', tab: 'look' },
   mCount('streak', () => `Feche ${tune.m_streak} casos sem perder nenhum`, () => tune.m_streak, any, { streak: true }), mBuild('armas', 'armas', 1), { id: 'cars2', t: () => 'Tenha 2 viaturas', n: () => 2, p: () => S.nCars, go: '#cars' },
   mLevel('fich10', 'fich', 10), mCount('robbers', () => `Feche ${tune.m_robbers} casos de roubo ou maiores`, () => tune.m_robbers, p => p.tier >= 1), { id: 'agent3', t: () => 'Leve um agente ao nível 3', n: () => 3, p: () => Math.max(...S.agents.map(a => a.lv)), go: '#agents' },
@@ -368,7 +371,7 @@ function mission(id) { // a listed one, or an endless "raise this room" one: g:t
   if (!gens[id]) { const [, type, n] = id.split(':'); gens[id] = mLevel(id, type, +n); } return gens[id];
 }
 const mVal = m => { const M = mission(m.id); return M.own ? m.p : M.p(); };
-const mPay = m => { if (m.id.startsWith('g:')) return m.pay; return tune.prize_base * tune.prize_growth ** MISSIONS.findIndex(M => M.id === m.id); };
+const mPay = m => { if (m.id.startsWith('g:')) return m.pay; return tune.prize_base * tune.prize_growth ** MISSIONS.slice(0, MISSIONS.findIndex(M => M.id === m.id)).filter(M => !M.call).length; }; // call missions do not push the later prizes up
 function refill() {
   while (S.ms.length < 3) {
     const on = id => S.ms.some(m => m.id === id), M = MISSIONS.find(q => !S.done.includes(q.id) && !on(q.id) && mOpen(q));
@@ -400,26 +403,26 @@ function simStep(dt) {
   S.rate = S.pays.reduce((n, a) => n + a[1], 0) / Math.min(30, Math.max(8, S.t));
   for (const c of S.traf) c.x -= c.v * dt; S.traf = S.traf.filter(c => c.x > -15);
   if (S.traf.length < 2 && rng() < dt * 0.16) S.traf.push({ id: S.nid++, kind: ['civA', 'civB', 'civC'][Math.floor(rng() * 3)], x: 34, v: 3 + rng() * 1.5 });
-  stepOp(dt); stepMission(dt);
+  stepOp(dt); stepCalls(dt); stepMission(dt);
 }
 
 // ---- Save and the time away ------------------------------------------------------------------------
 const SAVE = 'chefe-de-plantao-1';
 function save() {
   try {
-    const o = { v: 1, mv: 4, when: Date.now(), rate: S.rate }; for (const k of ['t', 'cash', 'earned', 'closed', 'lost', 'cols', 'nCars', 'patrol', 'train', 'styled', 'n', 'won', 'wonSeen', 'ops', 'opsWon', 'xp', 'lvl', 'done', 'recN', 'opLv', 'want']) o[k] = S[k];
-    o.ms = S.ms.map(m => ({ ...m })); o.busLv = S.bus.lv; o.agents = S.agents.map(a => ({ id: a.id, lv: a.lv, fi: a.fi, rest: a.rest, at: S.rooms.findIndex(r => r.id === a.room) }));
+    const o = { v: 1, mv: 5, when: Date.now(), rate: S.rate }; for (const k of ['t', 'cash', 'earned', 'closed', 'lost', 'cols', 'nCars', 'patrol', 'train', 'styled', 'n', 'won', 'wonSeen', 'ops', 'opsWon', 'xp', 'lvl', 'done', 'recN', 'opLv', 'want']) o[k] = S[k];
+    o.ms = S.ms.map(m => ({ ...m })); o.busLv = S.bus.lv; o.agents = S.agents.map(a => ({ id: a.id, lv: a.lv, fi: a.fi, rest: a.rest, tired: a.tired, at: S.rooms.findIndex(r => r.id === a.room) }));
     o.rooms = S.rooms.map(r => ({ type: r.type, x: r.x, y: r.y, rot: r.rot, p: r.p, w: r.w, style: r.style, styled: r.styled, build: r.build, wait: r.wait }));
-    localStorage.setItem(SAVE, JSON.stringify(o));
+    Object.assign(o, saveCalls()); localStorage.setItem(SAVE, JSON.stringify(o));
   } catch (e) { /* no storage: the run just is not kept */ }
 }
 function readSave() { try { const o = JSON.parse(localStorage.getItem(SAVE)); return o && o.v === 1 && o.rooms.length ? o : null; } catch (e) { return null; } }
 function awayPay(rate, sec) { const s = Math.min(sec, tune.away_cap_h * 3600); return { sec, n: Math.max(0, (rate - wages()) * s * tune.away_rate) }; }
 function loadRun(o) {
-  newRun(); const { rooms, when, rate, v, mv, m, busLv, agents, ...rest } = o; Object.assign(S, rest); S.rooms = []; if (!(mv >= 4)) S.cols += 4; // the station was four tiles narrower and shorter before iteration 5
+  newRun(); const { rooms, when, rate, v, mv, m, busLv, agents, fixes, ...rest } = o; Object.assign(S, rest); S.rooms = []; if (!(mv >= 4)) S.cols += 4; // the station was four tiles narrower and shorter before iteration 5
   for (const r of rooms) { const n = Object.assign(addRoom(r.type, r.x, r.y, r.rot), r); if (!r.p) n.p = Array(r.slots).fill(r.lv); fixRoom(n); } // one level for the whole room, before iteration 4
   if (mv >= 3) { S.bus.lv = busLv; S.agents = agents.map(({ at, ...a }) => ({ ...a, busy: false, room: S.rooms[at] && fits(a, S.rooms[at].type) ? S.rooms[at].id : 0 })); S.want = S.want.map(w => w === 1 ? 0 : w); }
   else { S.ms = []; addXp(S.closed); if (S.won) S.want[5] = 2; for (const M of MISSIONS) if (!M.own && !M.id.startsWith('want') && M.id !== 'boss' && M.p() >= M.n()) S.done.push(M.id); OUT.length = 0; } // a save from before iteration 3
-  S.cars = []; for (let i = 0; i < S.nCars; i++) S.cars.push(newCar(i, 0.5 + i)); layout(); refill();
+  S.cars = []; for (let i = 0; i < S.nCars; i++) S.cars.push(newCar(i, 0.5 + i)); layout(); loadCalls(fixes); layout(); refill();
   return awayPay(rate || 0, (Date.now() - when) / 1000);
 }

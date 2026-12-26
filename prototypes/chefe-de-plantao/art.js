@@ -24,8 +24,8 @@ function bx(c, x0, y0, x1, y1, z0, z1, col, top) { // an iso block, tiles by til
 }
 
 // ---- People: feet at 0,0, about 46 px tall, big round heads ---------------------------------
-const KINDS = ['atendente', 'perito', 'detetive', 'carcereiro', 'patrulheiro', 'cozinheiro', 'medico', 'ladrao', 'assaltante', 'traficante', 'quadrilha', 'chefao'];
-const KIND_LABEL = { atendente: 'Atendente', perito: 'Perito', detetive: 'Detetive', carcereiro: 'Carcereiro', patrulheiro: 'Patrulheiro', cozinheiro: 'Cozinheiro', medico: 'Médico', ladrao: 'Ladrão', assaltante: 'Assaltante', traficante: 'Traficante', quadrilha: 'Capanga', chefao: 'O Chefão' };
+const KINDS = ['atendente', 'perito', 'detetive', 'carcereiro', 'patrulheiro', 'cozinheiro', 'medico', 'delegado', 'ladrao', 'assaltante', 'traficante', 'quadrilha', 'chefao'];
+const KIND_LABEL = { atendente: 'Atendente', perito: 'Perito', detetive: 'Detetive', carcereiro: 'Carcereiro', patrulheiro: 'Patrulheiro', cozinheiro: 'Cozinheiro', medico: 'Médico', delegado: 'Chefe', ladrao: 'Ladrão', assaltante: 'Assaltante', traficante: 'Traficante', quadrilha: 'Capanga', chefao: 'O Chefão' };
 const TIER_KIND = ['ladrao', 'assaltante', 'traficante', 'quadrilha', 'chefao'];
 function figure(c, kind, back, g, look) { // look: a named agent's own colours and one extra piece
   // g: gait in radians, null when standing
@@ -36,6 +36,7 @@ function figure(c, kind, back, g, look) { // look: a named agent's own colours a
     patrulheiro: { leg: '#253a6b', top: '#2f5fb8', skin: '#e6b088', bw: 8.5 }, ladrao: { leg: '#5b5470', top: '#ff9a3d', skin: '#f0bd92', bw: 7 },
     assaltante: { leg: '#4c4a63', top: '#f47b2a', skin: '#b97d56', bw: 8 }, traficante: { leg: '#7a4a35', top: '#ffb52e', skin: '#8f5f42', bw: 9 },
     quadrilha: { leg: '#54443f', top: '#e8641f', skin: '#eab48c', bw: 13 }, cozinheiro: { leg: '#6b6f86', top: '#fbfcff', skin: '#e6b088', bw: 9.5 }, medico: { leg: '#2f8f8a', top: '#54c4bb', skin: '#f0bd92', bw: 8 },
+    delegado: { leg: '#1d2b52', top: '#22397a', skin: '#e6b088', bw: 9.5 },
     chefao: { leg: '#9c3f16', top: '#d9571a', skin: '#f3c6a2', bw: 13 },
   }[kind], b = D.bw, big = b > 10; Object.assign(D, look);
   el(c, 'rgba(35,45,90,.24)', 0, 0, b + 5, 5);
@@ -52,6 +53,7 @@ function figure(c, kind, back, g, look) { // look: a named agent's own colours a
   if (kind === 'ladrao') for (let i = 0; i < 3; i++) ln(c, '#fff0dc', 2, [-b + 2, ty + 4 + i * 5, b - 2, ty + 4 + i * 5]);
   if (kind === 'traficante' && !back) { ln(c, '#fff3a8', 2, [-5, ty + 2, 0, ty + 10, 5, ty + 2]); el(c, '#fff3a8', 0, ty + 11, 2.4, 2.4); }
   if (kind === 'chefao' && !back) { pg(c, '#fff8ea', [-5, ty + 1, 5, ty + 1, 0, ty + 15]); ln(c, '#8f1f2e', 2.8, [0, ty + 3, 0, ty + 12]); }
+  if (kind === 'delegado' && !back) { pg(c, '#f4f8ff', [-4.5, ty + 1, 4.5, ty + 1, 0, ty + 13]); ln(c, '#c8453f', 2.6, [0, ty + 3, 0, ty + 11]); for (const x of [-7, 7]) ln(c, '#ffd45e', 2.4, [x - 2, ty + 3, x + 2, ty + 3]); pg(c, '#ffd45e', [4, ty + 7, 8, ty + 7, 6, ty + 12]); }
   if (kind === 'quadrilha') { ln(c, D.skin, 5, [-b, ty + 4, -b - 1, ty + 9]); ln(c, D.skin, 5, [b, ty + 4, b + 1, ty + 9]); if (!back) ln(c, '#a83f0e', 1.6, [-6, ty + 9, 6, ty + 9]); }
   if (['atendente', 'carcereiro', 'patrulheiro'].includes(kind)) { ln(c, '#1c2c55', 2.6, [-b + 1, -11, b - 1, -11]); if (!back) { pg(c, '#ffd45e', [2, ty + 5, 6, ty + 5, 4, ty + 10]); } }
   if (kind === 'patrulheiro') { rr(c, '#1d2b52', -b + 0.6, ty + 3, b * 2 - 1.2, 10, 3); if (!back) rr(c, '#8fd0ff', -5, ty + 6, 6, 2.4, 1); }
@@ -75,6 +77,7 @@ function figure(c, kind, back, g, look) { // look: a named agent's own colours a
   if (kind === 'chefao') { eyes(); if (!back) { ln(c, '#4a2d20', 2.6, [-1, hy + 3.6, 6, hy + 3.4]); ln(c, '#7a4a28', 2.2, [6, hy + 5.6, 13, hy + 4.6]); } el(c, '#7d2a12', 0, hy - 5, 13, 3.6, K, 1.4); rr(c, '#8f3416', -8, hy - 21, 16, 16, 2, K, 1.4); ln(c, '#ffd45e', 3, [-7, hy - 8, 7, hy - 8]); }
   if (kind === 'cozinheiro') { eyes(); rr(c, '#ffffff', -7.5, hy - 11, 15, 6, 2, K, 1.3); for (const [x, r] of [[-6, 5], [6, 5], [0, 6.5]]) el(c, '#ffffff', x, hy - 15, r, r * 0.9, K, 1.2); rr(c, '#ffffff', -6, hy - 15, 12, 7, 2); }
   if (kind === 'medico') { eyes(); pg(c, '#3aa79e', [-10, hy - 2, -9, hy - 9, 0, hy - 12, 8, hy - 9, 9.5, hy - 3.4], K, 1.4); if (!back) rr(c, '#e9fbf9', -2, hy + 1.6, 9, 6, 2.4, K, 1); }
+  if (kind === 'delegado') { eyes(); if (!back) ln(c, '#8b95ad', 2.8, [-1, hy + 3.8, 5.5, hy + 3.8]); pg(c, '#8b95ad', [-9.4, hy + 2, -9, hy - 4, -6, hy - 4, -6, hy + 1], K, 1); pg(c, '#16264d', [-11, hy - 5, -10, hy - 14, 0, hy - 16, 10, hy - 14, 12, hy - 6, 8, hy - 3.4, -9, hy - 3], K, 1.4); ln(c, '#ffd45e', 2, [-9, hy - 5.4, 9, hy - 6]); if (!back) pg(c, '#ffd45e', [2, hy - 13, 7, hy - 13, 4.5, hy - 8]); }
   const e = D.ex, hc = D.hair || '#4a2f22';
   if (e === 'beard' && !back) pg(c, hc, [-6, hy + 2, 0, hy + 3.4, 7.5, hy + 2, 5, hy + 9, 0, hy + 10.5, -4, hy + 8], K, 1);
   if (e === 'bow') { pg(c, '#ff6f91', [-9, hy - 13, -2, hy - 9, -9, hy - 5], K, 1.1); pg(c, '#ff6f91', [5, hy - 13, -2, hy - 9, 5, hy - 5], K, 1.1); }
@@ -131,6 +134,8 @@ TYPES.acad = { name: 'Academia', w: 3, col: '#d8b6e8', who: 'patrulheiro', slot:
 INFO.cozi = { step: 'Apoio', is: 'Prepara a comida da delegacia. De barriga cheia, os presos aguentam mais tempo na fila antes de o caso se perder.', tip: 'Um cozinheiro alocado aqui aumenta o efeito.' };
 INFO.enf = { step: 'Apoio', is: 'Cuida da equipe que volta machucada de uma operação que deu errado. Ela descansa bem menos tempo.', tip: 'Útil quando você arrisca operações com chance baixa.' };
 INFO.acad = { step: 'Apoio', is: 'Aumenta a força dos agentes, e com ela a chance de sucesso das operações e das prisões de procurados.', tip: 'Construa antes de ir atrás dos procurados mais difíceis.' };
+TYPES.chefe = { name: 'Sala do Chefe', w: 2, col: '#e9b7a0', who: 'delegado', slot: '', max: 1, d: 'Telefone e computador dos chamados.' };
+INFO.chefe = { step: 'Comando', is: 'A sua sala. O telefone traz os chamados da cidade e o computador guarda o registro de cada um.', tip: 'Uma viatura num chamado para de trazer presos até voltar. Aproveite quando as filas estiverem cheias.' };
 const STYLES = [{ name: 'Clássico', wall: '#eef3fa', trim: '#3f6cc0', wood: '#c08a55' }, { name: 'Moderno', wall: '#ffffff', trim: '#27c2a5', wood: '#e9eef5' }, { name: 'Detetive', wall: '#b98a62', trim: '#6b3d26', wood: '#7a4a2e' }];
 const D2 = 2; // every room is two tiles deep; the door is on the front side
 const dims = (type, rot) => rot ? [D2, TYPES[type].w] : [TYPES[type].w, D2];
@@ -161,6 +166,7 @@ function roomBack(c, type, st, w, h) { // floor, the two back walls and what han
     if (type === 'cozi') { ln(k, '#8b95ad', 2, [6, 7, W - 6, 7]); for (let i = 0; i < 4; i++) { const x = 14 + i * 19; ln(k, '#39415c', 1.6, [x, 7, x, 13]); el(k, i % 2 ? '#c8453f' : '#56637f', x, 17, 5, 4.4, '#39415c', 1); } }
     if (type === 'enf') { rr(k, '#ffffff', W / 2 - 11, 3, 22, 21, 4, '#d23c48', 1.6); ln(k, '#d23c48', 5, [W / 2, 8, W / 2, 19]); ln(k, '#d23c48', 5, [W / 2 - 5.5, 13.5, W / 2 + 5.5, 13.5]); }
     if (type === 'acad') { rr(k, '#bfe6ff', 6, 4, W - 12, 18, 2, '#56637f', 1.6); ln(k, '#ffffff', 2.4, [14, 18, 24, 8]); ln(k, '#ffffff', 1.6, [22, 18, 32, 8]); }
+    if (type === 'chefe') { rr(k, '#fff6dc', 5, 4, W * 0.52, 18, 1.5, '#8a5a33', 1.6); ln(k, '#7fb3d8', 3, [8, 17, 16, 12, 24, 14, 32, 8]); ln(k, '#c8453f', 3, [20, 9, 20, 9.1]); pg(k, '#ffd45e', [W * 0.72, 5, W * 0.96, 5, W * 0.96, 14, W * 0.84, 22, W * 0.72, 14], '#8f5c00', 1.4); }
     if (type === 'copa') { rr(k, '#3d5a4b', 5, 4, W * 0.5, 17, 2, '#c08a55', 1.6); ln(k, '#eaf7ee', 1.4, [9, 9, 9 + W * 0.3, 9]); ln(k, '#eaf7ee', 1.4, [9, 13, 9 + W * 0.2, 13]); rr(k, '#ffd45e', W * 0.68, 6, 12, 12, 2, '#c08a55', 1.4); }
   });
 }
@@ -181,6 +187,7 @@ const PROPS = ['desk', 'counter', 'table', 'bunk', 'cabinet', 'camera', 'crate',
 function prop(c, key, st) {
   const S = STYLES[st], w = S.wood;
   if (key === 'desk') { bx(c, -0.4, -0.2, 0.4, 0.2, 0, 13, w); bx(c, -0.2, -0.14, 0.12, -0.06, 13, 24, '#39415c'); bx(c, 0.2, 0, 0.34, 0.14, 13, 15, '#fff'); }
+  if (key === 'chief') { bx(c, -0.62, -0.24, 0.62, 0.26, 0, 14, '#8a5a33'); bx(c, -0.66, -0.28, 0.66, 0.3, 14, 17, '#b57a48'); bx(c, -0.42, -0.14, -0.02, -0.06, 19, 34, '#39415c'); const m = pt(-0.38, -0.06, 32); pg(c, '#9fdcff', [m[0], m[1], m[0] + 10, m[1] + 5, m[0] + 10, m[1] + 16, m[0], m[1] + 11]); bx(c, 0.24, -0.08, 0.5, 0.16, 17, 22, '#d23c48'); const h = pt(0.37, 0.04, 26); ln(c, '#8f1f2e', 5, [h[0] - 6, h[1] - 3, h[0] + 6, h[1] + 3]); }
   if (key === 'counter') { bx(c, -0.46, -0.2, 0.46, 0.22, 0, 16, S.trim); bx(c, -0.5, -0.24, 0.5, 0.26, 16, 19, w); bx(c, -0.1, -0.1, 0.16, 0, 19, 27, '#39415c'); }
   if (key === 'table') { bx(c, -0.4, -0.22, 0.4, 0.22, 9, 13, w); const a = pt(0, 0.22, 0), b = pt(0, 0.22, 9); ln(c, '#56637f', 4, [...a, ...b]); const l = pt(0.24, 0, 13); ln(c, '#39415c', 2, [l[0], l[1], l[0] + 3, l[1] - 12, l[0] - 5, l[1] - 16]); pg(c, '#ffd45e', [l[0] - 10, l[1] - 11, l[0] - 5, l[1] - 18, l[0], l[1] - 11]); }
   if (key.startsWith('wait')) { // a waiting bench: wood, then a cushion, then a sofa; r turns it to the other wall
@@ -205,6 +212,7 @@ function roomProps(type, slots) {
   if (type === 'rec') { for (let i = 0; i < slots; i++) o.push(['counter', 0.5 + i, 1]); if (slots < 3) o.push(['plant', 2.65, 0.4]); if (slots < 2) o.push(['sofa', 1.6, 0.42]); }
   if (type === 'fich') { for (let i = 0; i < slots; i++) o.push(['desk', 0.5 + i, 1]); if (slots < 2) o.push(['camera', 1.5, 1.05], ['cabinet', 1.6, 0.4]); }
   if (type === 'inter') { for (let i = 0; i < slots; i++) o.push(['table', 0.5 + i, 1]); if (slots < 2) o.push(['cabinet', 1.65, 0.4]); }
+  if (type === 'chefe') o.push(['chief', 0.95, 1.05], ['plant', 1.72, 0.4]);
   if (type === 'cela') o.push(['bunk', 0.5, 0.36], ['bunk', 1.5, 0.36], ['bunk', 2.5, 0.36]);
   if (type === 'armas') o.push(['crate', 0.45, 0.42], ['desk', 1.35, 1], ['crate', 0.42, 1.3]);
   if (type === 'copa') o.push(['coffee', 0.45, 0.4], ['sofa', 1.45, 0.45], ['plant', 0.3, 1.6]);

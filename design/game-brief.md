@@ -16,6 +16,8 @@
 - After play: "Deve mostrar os funcionarios que ja estão alocados"
 - After play: "Ao clicar em "Equipes" e depois "Agentes" eles devem ser separados por profissão, por exemplo: / Perito: / Caio Lemos / Iris Vidal / Carceireiro: / Marta Rocha"
 
+- After play: "Tenho alguns documentos para guiar o jogo" (patrulhas e missões, GDD, monetização, pátio de viaturas, sala do chefe, salas operacionais, funcionários) / "Vamos para o ponto 1"
+
 **Pitch:** Você é o chefe: monte a delegacia sala por sala e veja cada preso, policial e viatura transformar o caos em uma máquina que funciona sozinha.
 
 **Genre:** gestão idle (tycoon)
@@ -68,7 +70,11 @@ Leads: gestão leva a planta, o fluxo e as missões; idle leva custos, ritmo e g
 - [x] Porta dos fundos, pátio e ônibus da prisão
 - [x] Cozinha, enfermaria e academia, que abrem com o nível e levam tempo de obra
 
+- [x] Sala do Chefe: o telefone traz chamados para aceitar ou recusar, e o computador mostra os aguardando, os ativos e o histórico, com etapa e registro de cada um, guardados entre sessões
+- [x] 4 chamados simples (perturbação do sossego, furto, acidente de trânsito, apoio comunitário), com viatura ou equipe a pé saindo à vista, relatório curto e, no pior caso, cansaço ou reparo da viatura *(tempos e prêmios guessed)*
+
 ## Your systems
+- Sala do Chefe e chamados simples · in the slice *(you said)*
 - posicionar as salas na delegacia · in the slice *(guessed)*
 - aumentar o espaço · in the slice *(guessed)*
 - missões com dificuldade crescente · in the slice *(guessed)*
@@ -86,11 +92,20 @@ Leads: gestão leva a planta, o fluxo e as missões; idle leva custos, ritmo e g
 - Nome, arte, personagens e telas do Idle Police Tycoon
 
 ## Out of scope
+- Próximas etapas dos documentos, nesta ordem *(guessed)*: investigação em etapas para os procurados; energia, treino individual e ferimentos; frota com categorias e oficina; estrelas, passivas e 26 funcionários; gemas e pacotes
 - Anúncios de verdade: not built yet; aqui é um botão que simula o vídeo e dá o bônus
 - Publicar na Play Store: depois, ao crescer o projeto
 - Várias delegacias: grow it
 - Pesquisa: grow it
 - Empréstimos: change it after play
+
+## Decisões sobre os documentos *(guessed)*
+- Moedas: dinheiro, reputação (a barra do nível da delegacia) e fichas. Pontos de Ordem, Orçamento Municipal e Créditos viram dinheiro ou reputação; gemas ficam para depois.
+- Os 3 Tiers agrupam os níveis da delegacia.
+- Funcionário evolui por estrelas, com raridade fixa.
+- Na Cozinha, a pausa é igual para todos, e o nível aumenta o tempo de trabalho entre pausas.
+- Ritmo mais rápido que o dos documentos: chamados levam segundos, não de 1 a 3 minutos.
+- Pacotes pagos só com conteúdo fixo, sem sorteio.
 
 ## Build order
 1. A fatia: fluxo completo de presos, posicionar salas, melhorias e as missões até o chefão.

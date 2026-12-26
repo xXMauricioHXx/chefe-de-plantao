@@ -93,6 +93,35 @@ window.CONFIG = {
   m_dealers: { value: 15, min: 1, max: 100, step: 1 },
   m_calm_time: { value: 120, min: 5, max: 600, step: 5 }, // seconds with no red light
 
+  // The chief's office: simple calls. The prize grows with the station's level; rep is a share of the next level
+  chefe_open: { value: 1, min: 1, max: 30, step: 1 },
+  call_every: { value: 60, min: 5, max: 600, step: 5 }, // seconds between calls, more or less
+  call_first: { value: 45, min: 1, max: 600, step: 5 },
+  call_queue: { value: 3, min: 1, max: 10, step: 1 }, // unanswered calls at once
+  call_ring: { value: 60, min: 5, max: 600, step: 5 }, // seconds to answer
+  call_wait: { value: 90, min: 5, max: 600, step: 5 }, // seconds to send someone once accepted
+  call_growth: { value: 1.4, min: 1, max: 3, step: 0.05 },
+  call_som_time: { value: 14, min: 3, max: 300, step: 1 },
+  call_som_cash: { value: 45, min: 0, max: 5000, step: 5 },
+  call_som_rep: { value: 0.1, min: 0, max: 1, step: 0.01 },
+  call_furto_time: { value: 10, min: 3, max: 300, step: 1 },
+  call_furto_cash: { value: 60, min: 0, max: 5000, step: 5 },
+  call_furto_rep: { value: 0, min: 0, max: 1, step: 0.01 },
+  call_transito_time: { value: 10, min: 3, max: 300, step: 1 },
+  call_transito_cash: { value: 0, min: 0, max: 5000, step: 5 },
+  call_transito_rep: { value: 0.25, min: 0, max: 1, step: 0.01 },
+  call_apoio_time: { value: 20, min: 3, max: 300, step: 1 },
+  call_apoio_cash: { value: 0, min: 0, max: 5000, step: 5 },
+  call_apoio_rep: { value: 0.3, min: 0, max: 1, step: 0.01 },
+  call_help: { value: 0.2, min: 0, max: 2, step: 0.05 }, // each agent sent solves it this much faster
+  call_help_lv: { value: 0.1, min: 0, max: 1, step: 0.01 },
+  call_risk: { value: 0.2, min: 0, max: 1, step: 0.05 }, // chance of a tired agent or a repair
+  call_calm: { value: 0.6, min: 0, max: 1, step: 0.05 }, // each agent sent multiplies that chance by this
+  call_tired: { value: 25, min: 0, max: 600, step: 5 },
+  call_fix: { value: 15, min: 1, max: 600, step: 5 },
+  call_tokens: { value: 1, min: 0, max: 50, step: 1 }, // for each agent sent
+  m_calls: { value: 5, min: 1, max: 50, step: 1 }, // mission: calls answered
+
   // Mission prizes
   prize_base: { value: 50, min: 5, max: 1000, step: 5 }, // the first mission
   prize_growth: { value: 1.125, min: 1, max: 2, step: 0.005 }, // each later mission pays this much more

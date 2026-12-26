@@ -103,6 +103,13 @@
   #figs { background: #cfe9cd; overflow: auto; } #figs .g { display: grid; grid-template-columns: repeat(5, 1fr); gap: .6rem; width: 100%; } #figs .g div { background: #eef7ee; border-radius: .8rem; font-weight: 800; font-size: .72rem; padding-bottom: .4rem; } #figs canvas { width: 100%; display: block; }
   .place { background: #fff; border-radius: 1rem; padding: .6rem .75rem .75rem; width: 100%; box-shadow: 0 .2rem 0 #c5d3ea; text-align: center; font-weight: 800; } .place .why { font-size: .85rem; } .place .why.red { color: #b3202c; } .place .why.gr { color: #14753f; }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  #desk { left: auto; right: .6rem; bottom: 5.1rem; display: grid; gap: .45rem; justify-items: end; }
+  .fone { display: flex; align-items: center; gap: .4rem; background: #fff; border-radius: 1rem; padding: .4rem .8rem .45rem .5rem; font-weight: 900; font-size: .9rem; box-shadow: 0 .2rem 0 #c5d3ea; } .fone svg { width: 1.8rem; height: 1.8rem; } .fone small { font-weight: 800; font-size: .75rem; color: #45547d; }
+  .fone.ring { background: #ffd45e; box-shadow: 0 .2rem 0 #c79a26; } .fone.ring small { color: #54430d; } .fone.ring svg { animation: ring .16s infinite alternate linear; }
+  @keyframes ring { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+  .rep { width: 17rem; text-align: left; background: #fff; border-radius: 1rem; padding: .5rem .75rem .6rem; box-shadow: 0 .2rem 0 #c5d3ea; font-size: .82rem; font-weight: 600; line-height: 1.35; color: #45547d; } .rep b { display: block; font-size: .92rem; font-weight: 900; color: #22305c; } .rep i { font-style: normal; font-weight: 800; color: #14753f; } .rep u { display: block; text-decoration: none; font-weight: 800; color: #8a4b00; }
+  .cst { display: inline-block; border-radius: .45rem; padding: 0 .4rem; font-weight: 800; font-size: .76rem; background: #e9edf5; color: #54628a; } .cst.novo { background: #ffe08a; color: #54430d; } .cst.aceito, .cst.andamento { background: #dbe7fb; color: #1c4f9e; } .cst.concluido { background: #d5efdf; color: #14663a; }
+  .cl p { margin: .25rem 0; font-size: .9rem; font-weight: 600; color: #45547d; line-height: 1.35; } .cl .ti { font-weight: 900; font-size: 1.1rem; color: #22305c; } .facts { display: grid; grid-template-columns: auto 1fr; gap: .15rem .8rem; background: #eef2fa; border-radius: .7rem; padding: .45rem .7rem; margin: .4rem 0; font-size: .82rem; font-weight: 700; color: #45547d; } .facts b { color: #22305c; } .cl ol { margin: .2rem 0 .3rem; padding-left: 1.2rem; font-size: .82rem; font-weight: 600; color: #45547d; line-height: 1.45; } .carp { width: 100%; height: 2.6rem; background: center/contain no-repeat; }
 </style>
 </head>
 <body>
@@ -114,6 +121,7 @@
 <script src="vendor/phaser.min.js"></script>
 <script src="art.js"></script>
 <script src="sim.js"></script>
+<script src="calls.js"></script>
 <script>
 'use strict';
 // ---- Built to be checked ----------------------------------------------------------------
@@ -131,7 +139,7 @@ function rng() { // mulberry32; every gameplay random call reads this, never Mat
 }
 const events = []; // window.game.events
 const $ = id => document.getElementById(id), stage = $('stage'), canvas = $('game');
-let scene = 'title', sheet = null, sel = null, placing = null, info = null, tip = null, tab = 'agents', ptab = 'items', it = { k: 'p', i: 0 }, opSel = null, card = null, away = null, video = null, vt = 0;
+let scene = 'title', sheet = null, sel = null, placing = null, info = null, tip = null, tab = 'agents', ptab = 'items', it = { k: 'p', i: 0 }, opSel = null, card = null, away = null, video = null, vt = 0, cs = { tab: 'fone', id: 0, car: null, team: [] }, rep = null; // cs: what the phone and the computer show; rep: the last call's report
 
 // ---- Input: keys by position (event.code), OS key repeat ignored ------------------------
 const down = new Set(), hit = new Set();
@@ -163,6 +171,7 @@ let lastCoin = 0;
 const sfx = {
   cash() { if (vt - lastCoin < 0.12) return; lastCoin = vt; tone(1180, 0.07, 'triangle', 0.09); tone(1570, 0.12, 'triangle', 0.08, 0.05); },
   up() { tone(520, 0.08, 'triangle', 0.2); tone(780, 0.12, 'triangle', 0.18, 0.06); }, mile() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, 'triangle', 0.2, i * 0.08)); },
+  ring() { for (let i = 0; i < 2; i++) for (let j = 0; j < 5; j++) tone(j % 2 ? 1320 : 1050, 0.06, 'triangle', 0.13, i * 0.62 + j * 0.065); }, siren() { for (let i = 0; i < 2; i++) { tone(620, 0.24, 'triangle', 0.1, i * 0.48, 880); tone(880, 0.24, 'triangle', 0.1, i * 0.48 + 0.24, 620); } }, callend() { tone(660, 0.09, 'triangle', 0.18); tone(990, 0.16, 'triangle', 0.16, 0.08); },
   place() { tone(170, 0.12, 'square', 0.1); tone(340, 0.1, 'triangle', 0.2, 0.07); }, no() { tone(190, 0.13, 'square', 0.07); }, lost() { tone(330, 0.25, 'sawtooth', 0.06, 0, 160); },
   op() { for (let i = 0; i < 3; i++) { tone(620, 0.24, 'triangle', 0.12, i * 0.48, 880); tone(880, 0.24, 'triangle', 0.12, i * 0.48 + 0.24, 620); } }, door() { tone(140, 0.07, 'square', 0.05); }, tap() { tone(700, 0.04, 'triangle', 0.1); },
 };
@@ -185,6 +194,7 @@ const ICON = {
 ICON.look = '<svg viewBox="0 0 24 24"><path d="M4 3h13v6H4z" fill="#ff9a3d" stroke="#22305c" stroke-width="1.600" stroke-linejoin="round"/><path d="M17 6h3v6h-9v3" fill="none" stroke="#22305c" stroke-width="1.800"/><path d="M9.500 15h3v6.500h-3z" fill="#ffd45e" stroke="#22305c" stroke-width="1.600" stroke-linejoin="round"/></svg>';
 ICON.file = '<svg viewBox="0 0 24 24"><path d="M3 5h7l2 2.500h9V20H3z" fill="#ffd45e" stroke="#0f1b45" stroke-width="1.600" stroke-linejoin="round"/><path d="m8 13.500 3 3 5-5.500" fill="none" stroke="#17864e" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 ICON.lock = '<svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#33415f" stroke-width="3"/><rect x="4" y="11" width="16" height="11" rx="3" fill="#33415f"/></svg>';
+ICON.phone = '<svg viewBox="0 0 24 24"><path d="M3 9.500C3 4 21 4 21 9.500V12h-5V9.500q-4-1.500-8 0V12H3z" fill="#d23c48" stroke="#22305c" stroke-width="1.600" stroke-linejoin="round"/><path d="M8.500 11h7l3.500 9H5z" fill="#ef6a70" stroke="#22305c" stroke-width="1.600" stroke-linejoin="round"/><rect x="9.500" y="13" width="5" height="4.500" rx="1.500" fill="#fff" stroke="#22305c" stroke-width="1.200"/></svg>';
 const pics = {};
 function artPic(id, w, h, x, y, k, f) { if (pics[id]) return pics[id]; const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.translate(x, y); g.scale(k, k); f(g); return pics[id] = `url(${c.toDataURL()})`; }
 const propPic = (p, st = 0) => artPic('pp' + p + st, 170, 130, 85, p.startsWith('wait') ? 94 : 96, p.startsWith('wait') ? 3.8 : 2.7, g => prop(g, p, st));
@@ -215,7 +225,7 @@ const toasts = [];
 function toast(s, cls = '') { toasts.push({ s, cls, t: 2.8 }); if (toasts.length > 3) toasts.shift(); }
 function missionArt(M) { // [picture, drawn icon]
   if (M.it === 'bench') return [propPic('wait0')]; if (M.type) return [roomPic(M.type, 0)]; if (M.tab === 'look') return [0, ICON.look]; if (M.go === '#cars') return M.id === 'bus3' ? [artPic('bus', 260, 200, 130, 145, 1.35, g => carArt(g, 'bus'))] : [carPic()];
-  if (M.go in POST && M.tab !== 'crew') return [propPic(POST[M.go][0])]; return [0, { '#ops': ICON.op, '#want': ICON.want, '#build': ICON.build, '#agents': ICON.team }[M.go] || (M.tab ? ICON.team : ICON.file)];
+  if (M.go in POST && M.tab !== 'crew') return [propPic(POST[M.go][0])]; return [0, { '#ops': ICON.op, '#want': ICON.want, '#build': ICON.build, '#agents': ICON.team, '#calls': ICON.phone }[M.go] || (M.tab ? ICON.team : ICON.file)];
 }
 function hud() {
   if (!S) return; const play = scene === 'play' || scene === 'pause' || scene === 'results';
@@ -232,10 +242,43 @@ function hud() {
     } else {
       const q = S.op, hot = !q && S.opCd <= 0 && !sheet && S.ms.some(m => m.id === 'ops1'), nav = (k, ic, l, c) => `<button class="nav ${sheet === k ? 'on' : ''} ${c ? 'call' : ''}" data-a="s:${k}">${ic}${l}</button>`;
       if (sheet === 'room' && sel) put('bottom', null); else put('bottom', nav('build', ICON.build, 'Construir', !sheet && S.ms.some(m => m.id === 'fich2' && !m.ok) && !S.ms.some(m => m.id === 'fich3') && countOf('fich') < 2) + nav('team', ICON.team, 'Equipe') + nav('ops', ICON.op, q ? `${Math.ceil(q.t)} s` : 'Operações', hot) + nav('want', ICON.want, 'Procurados') + nav('gift', ICON.gift, 'Bônus'), 'ui');
-      sheetHud();
+      sheetHud(); deskHud();
     }
-  } else for (const z of ['top', 'toast', 'bottom', 'sheet', 'panel']) put(z, null);
+    if (placing) put('desk', null);
+  } else for (const z of ['desk', 'top', 'toast', 'bottom', 'sheet', 'panel']) put(z, null);
   modalHud(); tipHud();
+}
+const prize = k => [k.cash ? rs(k.cash) : '', k.rep ? '+' + k.rep + ' de reputação' : ''].filter(Boolean).join(' e ');
+const tagOf = k => `<span class="cst ${k.st}">${CALL_ST[k.st]}</span>`;
+const stageOf = k => k.st === 'novo' ? ['Aguardando decisão', 'Aceitar ou recusar'] : k.st === 'aceito' ? ['1 de 3: despacho', 'Enviar uma equipe'] : k.phase === 'ida' ? ['2 de 3: a caminho', 'Chegar ao local'] : k.phase === 'local' ? ['2 de 3: no local', `Resolver a ocorrência (${Math.ceil(k.t)} s)`] : k.phase === 'volta' ? ['3 de 3: retorno', 'Voltar à delegacia'] : ['Encerrado', ''];
+function deskHud() { // the phone, always at hand, and the report of the last call
+  if (sheet) return put('desk', null); const r = ringing()[0], on = S.calls.length - ringing().length, k = rep && callOf(rep.id);
+  put('desk', `${k ? `<button class="rep" data-a="cv:${k.id}"><b>${CALLS[k.type].name}</b>${CALLS[k.type].says[k.v].end}<br><i>${prize(k)}</i>${k.hurt ? `<u>${hurtText(k)}</u>` : ''}</button>` : ''}<button class="fone ${r ? 'ring' : ''}" data-a="calls">${ICON.phone}${r ? `Atender<small>${Math.ceil(r.t)} s</small>` : `Chamados${on ? `<small>${on} em aberto</small>` : ''}`}</button>`, 'ui');
+}
+function openCalls(id = 0) { sel = opSel = null; sheet = 'calls'; rep = null; const n = ringing().length; cs = { tab: id || !n ? 'pc' : 'fone', id, car: null, team: [] }; const k = id && callOf(id); if (k && k.st === 'aceito' && CALLS[k.type].car) { const c = fleet().filter(carFree); if (c.length === 1) cs.car = c[0].i; } }
+function callsSheet() { // [heading, body]
+  const tabs = `<div class="tabs"><button class="${cs.tab === 'fone' ? 'on' : ''}" data-a="ct:fone">Telefone${ringing().length ? ` (${ringing().length})` : ''}</button><button class="${cs.tab === 'pc' ? 'on' : ''}" data-a="ct:pc">Computador</button></div>`;
+  const facts = (k, more = '') => `<div class="facts"><span>Tipo</span><b>${CALLS[k.type].name}</b><span>Precisa de</span><b>${CALLS[k.type].need}</b><span>Recompensa</span><b>${prize(k)}</b><span>Risco</span><b>Baixo: cansaço${CALLS[k.type].car ? ' ou reparo da viatura' : ''}</b>${more}</div>`, limit = k => k.st === 'novo' || k.st === 'aceito' ? `<span>Prazo</span><b>${Math.ceil(k.t)} s</b>` : '';
+  if (cs.tab === 'fone') {
+    const q = ringing(), k = q[0]; if (!k) return ['Telefone', tabs + '<div class="stat">Nenhuma ligação agora. O telefone toca quando a cidade precisar de você.</div>'];
+    const s = CALLS[k.type].says[k.v]; return ['Telefone', `${tabs}<div class="cl"><div class="ti">${s.t}</div><p>${s.d}</p>${facts(k, limit(k))}${q.length > 1 ? `<div class="stat">Mais ${q.length - 1} na linha.</div>` : ''}<div class="row foot"><button class="buy no" data-a="cn:${k.id}">Recusar</button><button class="buy" data-a="cy:${k.id}">Aceitar</button></div></div>`];
+  }
+  const k = cs.id && callOf(cs.id);
+  if (!k) {
+    const card = k => `<div class="card"><div class="tx"><b>${CALLS[k.type].says[k.v].t}</b>${CALLS[k.type].name}<br>${tagOf(k)} ${k.st === 'andamento' ? stageOf(k)[0].slice(8) : limit(k) ? `prazo de ${Math.ceil(k.t)} s` : k.st === 'concluido' ? prize(k) : ''}</div><button class="buy ${k.st === 'aceito' ? '' : 'b2'}" data-a="${k.st === 'novo' ? 'ct:fone' : 'cv:' + k.id}">${k.st === 'novo' ? 'Atender' : k.st === 'aceito' ? 'Despachar' : 'Ver'}</button></div>`;
+    const sec = (t, l, none) => `<div class="sec">${t} (${l.length})</div>${l.map(card).join('') || `<div class="stat">${none}</div>`}`;
+    return [`Computador<small>${S.callsWon} atendidos</small>`, tabs + sec('Aguardando decisão', ringing(), 'Nenhum chamado novo.') + sec('Casos ativos', S.calls.filter(k => k.st !== 'novo'), 'Nenhum caso ativo. Aceite um chamado no telefone.') + sec('Histórico', S.callLog, 'Os casos encerrados aparecem aqui.')];
+  }
+  const C = CALLS[k.type], s = C.says[k.v], [now, next] = stageOf(k); const table = facts(k, `<span>Etapa</span><b>${now}</b>${next ? `<span>Objetivo</span><b>${next}</b>` : ''}${limit(k)}`); let b = `<div class="cl">${k.st === 'aceito' ? `<p>Precisa de ${C.need}. Paga ${prize(k)}. Prazo: <b>${Math.ceil(k.t)} s</b></p>` : `<p>${s.d}</p>${table}`}`, foot = '<button class="buy no" data-a="cv:0">Voltar</button>';
+  if (k.st === 'aceito') {
+    const team = cs.team.map(owned), why = callBlock(k, cs.car, team);
+    if (C.car) b += `<div class="sec">Viatura</div><div class="grid">${fleet().map(c => `<button class="pick ${cs.car === c.i ? 'on' : ''}" data-a="cc:${c.i}" ${carFree(c) ? '' : 'disabled'}><div class="carp" style="background-image:${carPic()}"></div>Viatura ${c.i + 1}<span>${c.st === 'fix' ? `reparo, ${Math.ceil(c.wait)} s` : c.call ? 'em chamado' : 'livre'}</span></button>`).join('')}</div>`;
+    b += `<div class="sec">${C.foot ? `Agentes (${team.length} de ${C.foot})` : 'Agentes de reforço (até 2, opcional)'}</div><div class="grid">${S.agents.filter(goesOut).sort((a, b) => b.lv - a.lv).map(a => { const d = agentDef(a.id); return `<button class="pick ${cs.team.includes(a.id) ? 'on' : ''}" data-a="cp:${a.id}" ${free(a) ? '' : 'disabled'}>${por(d)}${nick(d)}<span>${free(a) ? 'nível ' + a.lv : a.busy ? 'na rua' : Math.ceil(a.rest) + ' s'}</span></button>`; }).join('')}</div>
+      <div class="stat">${Math.round(callTime(k, team))} s no local · ${pct(callRisk(team))} de chance de imprevisto. ${C.car ? 'A viatura já leva os policiais dela. Agentes resolvem mais rápido, com menos risco, e ganham ficha.' : 'Quem está numa sala deixa o posto até voltar.'}</div><div class="sec">Sobre o caso</div><p>${s.d}</p>${table}`;
+    foot += `<button class="buy ${why ? 'no' : ''}" data-a="cg">${why || 'Enviar'}</button>`;
+  }
+  b += `<div class="sec">Registro</div><ol>${k.log.map(l => `<li>${l}</li>`).join('')}</ol><div class="row foot">${foot}</div></div>`;
+  return [`${s.t}<small>${tagOf(k)}</small>`, b];
 }
 function tipHud() { // the balloon under the mouse; a finger uses the information button instead
   if (!tip || scene !== 'play' || placing || info || card || away || video) return put('tip', null);
@@ -246,7 +289,7 @@ function tipHud() { // the balloon under the mouse; a finger uses the informatio
 const nick = d => /^(Dona|Chef) /.test(d.name) ? d.name : d.name.replace(/^(Dr\.|Capitã) /, '').split(' ')[0];
 const worksIn = k => Object.keys(TYPES).filter(t => TYPES[t].who === k).map(t => TYPES[t].name).join(' ou ');
 const seatOf = r => S.agents.find(a => a.room === r.id);
-const state = a => a.busy ? 'em operação' : a.rest > 0 ? `ferido, ${Math.ceil(a.rest)} s` : a.room ? roomName(S.rooms.find(r => r.id === a.room)) : 'livre';
+const state = a => a.busy ? 'na rua' : a.rest > 0 ? `${a.tired ? 'cansaço' : 'ferido'}, ${Math.ceil(a.rest)} s` : a.room ? roomName(S.rooms.find(r => r.id === a.room)) : 'livre';
 const roomName = r => TYPES[r.type].name + (countOf(r.type) > 1 ? ' ' + (S.rooms.filter(q => q.type === r.type).indexOf(r) + 1) : ''); // numbered when there are several
 const jobTag = a => { const r = a.room && S.rooms.find(q => q.id === a.room); return `<span class="job ${r ? '' : 'off'}">${r ? roomName(r) : 'Livre'}</span>${a.busy || a.rest > 0 ? ' ' + state(a) : ''}`; };
 function crewNow(r) { // everyone at work here: the specialist takes the first post, officers the others
@@ -304,11 +347,12 @@ function roomPanel(r) {
 function sheetHud() {
   if (sheet === 'room' && sel) { put('sheet', null); return roomPanel(sel); } put('panel', null);
   let hd = '', bd = '';
-  if (sheet === 'build') {
+  if (sheet === 'calls') [hd, bd] = callsSheet();
+  else if (sheet === 'build') {
     hd = 'Construir'; const p = plot();
     if (p < 3) bd += `<div class="card"><div class="tx"><b>${p ? 'Mais um terreno' : 'Terreno ao lado'} (${p} de 3)</b>${S.lvl >= tune['land_open' + p] ? 'Quatro colunas a mais para novas salas.' : `À venda com a delegacia no nível ${tune['land_open' + p]}.`}</div>${S.lvl >= tune['land_open' + p] ? btn('land', price(tune['land_cost' + p]), tune['land_cost' + p]) : ''}</div>`;
     const rc = t => { const n = countOf(t), full = n >= buildMax(t), ok = unlocked(t); return `<div class="card" data-i="${t}"><div class="pic" style="background-image:${roomPic(t, 0)}${ok ? '' : ';filter:grayscale(1) opacity(.5)'}"></div><div class="tx"><b>${TYPES[t].name}${inf(t)}</b>${TYPES[t].d} ${ok ? `Você tem ${n}. Obra: ${span(buildTime(t))}.` : `Abre no nível ${openAt(t)}.`}</div>${!ok ? '' : full ? '<button class="buy no">Completo</button>' : btn('b:' + t, price(buildCost(t)), buildCost(t))}</div>`; };
-    const ks = Object.keys(TYPES).sort((a, b) => openAt(a) - openAt(b)); bd += [...ks.filter(unlocked), ...ks.filter(t => !unlocked(t))].map(rc).join('');
+    const ks = Object.keys(TYPES).filter(t => t !== 'chefe').sort((a, b) => openAt(a) - openAt(b)); bd += [...ks.filter(unlocked), ...ks.filter(t => !unlocked(t))].map(rc).join('');
   } else if (sheet === 'team') {
     hd = `Equipe<small>${officers()} policiais · ${rs(wages())}/s em salários</small>`;
     bd = `<div class="tabs"><button class="${tab === 'agents' ? 'on' : ''}" data-a="tab:agents">Agentes ${S.agents.length}/${AGENTS.length}</button><button class="${tab === 'cars' ? 'on' : ''}" data-a="tab:cars">Viaturas e treino</button></div>`;
@@ -340,12 +384,12 @@ function sheetHud() {
     bd = `<div class="card"><div class="tx"><b>Dinheiro em dobro</b>${S.boost > 0 ? `Ativo por mais ${Math.ceil(S.boost)} s.` : `Por ${tune.ad_boost_time} segundos.`}</div>${b('boost', 'Ver vídeo')}</div><div class="card"><div class="tx"><b>Melhoria grátis</b>Dois níveis na sala mais atrasada.</div>${b('free', 'Ver vídeo')}</div><div class="stat">Vídeo simulado neste protótipo. Nenhum anúncio aparece sozinho.</div>`;
   }
   if (!hd) return put('sheet', null);
-  const kd = sheet + (opSel ? opSel.kind + opSel.i : '') + tab, old = zones.sheet; if (!old || old.kind !== kd) { put('sheet', null); put('sheet', '<div class="hd"></div><div class="bd"></div>', 'sheet'); zones.sheet.kind = kd; zones.sheet.a = zones.sheet.b = ''; }
+  const kd = sheet + (opSel ? opSel.kind + opSel.i : '') + tab + (sheet === 'calls' ? cs.tab + cs.id : ''), old = zones.sheet; if (!old || old.kind !== kd) { put('sheet', null); put('sheet', '<div class="hd"></div><div class="bd"></div>', 'sheet'); zones.sheet.kind = kd; zones.sheet.a = zones.sheet.b = ''; }
   const z = zones.sheet, h2 = hd + '<button class="x" data-a="close">Fechar</button>'; if (z.a !== h2) { z.a = h2; z.el.children[0].innerHTML = h2; } if (z.b !== bd) { z.b = bd; z.el.children[1].innerHTML = bd; }
 }
 function modalHud() {
   let h = null; const box = s => `<div class="box">${s}</div>`;
-  if (scene === 'title') { const sv = readSave(); if (zones.title) return; put('modal', null); put('title', `<div class="in"><h1>Chefe de <em>Plantão</em></h1><p class="sub">Monte a delegacia do seu jeito e veja tudo funcionar.</p><div class="ct">Toque numa sala para melhorar. Arraste para mover a câmera, pinça ou roda para o zoom.<br>Segure uma sala para mudar de lugar.<br>Teclas: B construir, E equipe, O operações, C procurados, U melhorar a mais barata, P pausa, M som</div><button class="buy" style="width:100%;font-size:1.25rem;padding:.7rem;margin-top:.8rem" data-a="start">${sv ? 'Continuar' : 'Começar'}</button>${sv ? '<button class="buy b2" style="width:100%;margin-top:.6rem" data-a="fresh">Novo jogo</button>' : ''}</div>`, 'modal'); return; }
+  if (scene === 'title') { const sv = readSave(); if (zones.title) return; put('modal', null); put('title', `<div class="in"><h1>Chefe de <em>Plantão</em></h1><p class="sub">Monte a delegacia do seu jeito e veja tudo funcionar.</p><div class="ct">Toque numa sala para melhorar. Arraste para mover a câmera, pinça ou roda para o zoom.<br>Segure uma sala para mudar de lugar.<br>Teclas: B construir, E equipe, O operações, C procurados, T telefone, U melhorar a mais barata, P pausa, M som</div><button class="buy" style="width:100%;font-size:1.25rem;padding:.7rem;margin-top:.8rem" data-a="start">${sv ? 'Continuar' : 'Começar'}</button>${sv ? '<button class="buy b2" style="width:100%;margin-top:.6rem" data-a="fresh">Novo jogo</button>' : ''}</div>`, 'modal'); return; }
   put('title', null);
   if (scene === 'figures') { if (!zones.figs) { put('figs', `<div class="g">${[...KINDS.map(k => ({ id: k, name: KIND_LABEL[k] })), ...AGENTS].map(k => `<div><canvas id="f-${k.id}" width="180" height="190"></canvas>${k.name}</div>`).join('')}</div>`, 'modal'); for (const k of [...KINDS.map(q => ({ id: q, k: q })), ...AGENTS]) { const g = $('f-' + k.id).getContext('2d'); g.translate(90, 165); g.scale(2.5, 2.5); figure(g, k.k, false, null, k.o); } } return; }
   if (scene === 'pause') h = box(`<h2>Pausa</h2><p>${S.closed} casos fechados · ${S.lost} perdidos</p><button class="buy" data-a="pause">Voltar</button><button class="buy b2" data-a="mute">${muted ? 'Ligar o som' : 'Desligar o som'}</button><button class="buy no" data-a="fresh">Recomeçar do zero</button>`);
@@ -359,7 +403,7 @@ function modalHud() {
 function start(fresh) {
   if (fresh) { try { localStorage.removeItem(SAVE); } catch (e) { /* none */ } } const sv = fresh ? null : readSave();
   reset(); if (sv) { const a = loadRun(sv); if (a.sec > 60 && a.n >= 1) away = a; }
-  S.shown = S.cash; scene = 'play'; sheet = sel = placing = info = tip = opSel = card = null; tab = 'agents'; if (view) view.fresh();
+  S.shown = S.cash; scene = 'play'; sheet = sel = placing = info = tip = opSel = card = rep = null; tab = 'agents'; if (view) view.fresh();
 }
 function reset() { seed = Number(params.get('seed')) || CONFIG.seed; OUT = []; away = null; video = null; newRun(); }
 function doAct(a) {
@@ -373,6 +417,10 @@ function doAct(a) {
   else if (k === 'cardok') card = null;
   else if (k === 'm') { const m = S.ms.find(q => q.id === v.replace(/\./g, ':')); if (m) m.ok ? claim(m) : goMission(mission(m.id)); }
   else if (k === 's') { opSel = null; sheet = sheet === v ? null : v; sel = null; } else if (k === 'close') sheet = sel = opSel = null; else if (k === 'hire') { sheet = 'team'; tab = 'agents'; sel = null; } else if (k === 'pt') ptab = v; else if (k === 'it') it = { k: v[0], i: +v.slice(2) };
+  else if (k === 'calls') openCalls(); else if (k === 'ct') { cs.tab = v; cs.id = 0; } else if (k === 'cv') openCallPage(+v);
+  else if (k === 'cy') { const q = callOf(+v); if (act.callYes(q)) { sfx.place(); openCalls(q.id); } } else if (k === 'cn') { if (act.callNo(callOf(+v))) toast('Chamado recusado'); }
+  else if (k === 'cc') cs.car = +v; else if (k === 'cp') { const t = cs.team, i = t.indexOf(v); if (i >= 0) t.splice(i, 1); else if (t.length < 2 && free(owned(v))) t.push(v); else sfx.no(); }
+  else if (k === 'cg') { if (act.callGo(callOf(cs.id), cs.car, cs.team.map(owned))) sheet = null; else sfx.no(); }
   else if (k === 'tab') tab = v; else if (k === 'recruit') act.recruit(); else if (k === 'ag') { const a = owned(v); if (a.fi < agentTokens(a)) { sfx.no(); toast(goesOut(a) ? 'Faltam fichas: vença operações com este agente' : 'Faltam fichas: deixe numa sala e vença operações'); } else act.agentUp(a); }
   else if (k === 'as' && r) { const a = v === '-' ? seatOf(r) : owned(v); if (!a || !act.assign(a, v === '-' ? null : r)) sfx.no(); }
   else if (k === 'os') { const [q, i] = v.split('.'); opSel = { kind: q, i: +i, team: [] }; }
@@ -388,10 +436,11 @@ function doAct(a) {
 }
 $('hud').addEventListener('pointermove', e => { const c = e.pointerType === 'mouse' && e.target.closest('[data-i]'); tip = c ? { type: c.dataset.i, x: e.clientX, y: e.clientY } : null; tipHud(); });
 stage.addEventListener('pointerleave', () => { tip = null; tipHud(); });
-function openRoom(r, i, t) { if (sel !== r || i || t) { it = i || { k: 'p', i: r.p.indexOf(Math.min(...r.p)) }; ptab = t || 'items'; } sel = r; sheet = 'room'; opSel = null; if (view) view.look(r); }
+function openCallPage(id) { if (id) openCalls(id); else { cs.id = 0; cs.tab = 'pc'; } }
+function openRoom(r, i, t) { if (r.type === 'chefe') return openCalls(); if (sel !== r || i || t) { it = i || { k: 'p', i: r.p.indexOf(Math.min(...r.p)) }; ptab = t || 'items'; } sel = r; sheet = 'room'; opSel = null; if (view) view.look(r); }
 function goMission(M) { // straight to where the mission is done
   const g = M.go; opSel = null; sel = null;
-  if (g === '#build') sheet = 'build'; else if (g === '#ops') sheet = 'ops'; else if (g === '#want') sheet = 'want'; else if (g === '#agents' || g === '#cars') { sheet = 'team'; tab = g.slice(1); }
+  if (g === '#calls') openCalls(); else if (g === '#build') sheet = 'build'; else if (g === '#ops') sheet = 'ops'; else if (g === '#want') sheet = 'want'; else if (g === '#agents' || g === '#cars') { sheet = 'team'; tab = g.slice(1); }
   else { const pool = S.rooms.filter(r => g ? r.type === g : isRed(r)).sort((a, b) => b.lv - a.lv), r = pool[0] || S.rooms.filter(q => WORK.includes(q.type)).sort((a, b) => b.line.length - a.line.length)[0]; if (r) openRoom(r, M.it === 'top' ? { k: 'p', i: r.p.indexOf(r.lv) } : M.it === 'bench' ? { k: 'w', i: r.w.indexOf(Math.max(...r.w)) } : M.it === 'new' ? { k: 'p', i: Math.min(r.p.length, spotMax(r, 'p') - 1) } : null, M.tab); }
 }
 let armed = null; // a button fires on release over the same one, even if the page was redrawn between
@@ -421,7 +470,7 @@ function step() {
   else if (scene === 'play') {
     if (away && pressed('Enter')) doAct('away');
     if ((info || card) && (pressed('Escape') || pressed('Enter'))) info = card = null; else if (pressed('Escape') && (placing || sheet)) { placing = sheet = sel = opSel = null; } else if (pressed('KeyP') || pressed('Escape')) scene = 'pause';
-    if (pressed('KeyB')) doAct('s:build'); if (pressed('KeyE')) doAct('s:team'); if (pressed('KeyO')) doAct('s:ops'); if (pressed('KeyC')) doAct('s:want'); if (pressed('Space')) claim(S.ms.find(m => m.ok));
+    if (pressed('KeyB')) doAct('s:build'); if (pressed('KeyE')) doAct('s:team'); if (pressed('KeyO')) doAct('s:ops'); if (pressed('KeyC')) doAct('s:want'); if (pressed('KeyT')) doAct(sheet === 'calls' ? 'close' : 'calls'); if (pressed('Space')) claim(S.ms.find(m => m.ok));
     if (pressed('KeyU')) { const q = S.rooms.filter(r => !r.build).flatMap(items).filter(q => q.l < lvMax(q.r, q.k)).sort((a, b) => upCost(a.r, a.k, a.l) - upCost(b.r, b.k, b.l))[0]; if (q) act.up(q.r, q.k, q.i); }
     if (placing) { const q = placing, o = [q.x, q.y]; if (pressed('ArrowLeft')) q.x--; if (pressed('ArrowRight')) q.x++; if (pressed('ArrowUp')) q.y--; if (pressed('ArrowDown')) q.y++; if (o[0] !== q.x || o[1] !== q.y) fitPlace(); if (pressed('KeyR')) doAct('pturn'); if (pressed('Enter')) doAct('pok'); }
     if (!away && !video) simStep(STEP);
@@ -429,6 +478,7 @@ function step() {
     if (S.won && !S.wonSeen && (S.endT = (S.endT || 0) + STEP) > 3) { scene = 'results'; sfx.mile(); }
     saveT += STEP; if (saveT > 5) { saveT = 0; save(); }
   }
+  if (rep && !sheet && scene === 'play' && (rep.t -= STEP) <= 0) rep = null;
   for (const t of toasts) t.t -= STEP; while (toasts.length && toasts[0].t <= 0) toasts.shift();
   hit.clear(); if (view) view.feed();
 }
@@ -455,11 +505,12 @@ class Game extends Phaser.Scene {
     this.tex('glow', 128, 128, 64, 64, c => { const q = c.createRadialGradient(0, 0, 0, 0, 0, 64); q.addColorStop(0, 'rgba(255,255,255,.95)'); q.addColorStop(0.3, 'rgba(255,255,255,.4)'); q.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = q; c.fillRect(-64, -64, 128, 128); }, 1);
     this.tex('beacon', 24, 24, 12, 16, c => { bx(c, -0.1, -0.1, 0.1, 0.1, 0, 3, '#39415c'); rr(c, '#ffffff', -4.5, -10, 9, 9, 4, '#39415c', 1.2); ln(c, 'rgba(90,110,160,.6)', 1.4, [-1.5, -8, -1.5, -3]); });
     this.tex('note', 26, 18, 13, 9, c => { rr(c, '#3fb873', -11, -7, 22, 14, 3, '#1d6b41', 1.4); rr(c, null, -8, -4.4, 16, 8.8, 2, '#c9f2d8', 1.2); ln(c, '#eafff1', 2, [0, -3, 0, 3]); });
+    for (const [k, f] of [['ringb', c => { pg(c, '#d23c48', [-10, -31, -7, -37, 7, -37, 10, -31, 10, -28, 5, -28, 4, -32, -4, -32, -5, -28, -10, -28]); pg(c, '#d23c48', [-4, -29, 4, -29, 8, -18, -8, -18]); el(c, '#fff', 0, -23, 2.6, 2.6); }], ['fixb', c => { ln(c, '#56637f', 5, [-6, -20, 4, -31]); ln(c, '#56637f', 4, [3, -37, 3, -31, 10, -31]); }]]) this.tex(k, 44, 52, 22, 48, c => { rr(c, k === 'ringb' ? '#ffd45e' : '#fff', -17, -43, 34, 31, 9, '#22305c', 2.4); pg(c, '#22305c', [-6, -12, 6, -12, 0, -3]); f(c); });
     this.tex('arrow', 50, 56, 25, 50, c => { pg(c, '#ffd45e', [-9, -46, 9, -46, 9, -24, 20, -24, 0, -2, -20, -24, -9, -24], '#22305c', 3); });
     this.tex('puff', 30, 30, 15, 15, c => { for (const [x, y, r] of [[-5, 2, 6], [5, 2, 6], [0, -4, 7]]) el(c, 'rgba(255,255,255,.9)', x, y, r, r); });
     this.tex('star', 24, 24, 12, 12, c => { const p = []; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - 1.57, r = i % 2 ? 4 : 10; p.push(Math.cos(a) * r, Math.sin(a) * r); } pg(c, '#ffd45e', p, '#b07c12', 1.4); });
     this.tex('mad', 30, 30, 15, 26, c => { rr(c, '#fff', -11, -24, 22, 18, 6, '#b3202c', 1.6); pg(c, '#fff', [-4, -7, 4, -7, 0, -1]); ln(c, '#b3202c', 3, [0, -20, 0, -14]); ln(c, '#b3202c', 3, [0, -10, 0, -9.9]); });
-    this.ground(); this.arrow = this.img('arrow', 0, 0, 9000).setVisible(false); this.grid = this.add.graphics().setDepth(4); this.ghost = this.add.graphics().setDepth(8000); this.bars = this.add.graphics().setDepth(7000);
+    this.ground(); this.arrow = this.img('arrow', 0, 0, 9000).setVisible(false); this.ringb = this.img('ringb', 0, 0, 8900).setVisible(false); this.grid = this.add.graphics().setDepth(4); this.ghost = this.add.graphics().setDepth(8000); this.bars = this.add.graphics().setDepth(7000);
     this.pointer(); view = this; this.fresh(); this.resize(); addEventListener('resize', () => this.resize());
     if (manual) this.game.loop.sleep(); this.sync(); hud();
   }
@@ -540,7 +591,7 @@ class Game extends Phaser.Scene {
     all.push(this.img(this.tex('rf' + k, W, H, ox, 44, c => roomFront(c, r.type, r.style, w, h, r.rot)), x0, y0, Z(r.x + w - 0.6, r.y + h - 0.6) + (r.type === 'cela' ? 4 : 3)));
     if (r.build > 0) all.push(this.img(this.tex('sc' + w + h, W, H + 20, ox, 64, c => { for (const [a, b, d, e] of [[0.1, h - 0.1, w - 0.1, h - 0.1], [w - 0.1, 0.1, w - 0.1, h - 0.1]]) { for (let i = 0; i < 9; i++) { const t0 = i / 9, t1 = (i + 1) / 9, X = t => a + (d - a) * t, Y = t => b + (e - b) * t; pg(c, i % 2 ? '#27304f' : '#ffd45e', [...pt(X(t0), Y(t0), 20), ...pt(X(t1), Y(t1), 20), ...pt(X(t1), Y(t1), 29), ...pt(X(t0), Y(t0), 29)]); } for (const t of [0.05, 0.5, 0.95]) ln(c, '#8a5a33', 3.4, [...pt(a + (d - a) * t, b + (e - b) * t, 0), ...pt(a + (d - a) * t, b + (e - b) * t, 32)]); } bx(c, 0.4, 0.4, 1, 0.9, 0, 14, '#c08a55'); bx(c, 1.1, 0.7, 1.5, 1.1, 0, 9, '#e0a06a'); }), x0, y0, Z(r.x + w, r.y + h, 2)));
     else for (const [p, u, v] of roomProps(r.type, r.slots)) { const [x, y] = inRoom(r, u, v); all.push(this.img(this.tex('p' + p + r.style, 80, 76, 40, 56, c => prop(c, p, r.style)), ix(x, y), iy(x, y), Z(x, y))); }
-    const crew = []; const T = TYPES[r.type], spots = r.build > 0 ? [] : r.type === 'cozi' ? [[1, 0.78], [2.2, 1]] : r.type === 'enf' ? [[1.3, 1.1]] : r.type === 'acad' ? [[1, 1], [2, 1.35]] : r.type === 'cela' ? [[2.6, 1.55]] : r.type === 'copa' ? [[1.1, 1.2], [1.6, 1.45]] : r.type === 'armas' ? [[1.35, 0.5]] : Array.from({ length: r.slots }, (_, i) => [0.5 + i, 0.5]);
+    const crew = []; const T = TYPES[r.type], spots = r.build > 0 ? [] : r.type === 'chefe' ? [[0.95, 0.5]] : r.type === 'cozi' ? [[1, 0.78], [2.2, 1]] : r.type === 'enf' ? [[1.3, 1.1]] : r.type === 'acad' ? [[1, 1], [2, 1.35]] : r.type === 'cela' ? [[2.6, 1.55]] : r.type === 'copa' ? [[1.1, 1.2], [1.6, 1.45]] : r.type === 'armas' ? [[1.35, 0.5]] : Array.from({ length: r.slots }, (_, i) => [0.5 + i, 0.5]);
     spots.forEach(([u, v], i) => { const [x, y] = inRoom(r, u, v), s = who && !i ? this.img('ag-' + who, ix(x, y), iy(x, y), Z(x, y)) : this.add.image(ix(x, y), iy(x, y), 'people', `${i && (r.type === 'copa' || r.type === 'cozi') ? 'patrulheiro' : T.who}0${FR}`).setOrigin(0.5, (CH - 9) / CH).setScale(1 / TX).setDepth(Z(x, y)); if (!r.rot) s.setFlipX(true); s.by = iy(x, y); crew.push(s); all.push(s); });
     const bxp = ix(r.x + 0.1, r.y + 0.1), byp = iy(r.x + 0.1, r.y + 0.1) - WALL, be = this.img('beacon', bxp, byp, Z(r.x + w, r.y + h) + 6), gl = this.img('glow', bxp, byp - 5, 6900).setBlendMode(Phaser.BlendModes.ADD), ha = this.img('glow', bxp, byp - 5, 6899); all.push(be, gl, ha);
     const o = { sig, all, crew, be, gl, ha, w, h }; this.rooms.set(r.id, o); return o;
@@ -554,6 +605,7 @@ class Game extends Phaser.Scene {
       if (e.k === 'rank') { this.spark('star', e.r.cx, e.r.cy, 12); toast(`${TYPES[e.r.type].name} subiu para o nível ${e.l}`, 'good'); }
       if (e.k === 'place') this.spark('puff', e.r.cx, e.r.cy, 9); if (e.k === 'style') this.spark('star', e.r.cx, e.r.cy, 6); if (e.k === 'no') toast('Falta dinheiro. Espere mais uns casos'); if (e.k === 'land') { this.shell(); this.home(); this.cam.tx = ix(S.cols - 2, ROWS / 2); this.cam.ty = iy(S.cols - 2, ROWS / 2); // show the new ground
         toast('Delegacia ampliada!', 'good'); sfx.mile(); }
+      if (e.k === 'ring') { const q = callOf(e.id); if (q) toast('Telefone: ' + CALLS[q.type].name.toLowerCase()); } if (e.k === 'sent') { sfx.place(); toast('Equipe a caminho', 'good'); } if (e.k === 'callend') rep = { id: e.id, t: 9 }; if (e.k === 'fixed') toast(`Viatura ${e.i + 1} pronta para rodar`, 'good'); if (e.k === 'late') { const q = callOf(e.id); if (q) toast(`${CALLS[q.type].says[q.v].t}: ${q.log[q.log.length - 1].toLowerCase()}`); }
       if (e.k === 'op') toast('Equipe na rua. Boa sorte!', 'good'); if (e.k === 'claim') { sfx.mile(); toast('+' + rs(e.n), 'good'); }
       if (e.k === 'opend') { e.win ? sfx.mile() : sfx.lost(); toast(e.win ? `${e.name}: deu certo! ${e.cash ? '+' + rs(e.cash) + ' e ' : ''}${e.tokens} fichas` : `${e.name}: deu errado. A equipe vai descansar`, e.win ? 'good' : 'bad'); }
       if (e.k === 'lvl') { sfx.mile(); const nw = Object.keys(TYPES).filter(t => openAt(t) === e.l).map(t => TYPES[t].name); toast(`Delegacia nível ${e.l}!${nw.length ? ' Abriu: ' + nw.join(', ') : ''}`, 'good'); }
@@ -569,7 +621,7 @@ class Game extends Phaser.Scene {
     const c = this.cam, cm = this.cameras.main, k = 0.14; c.x += (c.tx - c.x) * k; c.y += (c.ty - c.y) * k; c.z += (c.tz - c.z) * k; cm.setZoom(c.z * this.dpr); cm.centerOn(c.x, c.y);
     this.shell(); const seen = new Set();
     for (const r of S.rooms) {
-      const v = this.roomView(r); seen.add(r.id); const red = isRed(r), on = !r.build && (red || r.busy > 0 || !WORK.includes(r.type)), spin = 0.55 + 0.45 * Math.sin(vt * (red ? 11 : 5) + r.id), col = red ? 0xff2836 : 0x2f86ff;
+      const v = this.roomView(r); seen.add(r.id); const boss = r.type === 'chefe', call = boss && ringing().length > 0, red = isRed(r), on = !r.build && (boss ? call : red || r.busy > 0 || !WORK.includes(r.type)), spin = 0.55 + 0.45 * Math.sin(vt * (red ? 11 : 5) + r.id), col = call ? 0xffb52e : red ? 0xff2836 : 0x2f86ff; if (boss) this.ringb.setVisible(call && scene === 'play' && !placing).setPosition(ix(r.cx, r.cy), iy(r.cx, r.cy) - 34 - Math.abs(Math.sin(vt * 5)) * 7).setAngle(Math.sin(vt * 30) * 5);
       v.gl.setTint(col).setAlpha(on ? spin * 0.8 : 0).setScale(red ? 1.25 : 0.62); v.ha.setTint(col).setAlpha(on ? spin * (red ? 0.6 : 0.4) : 0).setScale(red ? 0.9 : 0.5); v.be.setTint(on ? col : 0xc5cfe0);
       v.crew.forEach((s, i) => { s.y = s.by - (r.busy > 0 ? Math.abs(Math.sin(vt * 9 + i)) * 1.6 : 0); }); const dim = placing && placing.room === r ? 0.35 : 1; for (const o of v.all) if (o !== v.gl && o !== v.ha) o.setAlpha(dim);
     }
@@ -588,13 +640,14 @@ class Game extends Phaser.Scene {
     }
     for (const [id, o] of this.people) if (!live.has(id)) { this.kill(o); this.people.delete(id); }
     const cars = new Set();
-    for (const q of [...(S.bus.st === 'away' ? [] : [{ id: 'bus', kind: 'bus', x: S.bus.x, y: -3.3, st: S.bus.st === 'load' ? 'drop' : '', flip: true }]), ...S.cars.filter(a => a.st !== 'street'), ...S.traf.map(a => ({ ...a, y: ROWS + 4.4, flip: true }))]) {
+    for (const q of [...(S.bus.st === 'away' ? [] : [{ id: 'bus', kind: 'bus', x: S.bus.x, y: -3.3, st: S.bus.st === 'load' ? 'drop' : '', flip: true }]), ...S.cars.filter(a => a.st !== 'street' && a.st !== 'field'), ...S.traf.map(a => ({ ...a, y: ROWS + 4.4, flip: true }))]) {
       cars.add(q.id); let v = this.cars.get(q.id); if (!v) { const s = this.img('v-' + q.kind, 0, 0, 0), l = q.flip ? null : this.img('glow', 0, 0, 6901).setBlendMode(Phaser.BlendModes.ADD); v = { all: l ? [s, l] : [s], s, l }; this.cars.set(q.id, v); }
-      const x = ix(q.x, q.y), y = iy(q.x, q.y); v.s.setPosition(x, y + (q.st === 'drop' ? 0 : Math.sin(vt * 24 + (+q.id || 0)) * 0.4)).setDepth(Z(q.x, q.y, 3)); if (v.l) { const a = Math.floor(vt * 6) % 2; v.l.setPosition(x, y - 32).setTint(a ? 0xff3a48 : 0x3a86ff).setAlpha(q.op || q.st === 'come' ? 0.75 : 0.25).setScale(q.op ? 1 : 0.65); }
+      const x = ix(q.x, q.y), y = iy(q.x, q.y); v.s.setPosition(x, y + (q.st === 'drop' ? 0 : ['fix', 'board'].includes(q.st) ? 0 : Math.sin(vt * 24 + (+q.id || 0)) * 0.4)).setDepth(Z(q.x, q.y, 3)); if (q.st === 'fix' && !v.b) { v.b = this.img('fixb', 0, 0, 7100); v.all.push(v.b); } if (v.b) v.b.setVisible(q.st === 'fix').setPosition(x, y - 40); if (v.l) { const a = Math.floor(vt * 6) % 2; v.l.setPosition(x, y - 32).setTint(a ? 0xff3a48 : 0x3a86ff).setAlpha(q.st === 'fix' ? 0 : q.op || q.out || q.st === 'come' ? 0.75 : 0.25).setScale(q.op ? 1 : 0.65); }
     }
     for (const [id, o] of this.cars) if (!cars.has(id)) { this.kill(o); this.cars.delete(id); }
     const b = this.bars.clear(); // work done, over each suspect
     for (const p of S.people) if (p.st === 'in' && p.need && p.work > 0) { const x = ix(p.x, p.y) - 13, y = iy(p.x, p.y) - 62 - (p.tier > 2 ? 9 : 0); b.fillStyle(0x22305c, 0.85).fillRoundedRect(x, y, 26, 6, 3).fillStyle(0x5fd592, 1).fillRoundedRect(x + 1, y + 1, Math.max(4, 24 * Math.min(1, p.work / p.need)), 4, 2); } else if (p.st === 'line' && (p.sit || p.wait > patience() * 0.35)) { const x = ix(p.x, p.y) - 10, y = iy(p.x, p.y) - 60, l = 1 - p.wait / patience(); b.fillStyle(0x22305c, 0.85).fillRoundedRect(x, y, 20, 6, 3).fillStyle(p.sit && l > 0.35 ? 0x45b8ff : 0xff4a55, 1).fillRoundedRect(x + 1, y + 1, Math.max(3, 18 * Math.max(0, l)), 4, 2); }
+    for (const q of S.cars) if (q.st === 'fix') { const x = ix(q.x, q.y) - 20, y = iy(q.x, q.y) - 38; b.fillStyle(0x22305c, 0.9).fillRoundedRect(x, y, 40, 8, 4).fillStyle(0xffd45e, 1).fillRoundedRect(x + 1.5, y + 1.5, Math.max(5, 37 * (1 - q.wait / q.fixT)), 5, 2.5); }
     for (const r of S.rooms) if (r.build > 0) { const x = ix(r.cx, r.cy) - 24, y = iy(r.cx, r.cy) - 44; b.fillStyle(0x22305c, 0.9).fillRoundedRect(x, y, 48, 10, 5).fillStyle(0xffd45e, 1).fillRoundedRect(x + 2, y + 2, Math.max(6, 44 * (1 - r.build / r.wait)), 6, 3); }
     const g = this.ghost.clear(), quad = (G, x, y, w, h, col, a, ln2) => { const P = [pt(x, y), pt(x + w, y), pt(x + w, y + h), pt(x, y + h)].map(q => ({ x: q[0], y: q[1] })); if (a) G.fillStyle(col, a).fillPoints(P, true); if (ln2) G.lineStyle(ln2, col, 1).strokePoints(P, true, true); };
     this.grid.clear();
