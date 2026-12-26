@@ -6,6 +6,7 @@
 - 2. Construção, 3. Risco, 4. Progresso: "Seguir com o usual, porém em construções eu quero que seja possivel posicionar as salas dentro do espaço da delegacia, que futuramente pode aumentar, ja em riscossiga com filas e celas cheias só fazem perder dinheiro, em relação a progresso teremos missões a serem feitas que vão aumentano a dificuldade"
 - 6. Do que gosta e o que mudaria: "Oque eu gostei do idle Police Tycoonsã as mecanicas, a questão de gerenciar e se sentir o chefe de policia que controla o funcionamento da delegacia, oque eu mudaria é que o jogo fosse em português, que desse para mudar o visual das salas, ter preços de melhorias acessiveis com sensação de progresso constante, não quero muitos anuncios porém a pessoa pode usar os anuncios para atualizar, quero utilizar o phaser e depois colocar na play store outra coisa que gosto e dessa visão que passa como se fosse um 3d"
 - After play: "Poderia ter um informativo que ao clicar ou passar o mouse por cima explica oque é aquela construção"
+- After play: "Gostei do jogo, porém achei a progressão muito rapida, mas no geral o jogo é bom, oque voce imagina de proximos passos?"
 
 **Pitch:** Você é o chefe: monte a delegacia sala por sala e veja cada preso, policial e viatura transformar o caos em uma máquina que funciona sozinha.
 
@@ -28,7 +29,7 @@
 A delegacia tem recepção, uma sala de fichamento e uma cela, com um policial em cada. Uma viatura chega, o preso desce, anda de sala em sala, e o dinheiro salta quando o caso fecha. Você toca no fichamento e melhora por pouco, e ele acelera na hora. Mais presos chegam e a fila cresce, com a luz vermelha. Você compra a segunda sala, arrasta para um espaço livre, vê o encaixe verde e solta. A fila se divide e a renda sobe. *(guessed)*
 
 ## Challenge
-O primeiro aperto vem por volta do segundo ou terceiro minuto: celas cheias, com presos esperando e casos perdidos. Nunca há derrota; fila cheia custa dinheiro e a paciência de quem espera. As missões começam simples (fechar 5 casos) e ficam mais exigentes (casos perigosos, tempo limite, delegacia sem filas). Sempre há uma melhoria ao alcance em poucos segundos no começo. *(tempos guessed)*
+O primeiro aperto vem por volta do segundo ou terceiro minuto: celas cheias, com presos esperando e casos perdidos. Nunca há derrota; fila cheia custa dinheiro e a paciência de quem espera. As missões começam simples (fechar 8 casos) e ficam mais exigentes (casos perigosos, tempo limite, sequência sem perder nenhum, delegacia sem filas). Sempre há uma melhoria ao alcance em poucos segundos no começo. *(tempos guessed)*
 
 ## Core loop
 - Viaturas trazem presos, que passam por recepção, fichamento, interrogatório e cela.
@@ -39,14 +40,14 @@ O primeiro aperto vem por volta do segundo ou terceiro minuto: celas cheias, com
 Leads: gestão leva a planta, o fluxo e as missões; idle leva custos, ritmo e ganhos com o jogo fechado. *(guessed)*
 
 ## Goal & fail state
-- Vence a primeira delegacia ao cumprir as 12 missões, terminando com a prisão de um chefão. Sem derrota: filas e celas cheias só fazem perder dinheiro. *(12 missões e chefão guessed)*
+- Vence a primeira delegacia ao cumprir as 18 missões, terminando com a prisão de um chefão. Sem derrota: filas e celas cheias só fazem perder dinheiro. *(18 missões e chefão guessed)*
 
 ## Features
 - [x] Fluxo visível: viaturas, presos e policiais andando por 6 tipos de sala *(número guessed)*
 - [x] Posicionar e mudar salas de lugar numa grade, com encaixe mostrado, e uma ampliação do terreno
-- [x] Melhorias baratas e frequentes por sala, com marcos que dobram a produção
+- [x] Melhorias baratas e frequentes por sala, com marcos que aumentam o ganho da sala
 - [x] Equipe: contratar e treinar policiais, com salários e armas que permitem operações maiores *(provisional)*
-- [x] 12 missões em sequência, cada vez mais difíceis
+- [x] 18 missões em sequência, cada vez mais difíceis
 - [x] Visual das salas: 3 estilos para trocar em cada uma *(número guessed)*
 - [x] Ganhos com o jogo fechado, e bônus opcional por anúncio *(thin stand-in)*
 - [x] Informativo de cada sala: balão ao passar o mouse e botão de informação ao clicar

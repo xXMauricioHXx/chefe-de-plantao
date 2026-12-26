@@ -32,7 +32,7 @@ window.CONFIG = {
   cela_up: { value: 13, min: 1, max: 300, step: 1 },
   cela_build: { value: 90, min: 5, max: 3000, step: 5 },
   armas_build: { value: 240, min: 5, max: 5000, step: 10 },
-  armas_up: { value: 700, min: 10, max: 9000, step: 10 },
+  armas_up: { value: 900, min: 10, max: 9000, step: 10 },
   armas_growth: { value: 3.6, min: 1.2, max: 8, step: 0.1 },
   copa_build: { value: 180, min: 5, max: 5000, step: 10 },
   copa_up: { value: 60, min: 5, max: 2000, step: 5 },
@@ -41,10 +41,15 @@ window.CONFIG = {
   copa_boost_lv: { value: 0.03, min: 0, max: 0.5, step: 0.01 },
 
   // Upgrades
-  up_growth: { value: 1.19, min: 1.02, max: 2, step: 0.01 }, // each level's price over the last
+  up_growth: { value: 1.16, min: 1.02, max: 2, step: 0.01 }, // each level's price over the last
   up_pay: { value: 0.12, min: 0, max: 1, step: 0.01 }, // more pay per level
   up_speed: { value: 0.05, min: 0, max: 0.5, step: 0.01 }, // faster per level
-  milestone_mult: { value: 2, min: 1, max: 5, step: 0.1 }, // at levels 5, 10, 20, 35 and 50
+  milestone_mult: { value: 1.5, min: 1, max: 5, step: 0.1 }, // more pay at each of the levels below
+  mile1: { value: 8, min: 2, max: 60, step: 1 },
+  mile2: { value: 18, min: 3, max: 60, step: 1 },
+  mile3: { value: 30, min: 4, max: 60, step: 1 },
+  mile4: { value: 44, min: 5, max: 60, step: 1 },
+  mile5: { value: 58, min: 6, max: 60, step: 1 },
   build_growth: { value: 1.9, min: 1, max: 5, step: 0.1 }, // each extra room of a kind
   slot_cost: { value: 4, min: 1, max: 20, step: 0.5 }, // one more officer or bed, times the room's upgrade price base
   slot_growth: { value: 1.7, min: 1.1, max: 5, step: 0.1 },
@@ -72,34 +77,46 @@ window.CONFIG = {
   crowd_max: { value: 30, min: 5, max: 80, step: 1 }, // suspects inside before cars wait
 
   // Bigger cases: pay times this per tier, and slower to work
-  tier_pay: { value: 2.3, min: 1, max: 6, step: 0.1 },
+  tier_pay: { value: 1.9, min: 1, max: 6, step: 0.1 },
   tier_slow: { value: 0.18, min: 0, max: 2, step: 0.01 },
   boss_slow: { value: 2.4, min: 1, max: 10, step: 0.1 },
   op_cooldown: { value: 75, min: 5, max: 600, step: 5 }, // seconds
   op_size: { value: 5, min: 1, max: 9, step: 1 },
 
   // Missions: how much each asks
-  m_cases: { value: 5, min: 1, max: 100, step: 1 },
+  m_cases: { value: 8, min: 1, max: 100, step: 1 },
+  m_level: { value: 8, min: 2, max: 60, step: 1 },
+  m_streak: { value: 12, min: 1, max: 100, step: 1 }, // cases in a row with none lost
+  m_patrol: { value: 4, min: 1, max: 30, step: 1 },
+  m_coffee: { value: 3, min: 1, max: 10, step: 1 }, // rooms within reach of a Copa
+  m_ops: { value: 4, min: 1, max: 30, step: 1 },
+  m_big: { value: 12, min: 1, max: 100, step: 1 }, // big cases in a row with none lost
   m_beds: { value: 5, min: 4, max: 8, step: 1 },
-  m_robbers: { value: 6, min: 1, max: 100, step: 1 },
-  m_rush_cases: { value: 25, min: 1, max: 300, step: 1 },
+  m_robbers: { value: 15, min: 1, max: 100, step: 1 },
+  m_rush_cases: { value: 30, min: 1, max: 300, step: 1 },
   m_rush_time: { value: 180, min: 10, max: 900, step: 10 }, // seconds
-  m_dealers: { value: 6, min: 1, max: 100, step: 1 },
-  m_calm_time: { value: 60, min: 5, max: 600, step: 5 }, // seconds with no red light
+  m_dealers: { value: 15, min: 1, max: 100, step: 1 },
+  m_calm_time: { value: 120, min: 5, max: 600, step: 5 }, // seconds with no red light
 
   // Mission prizes
-  pay1: { value: 50, min: 0, max: 500, step: 5 },
-  pay2: { value: 45, min: 0, max: 500, step: 5 },
-  pay3: { value: 80, min: 0, max: 800, step: 5 },
-  pay4: { value: 130, min: 0, max: 1300, step: 5 },
-  pay5: { value: 220, min: 0, max: 2200, step: 5 },
-  pay6: { value: 160, min: 0, max: 1600, step: 5 },
-  pay7: { value: 500, min: 0, max: 5000, step: 5 },
-  pay8: { value: 500, min: 0, max: 5000, step: 5 },
-  pay9: { value: 1200, min: 0, max: 12000, step: 5 },
-  pay10: { value: 3000, min: 0, max: 30000, step: 5 },
-  pay11: { value: 5000, min: 0, max: 50000, step: 5 },
-  pay12: { value: 10000, min: 0, max: 100000, step: 5 },
+  pay_fich3: { value: 50, min: 0, max: 500, step: 5 },
+  pay_fich2: { value: 45, min: 0, max: 500, step: 5 },
+  pay_cases: { value: 60, min: 0, max: 600, step: 5 },
+  pay_beds: { value: 90, min: 0, max: 900, step: 5 },
+  pay_level: { value: 120, min: 0, max: 1200, step: 5 },
+  pay_inter: { value: 150, min: 0, max: 1500, step: 5 },
+  pay_style: { value: 100, min: 0, max: 1000, step: 5 },
+  pay_streak: { value: 200, min: 0, max: 2000, step: 5 },
+  pay_robbers: { value: 300, min: 0, max: 3000, step: 5 },
+  pay_team: { value: 350, min: 0, max: 3500, step: 5 },
+  pay_land: { value: 300, min: 0, max: 3000, step: 5 },
+  pay_rush: { value: 600, min: 0, max: 6000, step: 5 },
+  pay_copa: { value: 500, min: 0, max: 5000, step: 5 },
+  pay_dealers: { value: 1000, min: 0, max: 10000, step: 5 },
+  pay_ops: { value: 1200, min: 0, max: 12000, step: 5 },
+  pay_calm: { value: 1800, min: 0, max: 18000, step: 5 },
+  pay_big: { value: 2500, min: 0, max: 25000, step: 5 },
+  pay_boss: { value: 6000, min: 0, max: 60000, step: 5 },
 
   // The optional bonus (a pretend video)
   ad_len: { value: 4, min: 1, max: 30, step: 1 }, // seconds

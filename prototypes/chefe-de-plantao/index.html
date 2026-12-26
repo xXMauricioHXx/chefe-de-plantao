@@ -176,6 +176,7 @@ function put(id, html, cls, parent = $('hud')) { // rewrites only what changed
 }
 const btn = (a, label, cost, sub, cls = '') => `<button data-a="${a}" class="buy ${cls} ${S.cash < cost ? 'no' : ''}">${label}${sub ? `<small>${sub}</small>` : ''}</button>`;
 const inf = t => `<button class="inf" data-a="i:${t}" aria-label="O que é: ${TYPES[t].name}">${ICON.info}</button>`;
+const more = () => `+${Math.round((tune.milestone_mult - 1) * 100)}%`;
 const toasts = [];
 function toast(s, cls = '') { toasts.push({ s, cls, t: 2.8 }); if (toasts.length > 3) toasts.shift(); }
 function hud() {
@@ -194,7 +195,7 @@ function hud() {
     } else {
       const opOk = arms() > 0, call = !S.m.ok && M && M.at === 'build' && !sheet;
       put('bottom', `<button class="nav ${sheet === 'build' ? 'on' : ''} ${call ? 'call' : ''}" data-a="s:build">${ICON.build}Construir</button><button class="nav ${sheet === 'team' ? 'on' : ''}" data-a="s:team">${ICON.team}Equipe</button>
-        <button class="nav ${opOk && S.opCd <= 0 && S.m.i >= 9 ? 'call' : ''}" data-a="op" ${opOk ? '' : 'disabled'}>${ICON.op}${!opOk ? 'Operação' : S.opCd > 0 ? Math.ceil(S.opCd) + ' s' : S.m.i === 11 && arms() >= 3 && !S.bossOut ? 'Chefão!' : 'Operação'}</button><button class="nav ${sheet === 'gift' ? 'on' : ''}" data-a="s:gift">${ICON.gift}Bônus</button>`, 'ui');
+        <button class="nav ${opOk && S.opCd <= 0 && S.m.i >= mAt('dealers') ? 'call' : ''}" data-a="op" ${opOk ? '' : 'disabled'}>${ICON.op}${!opOk ? 'Operação' : S.opCd > 0 ? Math.ceil(S.opCd) + ' s' : mIs('boss') && arms() >= 3 && !S.bossOut ? 'Chefão!' : 'Operação'}</button><button class="nav ${sheet === 'gift' ? 'on' : ''}" data-a="s:gift">${ICON.gift}Bônus</button>`, 'ui');
       sheetHud();
     }
   } else for (const z of ['top', 'toast', 'bottom', 'sheet']) put(z, null);
@@ -209,18 +210,18 @@ function tipHud() { // the balloon under the mouse; a finger uses the informatio
 function sheetHud() {
   let hd = '', bd = '';
   if (sheet === 'room' && sel) {
-    const r = sel, T = TYPES[r.type], c = upCost(r), nx = MILES.find(m => m > r.lv), pv = [0, ...MILES].filter(m => m <= r.lv).pop();
+    const r = sel, T = TYPES[r.type], c = upCost(r), nx = miles().find(m => m > r.lv), pv = [0, ...miles()].filter(m => m <= r.lv).pop();
     hd = `${T.name}<small>nível ${r.lv}</small>${inf(r.type)}`;
     if (r.type === 'armas') bd = `<div class="stat">Casos até: <b>${CASE[arms()]}</b>. ${r.lv < 3 ? `Próximo nível: <b>${CASE[r.lv + 1]}</b>, que paga bem mais.` : 'Armas no máximo: já dá para prender o Chefão.'}</div>`;
     else if (r.type === 'copa') bd = `<div class="stat">Salas no alcance trabalham <b>${Math.round((tune.copa_boost + tune.copa_boost_lv * (r.lv - 1)) * 100)}% mais rápido</b>. Deixe perto das mais cheias: ${S.rooms.filter(q => q.coffee).map(q => TYPES[q.type].name).join(', ') || 'nenhuma sala por perto'}.</div>`;
     else bd = `<div class="stat">${rs(roomPay(r))} por preso · ${num(roomTime(r))} s cada${r.coffee ? ' · com café' : ''}<br>Ocupação ${r.inn.length} de ${r.slots} · <span class="${isRed(r) ? 'red' : ''}">fila ${r.line.length}${isRed(r) ? ': melhore, contrate ou construa outra' : ''}</span></div>
-      <div class="mb"><i style="width:${nx ? (r.lv - pv) / (nx - pv) * 100 : 100}%"></i><span>${nx ? `Nível ${nx}: ganho em dobro` : 'Todos os marcos'}</span></div>`;
+      <div class="mb"><i style="width:${nx ? (r.lv - pv) / (nx - pv) * 100 : 100}%"></i><span>${nx ? `Nível ${nx}: ${more()} de ganho` : 'Todos os marcos'}</span></div>`;
     bd += '<div class="row">'; if (r.lv < lvMax(r)) bd += btn('up', 'Melhorar', c, price(c)); if (r.slots < T.max) bd += btn('slot', r.type === 'cela' ? 'Mais 1 vaga' : `Contratar ${T.slot}`, slotCost(r), price(slotCost(r)), 'b2'); bd += '<button data-a="move" class="buy b2">Mover<small>grátis</small></button></div>';
     bd += `<div class="row">${STYLES.map((s, i) => `<button class="sty ${r.style === i ? 'on' : ''}" data-a="st:${i}"><div style="background-image:${roomPic(r.type, i)}"></div>${s.name}${r.style === i ? '' : ' · ' + price(tune.style_cost)}</button>`).join('')}</div>`;
   } else if (sheet === 'build') {
     hd = 'Construir';
-    if (S.cols === COLS0) bd += `<div class="card"><div class="tx"><b>Terreno ao lado</b>${S.m.i >= 7 ? 'Quatro colunas a mais para novas salas.' : 'À venda a partir da missão 8.'}</div>${S.m.i >= 7 ? btn('land', price(tune.land_cost), tune.land_cost) : ''}</div>`;
-    const card = t => { const n = countOf(t), full = n >= buildMax(t), ok = unlocked(t); return `<div class="card" data-i="${t}"><div class="pic" style="background-image:${roomPic(t, 0)}${ok ? '' : ';filter:grayscale(1) opacity(.5)'}"></div><div class="tx"><b>${TYPES[t].name}${inf(t)}</b>${TYPES[t].d} ${ok ? `Você tem ${n}.` : `Abre na missão ${UNLOCK[t] + 1}.`}</div>${!ok ? '' : full ? '<button class="buy no">Completo</button>' : btn('b:' + t, price(buildCost(t)), buildCost(t))}</div>`; };
+    if (S.cols === COLS0) bd += `<div class="card"><div class="tx"><b>Terreno ao lado</b>${S.m.i >= mAt('land') ? 'Quatro colunas a mais para novas salas.' : `À venda a partir da missão ${mAt('land') + 1}.`}</div>${S.m.i >= mAt('land') ? btn('land', price(tune.land_cost), tune.land_cost) : ''}</div>`;
+    const card = t => { const n = countOf(t), full = n >= buildMax(t), ok = unlocked(t); return `<div class="card" data-i="${t}"><div class="pic" style="background-image:${roomPic(t, 0)}${ok ? '' : ';filter:grayscale(1) opacity(.5)'}"></div><div class="tx"><b>${TYPES[t].name}${inf(t)}</b>${TYPES[t].d} ${ok ? `Você tem ${n}.` : `Abre na missão ${mAt(UNLOCK[t]) + 1}.`}</div>${!ok ? '' : full ? '<button class="buy no">Completo</button>' : btn('b:' + t, price(buildCost(t)), buildCost(t))}</div>`; };
     const ks = Object.keys(TYPES); bd += [...ks.filter(unlocked), ...ks.filter(t => !unlocked(t))].map(card).join('');
   } else if (sheet === 'team') {
     hd = `Equipe<small>${officers()} policiais · ${rs(wages())}/s em salários</small>`;
@@ -422,7 +423,7 @@ class Game extends Phaser.Scene {
       if (events.length < 5000) events.push(e); const [x, y] = [e.x, e.y]; if (scene === 'title' && e.k !== 'x') { if (e.k === 'cash') this.pop('+' + rs(e.n), x, y, '#14804a'); continue; }
       if (sfx[e.k]) sfx[e.k](); if (e.k === 'cash') { this.pop('+' + rs(e.n), x, y, '#14804a'); this.spark('note', x, y, 1); }
       if (e.k === 'lost') { this.pop('Caso perdido', x, y, '#b3202c'); this.fx.push({ o: this.img('mad', 0, 0, 7500), x: ix(x, y), y: iy(x, y) - 50, t: 1.4, vy: -8 }); }
-      if (e.k === 'up' && e.r) this.spark('star', e.r.cx, e.r.cy, 4); if (e.k === 'mile') { this.spark('star', e.r.cx, e.r.cy, 16); toast(`${TYPES[e.r.type].name} nível ${e.r.lv}: ganho em dobro!`, 'good'); }
+      if (e.k === 'up' && e.r) this.spark('star', e.r.cx, e.r.cy, 4); if (e.k === 'mile') { this.spark('star', e.r.cx, e.r.cy, 16); toast(`${TYPES[e.r.type].name} nível ${e.r.lv}: ${more()} de ganho!`, 'good'); }
       if (e.k === 'place') this.spark('puff', e.r.cx, e.r.cy, 9); if (e.k === 'style') this.spark('star', e.r.cx, e.r.cy, 6); if (e.k === 'no') toast('Falta dinheiro. Espere mais uns casos'); if (e.k === 'land') { this.shell(); this.home(); toast('Delegacia ampliada!', 'good'); sfx.mile(); }
       if (e.k === 'op') toast(e.boss ? 'Operação Chefão: ele está a caminho!' : 'Operação na rua: prepare as celas', 'good'); if (e.k === 'claim') { sfx.mile(); toast('+' + rs(e.n) + (e.open ? ' · ' + e.open : ''), 'good'); } if (e.k === 'ready') sfx.up(); if (e.k === 'retry') toast('Tempo esgotado. A contagem recomeçou'); if (e.k === 'boss') { this.spark('star', x, y, 26); toast('Chefão atrás das grades!', 'good'); }
     }
