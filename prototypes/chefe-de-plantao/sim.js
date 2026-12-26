@@ -140,10 +140,10 @@ const act = {
     if (a) a.fi += tune.dup_tokens; else S.agents.push({ id: d.id, lv: 1, fi: 0, room: 0, rest: 0, busy: false }); emit('agent', { id: d.id, dup: !!a }); return true;
   },
   agentUp(a) { if (a.lv >= tune.agent_max || a.fi < agentTokens(a) || !pay(agentCost(a))) return false; a.fi -= agentTokens(a); a.lv++; layout(); emit('up', { agent: a.id }); return true; },
-  assign(a, r) { if (a.busy) return false; if (r) for (const o of S.agents) if (o.room === r.id) o.room = 0; a.room = r ? r.id : 0; layout(); emit('assign', { r }); return true; },
+  assign(a, r) { if (a.busy || (r && !fits(a, r.type))) return false; if (r) for (const o of S.agents) if (o.room === r.id) o.room = 0; a.room = r ? r.id : 0; layout(); emit('assign', { r }); return true; },
   op(kind, i, team) { // sends a team out; the odds are the ones on screen
     const o = opInfo(kind, i); if (S.op || S.opCd > 0 || !team.length || !team.every(a => goesOut(a) && free(a)) || opBlock(kind, i)) return false;
-    for (const a of team) a.busy = true; S.op = { kind, i, team: team.map(a => a.id), t: o.time, T: o.time, chance: chanceOf(team, o.d) }; layout();
+    const chance = chanceOf(team, o.d); for (const a of team) a.busy = true; S.op = { kind, i, team: team.map(a => a.id), t: o.time, T: o.time, chance }; layout();
     const c = newCar(4, 0); Object.assign(c, { kind: 'van', once: true, st: 'go', x: c.stop, y: ROWS + 1.75, op: 1 }); S.cars.push(c); S.ops++; emit('op', {}); return true;
   },
   finish(r) { r.build = Math.min(r.build, 0.01); },
@@ -288,9 +288,12 @@ const AGENTS = [
 const agentDef = id => AGENTS.find(a => a.id === id), owned = id => S.agents.find(a => a.id === id);
 const free = a => !a.busy && a.rest <= 0;
 const goesOut = a => ['patrulheiro', 'carcereiro'].includes(agentDef(a.id).k); // only these go out on operations
-const agentBonus = (a, type) => { const d = agentDef(a.id); return tune['bonus' + d.rar] * (1 + tune.bonus_lv * (a.lv - 1)) * (d.k === TYPES[type].who ? 1 : 0.5); };
-function spec(r) { const a = S.agents.find(q => q.room === r.id); return a && free(a) ? agentBonus(a, r.type) : 0; }
-const power = a => { const d = agentDef(a.id); return tune['power' + d.rar] * (1 + tune.power_lv * (a.lv - 1)) * (d.k === 'patrulheiro' ? 1 : tune.power_other) * (1 + tune.power_arms * arms()) * (1 + gym()); };
+const agentBonus = a => { const d = agentDef(a.id); return tune['bonus' + d.rar] * (1 + tune.bonus_lv * (a.lv - 1)) ; };
+const fits = (a, type) => agentDef(a.id).k === TYPES[type].who; // each room takes one trade only
+const fitRoom = () => S.rooms.find(r => !r.build && S.agents.some(a => fits(a, r.type)));
+function spec(r) { const a = S.agents.find(q => q.room === r.id); return a && free(a) ? agentBonus(a) : 0; }
+const armory = () => { const r = ready('armas')[0]; return r ? tune.power_arms * r.lv * (1 + spec(r)) : 0; }; // strength the armoury adds to a team
+const power = a => { const d = agentDef(a.id); return tune['power' + d.rar] * (1 + tune.power_lv * (a.lv - 1)) * (d.k === 'patrulheiro' ? 1 : tune.power_other) * (1 + armory()) * (1 + gym()); };
 const agentTokens = a => tune.token_step * a.lv, agentCost = a => tune.agent_cost * (1 + agentDef(a.id).rar) * tune.agent_growth ** (a.lv - 1);
 const recruitCost = () => tune.recruit_cost * tune.recruit_growth ** S.recN;
 
@@ -344,7 +347,7 @@ const MISSIONS = [
   mCount('cases', () => `Feche ${tune.m_cases} casos`, () => tune.m_cases, any), { id: 'bench', t: () => `Banco da Recepção no nível ${tune.m_bench}`, n: () => tune.m_bench, p: () => Math.max(0, ...ready('rec').flatMap(r => r.w)), go: 'rec', it: 'bench' },
   { id: 'room', t: () => `Fichamento no nível ${tune.m_room} de sala`, n: () => tune.m_room, p: () => Math.max(0, ...ready('fich').map(rank)), go: 'fich' }, { id: 'ops1', t: () => 'Vença 1 operação', n: () => 1, go: '#ops' },
   { id: 'patrol2', t: () => 'Melhore as viaturas até o nível 2', n: () => 2, p: () => S.patrol, go: '#cars' }, { id: 'beds', t: () => `Aumente uma Cela para ${tune.m_beds} vagas`, n: () => tune.m_beds, p: () => best('cela', 'slots'), go: 'cela', it: 'new' },
-  mBuild('inter', 'inter', 1), { id: 'recruit', t: () => 'Recrute 1 agente', n: () => 1, p: () => S.recN, go: '#agents' }, { id: 'assign', t: () => 'Aloque um especialista em uma sala', n: () => 1, p: () => S.agents.filter(a => a.room).length, go: 'rec', tab: 'crew' },
+  mBuild('inter', 'inter', 1), { id: 'recruit', t: () => 'Recrute 1 agente', n: () => 1, p: () => S.recN, go: '#agents' }, { id: 'assign', t: () => 'Aloque um especialista em uma sala', n: () => 1, p: () => S.agents.filter(a => a.room).length, can: () => !!fitRoom(), get go() { const r = fitRoom(); return r ? r.type : '#agents'; }, tab: 'crew' },
   mLevel('cela6', 'cela', 6), mWant('want0', 0), { id: 'style', t: () => 'Troque o visual de 2 salas', n: () => 2, p: () => S.styled, go: 'rec', tab: 'look' },
   mCount('streak', () => `Feche ${tune.m_streak} casos sem perder nenhum`, () => tune.m_streak, any, { streak: true }), mBuild('armas', 'armas', 1), { id: 'cars2', t: () => 'Tenha 2 viaturas', n: () => 2, p: () => S.nCars, go: '#cars' },
   mLevel('fich10', 'fich', 10), mCount('robbers', () => `Feche ${tune.m_robbers} casos de roubo ou maiores`, () => tune.m_robbers, p => p.tier >= 1), { id: 'agent3', t: () => 'Leve um agente ao nível 3', n: () => 3, p: () => Math.max(...S.agents.map(a => a.lv)), go: '#agents' },
@@ -358,7 +361,7 @@ const MISSIONS = [
   mCount('big', () => `Feche ${tune.m_big} casos grandes sem perder nenhum`, () => tune.m_big, p => p.tier >= 2, { streak: true }), mWant('want4', 4), mLevel('fich25', 'fich', 25), mLand('land3', 2), mWant('boss', 5),
 ];
 for (const M of MISSIONS) { M.own = !M.p; }
-const mOpen = M => M.type ? S.lvl >= openAt(M.type) : M.want !== undefined ? S.lvl >= tune['want' + M.want + '_lv'] : M.land !== undefined ? S.lvl >= tune['land_open' + M.land] : !(M.go in THE) || ready(M.go).length > 0;
+const mOpen = M => M.can ? M.can() : M.type ? S.lvl >= openAt(M.type) : M.want !== undefined ? S.lvl >= tune['want' + M.want + '_lv'] : M.land !== undefined ? S.lvl >= tune['land_open' + M.land] : !(M.go in THE) || ready(M.go).length > 0;
 const gens = {};
 function mission(id) { // a listed one, or an endless "raise this room" one: g:type:level
   if (!id.startsWith('g:')) return MISSIONS.find(M => M.id === id);
@@ -415,7 +418,7 @@ function awayPay(rate, sec) { const s = Math.min(sec, tune.away_cap_h * 3600); r
 function loadRun(o) {
   newRun(); const { rooms, when, rate, v, mv, m, busLv, agents, ...rest } = o; Object.assign(S, rest); S.rooms = []; if (!(mv >= 4)) S.cols += 4; // the station was four tiles narrower and shorter before iteration 5
   for (const r of rooms) { const n = Object.assign(addRoom(r.type, r.x, r.y, r.rot), r); if (!r.p) n.p = Array(r.slots).fill(r.lv); fixRoom(n); } // one level for the whole room, before iteration 4
-  if (mv >= 3) { S.bus.lv = busLv; S.agents = agents.map(({ at, ...a }) => ({ ...a, busy: false, room: S.rooms[at] ? S.rooms[at].id : 0 })); S.want = S.want.map(w => w === 1 ? 0 : w); }
+  if (mv >= 3) { S.bus.lv = busLv; S.agents = agents.map(({ at, ...a }) => ({ ...a, busy: false, room: S.rooms[at] && fits(a, S.rooms[at].type) ? S.rooms[at].id : 0 })); S.want = S.want.map(w => w === 1 ? 0 : w); }
   else { S.ms = []; addXp(S.closed); if (S.won) S.want[5] = 2; for (const M of MISSIONS) if (!M.own && !M.id.startsWith('want') && M.id !== 'boss' && M.p() >= M.n()) S.done.push(M.id); OUT.length = 0; } // a save from before iteration 3
   S.cars = []; for (let i = 0; i < S.nCars; i++) S.cars.push(newCar(i, 0.5 + i)); layout(); refill();
   return awayPay(rate || 0, (Date.now() - when) / 1000);
