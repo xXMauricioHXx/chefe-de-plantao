@@ -1,0 +1,87 @@
+# Game Brief: Chefe de Plantão *(guessed)*
+
+## In your words
+- "Quero mudar a ideia do jogo, e fazer algo como Idle Police Tycoon - Cops Game"
+- "Eu queria que fosse idle mas que tu pudesse ver a coisa acontecendo"
+- 2. Construção, 3. Risco, 4. Progresso: "Seguir com o usual, porém em construções eu quero que seja possivel posicionar as salas dentro do espaço da delegacia, que futuramente pode aumentar, ja em riscossiga com filas e celas cheias só fazem perder dinheiro, em relação a progresso teremos missões a serem feitas que vão aumentano a dificuldade"
+- 6. Do que gosta e o que mudaria: "Oque eu gostei do idle Police Tycoonsã as mecanicas, a questão de gerenciar e se sentir o chefe de policia que controla o funcionamento da delegacia, oque eu mudaria é que o jogo fosse em português, que desse para mudar o visual das salas, ter preços de melhorias acessiveis com sensação de progresso constante, não quero muitos anuncios porém a pessoa pode usar os anuncios para atualizar, quero utilizar o phaser e depois colocar na play store outra coisa que gosto e dessa visão que passa como se fosse um 3d"
+- After play: "Poderia ter um informativo que ao clicar ou passar o mouse por cima explica oque é aquela construção"
+
+**Pitch:** Você é o chefe: monte a delegacia sala por sala e veja cada preso, policial e viatura transformar o caos em uma máquina que funciona sozinha.
+
+**Genre:** gestão idle (tycoon)
+
+**Controls:** toque ou mouse. Arrastar move a câmera, pinça ou roda dá zoom, tocar numa sala abre as melhorias, passar o mouse ou tocar no botão de informação explica a sala, arrastar uma sala a posiciona. Tela em pé, como no celular. *(guessed)*
+
+**Question:** posicionar e melhorar salas, vendo as filas se desfazerem, dá sensação de progresso constante? *(guessed)*
+
+**Hooks:** a planta é sua: a posição das salas muda a distância que todos andam, e você vê isso na fila e no dinheiro.
+
+**Intent:** soft or no failure (*you said*)
+
+## Look and references
+- Look: maquete colorida e clara, sem telhado, com paredes baixas e grossas, piso com cor por sala, bonecos arredondados e luz de manhã com sombras suaves. Azul para a polícia, laranja para os presos, verde para o dinheiro, vermelho só para problema. Assinatura: a luz giratória de cada sala acende azul quando ela trabalha e vermelha quando a fila aperta. Tudo desenhado, sem emoji, sem círculos simples. *(guessed)*
+- References: Idle Police Tycoon (gerenciar a delegacia, o papel de chefe, a visão que parece 3D). Nome, arte, telas e personagens são próprios.
+- View: 2.5D · Camera: isométrica fixa, com arrastar e zoom.
+
+## First minute
+A delegacia tem recepção, uma sala de fichamento e uma cela, com um policial em cada. Uma viatura chega, o preso desce, anda de sala em sala, e o dinheiro salta quando o caso fecha. Você toca no fichamento e melhora por pouco, e ele acelera na hora. Mais presos chegam e a fila cresce, com a luz vermelha. Você compra a segunda sala, arrasta para um espaço livre, vê o encaixe verde e solta. A fila se divide e a renda sobe. *(guessed)*
+
+## Challenge
+O primeiro aperto vem por volta do segundo ou terceiro minuto: celas cheias, com presos esperando e casos perdidos. Nunca há derrota; fila cheia custa dinheiro e a paciência de quem espera. As missões começam simples (fechar 5 casos) e ficam mais exigentes (casos perigosos, tempo limite, delegacia sem filas). Sempre há uma melhoria ao alcance em poucos segundos no começo. *(tempos guessed)*
+
+## Core loop
+- Viaturas trazem presos, que passam por recepção, fichamento, interrogatório e cela.
+- Cada caso fechado paga, e a folha de salários sai aos poucos.
+- Você encontra a sala que atrasa, e melhora, contrata ou muda de lugar.
+- A missão cumprida dá prêmio e libera sala, espaço ou caso mais difícil.
+
+Leads: gestão leva a planta, o fluxo e as missões; idle leva custos, ritmo e ganhos com o jogo fechado. *(guessed)*
+
+## Goal & fail state
+- Vence a primeira delegacia ao cumprir as 12 missões, terminando com a prisão de um chefão. Sem derrota: filas e celas cheias só fazem perder dinheiro. *(12 missões e chefão guessed)*
+
+## Features
+- [x] Fluxo visível: viaturas, presos e policiais andando por 6 tipos de sala *(número guessed)*
+- [x] Posicionar e mudar salas de lugar numa grade, com encaixe mostrado, e uma ampliação do terreno
+- [x] Melhorias baratas e frequentes por sala, com marcos que dobram a produção
+- [x] Equipe: contratar e treinar policiais, com salários e armas que permitem operações maiores *(provisional)*
+- [x] 12 missões em sequência, cada vez mais difíceis
+- [x] Visual das salas: 3 estilos para trocar em cada uma *(número guessed)*
+- [x] Ganhos com o jogo fechado, e bônus opcional por anúncio *(thin stand-in)*
+- [x] Informativo de cada sala: balão ao passar o mouse e botão de informação ao clicar
+
+## Your systems
+- posicionar as salas na delegacia · in the slice *(guessed)*
+- aumentar o espaço · in the slice *(guessed)*
+- missões com dificuldade crescente · in the slice *(guessed)*
+- mudar o visual das salas · in the slice *(guessed)*
+- melhorias acessíveis · in the slice *(guessed)*
+- anúncios opcionais para atualizar · thin stand-in *(guessed)*
+
+## Keep
+
+## Avoid
+- Muitos anúncios: nenhum aparece sozinho, só quando a pessoa pede
+- Melhorias caras que travam o progresso
+- Texto em outro idioma: tudo em português
+- Nome, arte, personagens e telas do Idle Police Tycoon
+
+## Out of scope
+- Anúncios de verdade: not built yet; aqui é um botão que simula o vídeo e dá o bônus
+- Publicar na Play Store: depois, ao crescer o projeto
+- Várias delegacias: grow it
+- Pesquisa: grow it
+- Empréstimos: change it after play
+
+## Build order
+1. A fatia: fluxo completo de presos, posicionar salas, melhorias e as missões até o chefão.
+2. Equipe, armas, estilos de sala e ampliação do terreno.
+3. Ganhos com o jogo fechado, bônus simulado, som e efeitos.
+
+---
+**Kill condition:** se, depois de dois ajustes, mudar uma sala de lugar não fizer diferença visível. *(guessed)*
+
+**Who it's for / what they feel:** quem joga no celular em sessões curtas e quer se sentir o chefe. *(guessed)*
+
+**Games you love / don't:** gosta de Idle Police Tycoon (as mecânicas, gerenciar, a visão 3D); não gosta do excesso de anúncios.

@@ -1,0 +1,7 @@
+algo como Idle Police Tycoon	gestão de delegacia vista de cima em ângulo, com salas, filas e viaturas; planta livre e arte próprias	evidence/play.png
+dar para ver a coisa acontecendo	viaturas, presos e policiais andam pelas salas em tempo real	evidence/play.png
+visão que passa como se fosse um 3d	isometria fixa, com paredes, móveis e sombras em blocos com três faces	evidence/play.png
+em português	todo o texto do jogo em português	evidence/play.png
+utilizar o phaser	Phaser 4.2.1 em vendor/ desenha a delegacia	evidence/play.png
+mudar o visual das salas	três estilos por sala, trocados no painel da sala	evidence/sala.png
+3d	isometria com volume: paredes, móveis e viaturas em blocos de três faces e sombra	evidence/play.png

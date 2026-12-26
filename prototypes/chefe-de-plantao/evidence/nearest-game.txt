@@ -1,0 +1,1 @@
+Nearest game: Idle Police Tycoon; this one differs in letting the player place and turn every room on a grid, with walking distance, lines and a coffee-room radius decided by that floor plan, and in its own name, figures, screens and missions.

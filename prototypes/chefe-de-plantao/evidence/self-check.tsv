@@ -1,0 +1,54 @@
+time	2026-12-25 21:55:12
+keep	lines	0	pinned	0
+briefword	3d	shown	evidence/play.png
+checklist	L1	unlisted	-	Look: maquete colorida e clara, sem telhado, com paredes baixas e grossas, piso com cor por sala, bonecos arredondados e luz de manhã com sombras suaves. Azul para a polícia, laranja para os presos, verde para o dinheiro, vermelho só para problema. Assinatura: a luz giratória de cada sala acende azul quando ela trabalha e vermelha quando a fila aperta. Tudo desenhado, sem emoji, sem círculos simples. *(guessed)*	
+checklist	L2	unlisted	-	References: Idle Police Tycoon (gerenciar a delegacia, o papel de chefe, a visão que parece 3D). Nome, arte, telas e personagens são próprios.	
+checklist	L3	unlisted	-	View: 2.5D · Camera: isométrica fixa, com arrastar e zoom.	
+checklist	F1	unlisted	-	Fluxo visível: viaturas, presos e policiais andando por 6 tipos de sala *(número guessed)*	
+checklist	F2	unlisted	-	Posicionar e mudar salas de lugar numa grade, com encaixe mostrado, e uma ampliação do terreno	
+checklist	F3	unlisted	-	Melhorias baratas e frequentes por sala, com marcos que dobram a produção	
+checklist	F4	unlisted	-	Equipe: contratar e treinar policiais, com salários e armas que permitem operações maiores *(provisional)*	
+checklist	F5	unlisted	-	12 missões em sequência, cada vez mais difíceis	
+checklist	F6	unlisted	-	Visual das salas: 3 estilos para trocar em cada uma *(número guessed)*	
+checklist	F7	unlisted	-	Ganhos com o jogo fechado, e bônus opcional por anúncio *(thin stand-in)*	
+checklist	S1	unlisted	-	posicionar as salas na delegacia · in the slice *(guessed)*	
+checklist	S2	unlisted	-	aumentar o espaço · in the slice *(guessed)*	
+checklist	S3	unlisted	-	missões com dificuldade crescente · in the slice *(guessed)*	
+checklist	S4	unlisted	-	mudar o visual das salas · in the slice *(guessed)*	
+checklist	S5	unlisted	-	melhorias acessíveis · in the slice *(guessed)*	
+checklist	S6	unlisted	-	anúncios opcionais para atualizar · thin stand-in *(guessed)*	
+checklist	M1	unlisted	-	A delegacia tem recepção, uma sala de fichamento e uma cela, com um policial em cada.	
+checklist	M2	unlisted	-	Uma viatura chega, o preso desce, anda de sala em sala, e o dinheiro salta quando o caso fecha.	
+checklist	M3	unlisted	-	Você toca no fichamento e melhora por pouco, e ele acelera na hora.	
+checklist	M4	unlisted	-	Mais presos chegam e a fila cresce, com a luz vermelha.	
+checklist	M5	unlisted	-	Você compra a segunda sala, arrasta para um espaço livre, vê o encaixe verde e solta.	
+checklist	M6	unlisted	-	A fila se divide e a renda sobe.	
+checklist	M7	unlisted	-	*(guessed)*	
+checklist	C1	unlisted	-	O primeiro aperto vem por volta do segundo ou terceiro minuto: celas cheias, com presos esperando e casos perdidos.	
+checklist	C2	unlisted	-	Nunca há derrota; fila cheia custa dinheiro e a paciência de quem espera.	
+checklist	C3	unlisted	-	As missões começam simples (fechar 5 casos) e ficam mais exigentes (casos perigosos, tempo limite, delegacia sem filas).	
+checklist	C4	unlisted	-	Sempre há uma melhoria ao alcance em poucos segundos no começo.	
+checklist	C5	unlisted	-	*(tempos guessed)*	
+webgl	ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+browser	HeadlessChrome/159.0.0.0
+scene	play	0	title
+scene	play	1	play
+saved	play	301	localstorage	chefe-de-plantao-1
+digits	log	900 17px Nunito, "Segoe UI", sans-serif	proportional	2.333
+measure	step-time	play	1.088	102.300	2540
+lane	play	stop	42.3	37992
+console	play	0	[.WebGL-0x5bdc0062b000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+console	play	0	[.WebGL-0x5bdc0062b000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+uncaught	play	0
+text	play	html	439,11,503,42	13.5	4.98	inside	R$ 63
+text	play	html	439,44,600,60	13.5	6.69	inside	+R$ 0,4/s · salários R$ 0,5/s
+text	play	html	438,82,552,102	13.5	10.86	inside	3. Feche 5 casos
+text	play	html	817,82,842,102	13.5	10.86	inside	0/5
+text	play	html	438,103,742,119	13.5	7.49	inside	O caso fecha quando o preso sai da cela · prêmio R$ 80
+text	play	html	448,686,507,703	13.5	12.76	inside	Construir
+text	play	html	564,686,607,703	13.5	12.76	inside	Equipe
+text	play	html	664,686,724,703	13.5	4.29	inside	Operação
+text	play	html	783,686,822,703	13.5	12.76	inside	Bônus
+screen	play	drawn
+shot	play	prototypes/chefe-de-plantao/evidence/play.png
+responds	changed	64

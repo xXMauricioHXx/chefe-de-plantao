@@ -1,0 +1,161 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/159.0.0.0"
+time: "2026-12-25 21:55:12"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Look: maquete colorida e clara, sem telhado, com paredes baixas e grossas, piso com cor por sala, bonecos arredondados e luz de manhã com sombras suaves. Azul para a polícia, laranja para os presos, verde para o dinheiro, vermelho só para problema. Assinatura: a luz giratória de cada sala acende azul quando ela trabalha e vermelha quando a fila aperta. Tudo desenhado, sem emoji, sem círculos simples. *(guessed)*"
+  - id: L2
+    result: pass
+    evidence: "evidence/play.png"
+    item: "References: Idle Police Tycoon (gerenciar a delegacia, o papel de chefe, a visão que parece 3D). Nome, arte, telas e personagens são próprios."
+  - id: L3
+    result: pass
+    evidence: "evidence/play.png"
+    item: "View: 2.5D · Camera: isométrica fixa, com arrastar e zoom."
+  - id: F1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Fluxo visível: viaturas, presos e policiais andando por 6 tipos de sala *(número guessed)*"
+  - id: F2
+    result: pass
+    evidence: "evidence/encaixe.png"
+    item: "Posicionar e mudar salas de lugar numa grade, com encaixe mostrado, e uma ampliação do terreno"
+  - id: F3
+    result: pass
+    evidence: "evidence/sala.png"
+    item: "Melhorias baratas e frequentes por sala, com marcos que dobram a produção"
+  - id: F4
+    result: pass
+    evidence: "index.html:213"
+    item: "Equipe: contratar e treinar policiais, com salários e armas que permitem operações maiores *(provisional)*"
+  - id: F5
+    result: pass
+    evidence: "sim.js:211"
+    item: "12 missões em sequência, cada vez mais difíceis"
+  - id: F6
+    result: pass
+    evidence: "evidence/sala.png"
+    item: "Visual das salas: 3 estilos para trocar em cada uma *(número guessed)*"
+  - id: F7
+    result: pass
+    evidence: "sim.js:259"
+    item: "Ganhos com o jogo fechado, e bônus opcional por anúncio *(thin stand-in)*"
+  - id: S1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "posicionar as salas na delegacia · in the slice *(guessed)*"
+  - id: S2
+    result: pass
+    evidence: "sim.js:107"
+    item: "aumentar o espaço · in the slice *(guessed)*"
+  - id: S3
+    result: pass
+    evidence: "sim.js:211"
+    item: "missões com dificuldade crescente · in the slice *(guessed)*"
+  - id: S4
+    result: pass
+    evidence: "evidence/sala.png"
+    item: "mudar o visual das salas · in the slice *(guessed)*"
+  - id: S5
+    result: pass
+    evidence: "evidence/sala.png"
+    item: "melhorias acessíveis · in the slice *(guessed)*"
+  - id: S6
+    result: pass
+    evidence: "index.html:219"
+    item: "anúncios opcionais para atualizar · thin stand-in *(guessed)*"
+  - id: M1
+    result: pass
+    evidence: "evidence/encaixe.png"
+    item: "A delegacia tem recepção, uma sala de fichamento e uma cela, com um policial em cada."
+  - id: M2
+    result: pass
+    evidence: "evidence/depois.png"
+    item: "Uma viatura chega, o preso desce, anda de sala em sala, e o dinheiro salta quando o caso fecha."
+  - id: M3
+    result: pass
+    evidence: "evidence/sala.png"
+    item: "Você toca no fichamento e melhora por pouco, e ele acelera na hora."
+  - id: M4
+    result: not_run
+    mark: not assessed
+    why: "a luz vermelha está no código, mas nenhuma foto pegou uma fila grande"
+    evidence: "index.html:421"
+    item: "Mais presos chegam e a fila cresce, com a luz vermelha."
+  - id: M5
+    result: pass
+    evidence: "evidence/encaixe.png"
+    item: "Você compra a segunda sala, arrasta para um espaço livre, vê o encaixe verde e solta."
+  - id: M6
+    result: not_run
+    mark: not assessed
+    why: "os presos escolhem a sala mais rápida; o aumento da renda não foi medido"
+    evidence: "sim.js:141"
+    item: "A fila se divide e a renda sobe."
+  - id: M7
+    result: not_run
+    mark: not assessed
+    why: "é só a marca de palpite, não um item"
+    evidence: "brief.md"
+    item: "*(guessed)*"
+  - id: C1
+    result: not_run
+    mark: not assessed
+    why: "o momento do primeiro aperto só aparece jogando alguns minutos"
+    evidence: "sim.js:172"
+    item: "O primeiro aperto vem por volta do segundo ou terceiro minuto: celas cheias, com presos esperando e casos perdidos."
+  - id: C2
+    result: pass
+    evidence: "sim.js:172"
+    item: "Nunca há derrota; fila cheia custa dinheiro e a paciência de quem espera."
+  - id: C3
+    result: pass
+    evidence: "sim.js:211"
+    item: "As missões começam simples (fechar 5 casos) e ficam mais exigentes (casos perigosos, tempo limite, delegacia sem filas)."
+  - id: C4
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Sempre há uma melhoria ao alcance em poucos segundos no começo."
+  - id: C5
+    result: not_run
+    mark: not assessed
+    why: "é só a marca de palpite, não um item"
+    evidence: "brief.md"
+    item: "*(tempos guessed)*"
+measures:
+  - id: step-time
+    value: 102.300
+    unit: ms
+    by: browser
+    detail: "mean 1.088 ms, slowest 102.300 ms, 2540 steps"

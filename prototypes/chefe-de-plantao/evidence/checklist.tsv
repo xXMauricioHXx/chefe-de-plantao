@@ -1,0 +1,28 @@
+L1	pass	evidence/play.png	maquete clara sem telhado, paredes baixas, piso por sala, luz azul nas salas em uso
+L2	pass	evidence/play.png	gestão vista de cima em ângulo; nome, figuras e telas próprios
+L3	pass	evidence/play.png	isométrica; arrastar e zoom em index.html:375 e 389
+F1	pass	evidence/play.png	viatura, policial e presos andando; seis tipos em art.js:88
+F2	pass	evidence/encaixe.png	grade e encaixe verde; ampliação em sim.js:107
+F3	pass	evidence/sala.png	melhoria a R$ 13 e barra do marco do nível 5
+F4	pass	index.html:213	viaturas, patrulha, treino, salários e arsenal ligados às regras
+F5	pass	sim.js:211	12 missões em ordem; só as 3 primeiras foram vistas rodando
+F6	pass	evidence/sala.png	três estilos no painel da sala
+F7	pass	sim.js:259	ganho fora do jogo e bônus com vídeo simulado
+S1	pass	evidence/play.png	segundo fichamento colocado pelo jogador
+S2	pass	sim.js:107	terreno ao lado amplia de 9 para 13 colunas
+S3	pass	sim.js:211	metas crescentes, com tempo limite e Chefão
+S4	pass	evidence/sala.png	três estilos à venda no painel
+S5	pass	evidence/sala.png	preços de R$ 9 a R$ 13 no começo
+S6	pass	index.html:219	botão simula o vídeo e dá o bônus
+M1	pass	evidence/encaixe.png	recepção, fichamento e cela com um policial em cada
+M2	pass	evidence/depois.png	presos na cela e valor saltando na tela
+M3	pass	evidence/sala.png	fichamento no nível 3, de 10 s para 9,1 s
+M4	not_assessed	index.html:421	a luz vermelha está no código, mas nenhuma foto pegou uma fila grande
+M5	pass	evidence/encaixe.png	encaixe verde da segunda sala
+M6	not_assessed	sim.js:141	os presos escolhem a sala mais rápida; o aumento da renda não foi medido
+M7	not_assessed	brief.md	é só a marca de palpite, não um item
+C1	not_assessed	sim.js:172	o momento do primeiro aperto só aparece jogando alguns minutos
+C2	pass	sim.js:172	caso perdido desconta dinheiro; não existe tela de derrota
+C3	pass	sim.js:211	de 5 casos até tempo limite, sem luz vermelha e Chefão
+C4	pass	evidence/play.png	R$ 63 em caixa contra melhorias de cerca de R$ 10
+C5	not_assessed	brief.md	é só a marca de palpite, não um item
