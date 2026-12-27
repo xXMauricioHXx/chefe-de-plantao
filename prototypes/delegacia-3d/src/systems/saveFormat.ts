@@ -1,0 +1,277 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+/** Formato do save: tipos, leitura segura e migração. Sem acesso ao jogo em andamento. */
+import { CALL_RULES, CALLS, type CallType } from '../config/calls.ts';
+import { CASES } from '../config/cases.ts';
+import { EQUIPMENT, equipmentIn } from '../config/equipment.ts';
+import { BED_COSTS, BOOKING_MAX, CELL_IDS, RECEPTION_MAX, type BookingLevel, type ReceptionLevel } from '../config/economy.ts';
+import { findMission, MISSION_CATEGORIES, MISSIONS } from '../config/missions.ts';
+import { SUPPORT_ROOMS, type SupportRoomId } from '../config/rooms.ts';
+import { SECTOR_IDS, type SectorId } from '../config/sectorBuffs.ts';
+import { STAFF } from '../config/staff.ts';
+import { TUTORIAL_STEP_IDS } from '../config/tutorialSteps.ts';
+import { SEIZED_ITEMS } from '../config/seizures.ts';
+import { FLEET_RULES, VEHICLES } from '../config/vehicles.ts';
+import { WANTED, WANTED_TIERS } from '../config/wanted.ts';
+import { isSlotId, ZONES, type SlotState, type SupportSlotId, type ZoneId } from '../config/zones.ts';
+import { TRANSITIONS, type CaseData, type CaseRecord } from '../store/caseStore.ts';
+import type { Call, DispatchData, Patrol } from '../store/dispatchStore.ts';
+import type { FleetData, FleetVehicle } from '../store/fleetStore.ts';
+import type { Resources, Totals } from '../store/gameStore.ts';
+import { roomFits } from '../store/mapStore.ts';
+import type { ActiveMission, PartialMissionData } from '../store/missionStore.ts';
+import type { OfflineData } from '../store/offlineStore.ts';
+import type { AdUsage } from '../store/monetizationStore.ts';
+import { newMember, type StaffMember, type StaffState } from '../store/staffStore.ts';
+import type { SeizureData } from '../store/seizureStore.ts';
+import type { TutorialData } from '../store/tutorialStore.ts';
+import type { WantedData, WantedRecord } from '../store/wantedStore.ts';
+
+export const SAVE_VERSION = 4;
+
+/** Parte que existe desde o formato 1. Se ela estiver ruim, o save inteiro é ignorado. */
+interface CoreSave extends Resources, Totals {
+  receptionLevel: ReceptionLevel;
+  bookingLevel: BookingLevel;
+  beds: Record<string, number>;
+  /** Salas fixas compradas. Slots ficam em `slots`. */
+  unlockedZones: ZoneId[];
+}
+
+export interface SaveData extends CoreSave {
+  version: typeof SAVE_VERSION;
+  slots: Partial<Record<SupportSlotId, SlotState>>;
+  /** Espaço vazio ou quebrado recebe uma missão nova. */
+  missions: PartialMissionData;
+  /** Partes novas: uma parte ausente ou quebrada recomeça sozinha, sem perder as outras. */
+  staff?: Pick<StaffState, 'members' | 'wildcardTokens'>;
+  fleet?: FleetData;
+  dispatch?: DispatchData;
+  cases?: CaseData;
+  wanted?: WantedData;
+  /** O que está nas prateleiras de Provas e Apreensões. */
+  seizures?: SeizureData;
+  ads?: AdUsage;
+  /** Ganho com o jogo fechado, ainda não coletado. */
+  offline?: OfflineData;
+  /** Falas da secretária já vistas; ausente em saves antigos, que veem todas. */
+  tutorial?: TutorialData;
+  /** Último instante em que o jogo estava aberto e à vista (ms). Só existe no save gravado. */
+  savedAt?: number;
+}
+
+type Raw = Record<string, unknown>;
+const isObject = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+const isAmount = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+const isTime = (v: unknown): v is number | null => v === null || isAmount(v);
+const isText = (v: unknown): v is string => typeof v === 'string';
+const isTextList = (v: unknown): v is string[] => Array.isArray(v) && v.every(isText);
+const isLevel = (v: unknown): v is 1 | 2 | 3 => v === 1 || v === 2 || v === 3;
+const oneOf = (v: unknown, options: readonly unknown[]) => options.includes(v);
+
+const STAFF_IDS = STAFF.map((s) => s.id);
+const isTeam = (v: unknown): v is string[] => isTextList(v) && v.every((id) => STAFF_IDS.includes(id));
+
+/** Salas do formato 1 que viraram slots. Cada slot tem como padrão a sala que ficava ali. */
+const OLD_ZONES: Record<string, SupportSlotId> = {
+  armory: 'slot_1', investigation: 'slot_2', break_room: 'slot_3', gym: 'slot_4', infirmary: 'slot_5',
+};
+
+/** Até o formato 2, Recepção e Fichamento tinham 3 níveis. Cada um vira o nível de hoje com os mesmos móveis. */
+const OLD_LEVELS: Record<number, number> = { 1: 1, 2: 4, 3: 7 };
+/** Nível de uma sala, convertido se o save for antigo. Null = inválido. */
+function readLevel(raw: unknown, version: unknown, max: number): number | null {
+  if (!isCount(version) || version < 3) return isLevel(raw) ? OLD_LEVELS[raw] : null;
+  return isCount(raw) && raw >= 1 && raw <= max ? raw : null;
+}
+
+/** Celas de antes das camas extras, ou com número inválido, voltam a ter uma. */
+function readBeds(raw: unknown): Record<string, number> {
+  return Object.fromEntries(CELL_IDS.map((id) => {
+    const beds = isObject(raw) ? raw[id] : undefined;
+    return [id, isCount(beds) && beds >= 1 && beds <= BED_COSTS[id].length + 1 ? beds : 1];
+  }));
+}
+
+function readSlots(raw: unknown, oldZones: readonly unknown[]): SaveData['slots'] {
+  const slots: SaveData['slots'] = {};
+  const used = new Set<SupportRoomId>();
+  for (const zone of ZONES) {
+    if (!isSlotId(zone.id)) continue;
+    const id = zone.id;
+    const saved = isObject(raw) ? raw[id] : undefined;
+    if (isObject(saved) && saved.owned === true && isTime(saved.readyAt)) {
+      const room = isText(saved.room) && Object.hasOwn(SUPPORT_ROOMS, saved.room) && roomFits(zone, saved.room as SupportRoomId) && !used.has(saved.room as SupportRoomId) ? saved.room as SupportRoomId : null;
+      if (room) used.add(room);
+      slots[id] = { owned: true, room, readyAt: room ? saved.readyAt : null };
+      const { levels } = saved;
+      if (room && isObject(levels)) slots[id].levels = Object.fromEntries(equipmentIn(room).filter((e) => isLevel(levels[e])).map((e) => [e, levels[e]]));
+    } else if (oldZones.some((old) => isText(old) && OLD_ZONES[old] === id)) {
+      slots[id] = { owned: true, room: zone.defaultRoom ?? null, readyAt: null };
+    }
+  }
+  return slots;
+}
+
+function readStaff(raw: unknown): SaveData['staff'] {
+  if (!isObject(raw) || !isObject(raw.members) || !isCount(raw.wildcardTokens)) return undefined;
+  const saved = raw.members;
+  // Pessoa por pessoa: quem entrar no elenco depois começa do zero, sem invalidar os outros.
+  const led = new Set<SectorId>();
+  const members = Object.fromEntries(STAFF.map((config) => {
+    const m = saved[config.id];
+    const valid = isObject(m) && typeof m.owned === 'boolean' && oneOf(m.stars, [1, 2, 3, 4, 5]) && isCount(m.tokens)
+      && isAmount(m.energy) && isAmount(m.trainedStrength) && isTime(m.busyUntil)
+      && oneOf(m.status, ['idle', 'patrolling', 'on_call', 'in_operation', 'resting', 'training', 'injured', 'assigned_lead']);
+    if (!valid) return [config.id, newMember(config)];
+    // Campos das salas operacionais: não existem em saves anteriores a elas.
+    const care = {
+      assisted: m.assisted === true, boost: isAmount(m.boost) && m.boost < 1 ? m.boost : 0,
+      injury: m.status !== 'injured' ? null : m.injury === 'severe' ? 'severe' as const : 'light' as const,
+    };
+    // Um chefe por setor; o que não fizer sentido volta a ficar livre.
+    const sector = m.status === 'assigned_lead' ? SECTOR_IDS.find((id) => id === m.assignedSectorId && !led.has(id)) ?? null : null;
+    if (sector) led.add(sector);
+    const lead = { assignedSectorId: sector, taskTime: isAmount(m.taskTime) ? m.taskTime : null, ...(m.status === 'assigned_lead' && { busyUntil: null, ...(!sector && { status: 'idle' as const }) }) };
+    return [config.id, { ...(m as unknown as StaffMember), ...care, ...lead, id: config.id }];
+  }));
+  return { members, wildcardTokens: raw.wildcardTokens };
+}
+
+function readFleet(raw: unknown): SaveData['fleet'] {
+  const valid = (v: unknown): v is FleetVehicle => isObject(v) && isText(v.id) && isText(v.category) && Object.hasOwn(VEHICLES, v.category)
+    && isCount(v.capacityLevel) && isTime(v.busyUntil) && oneOf(v.status, ['parked', 'on_patrol', 'on_call', 'in_operation', 'maintenance']);
+  if (!isObject(raw) || !isCount(raw.nextVehicle) || !Array.isArray(raw.vehicles) || !raw.vehicles.every(valid)) return undefined;
+  return { vehicles: raw.vehicles, nextVehicle: raw.nextVehicle, extraBays: isCount(raw.extraBays) ? Math.min(raw.extraBays, FLEET_RULES.extraBayCosts.length) : 0 };
+}
+
+function readDispatch(raw: unknown): SaveData['dispatch'] {
+  if (!isObject(raw) || !isAmount(raw.nextCallAt) || !isCount(raw.nextId)) return undefined;
+  const patrol = (p: unknown): p is Patrol => isObject(p) && isText(p.id) && isText(p.vehicleId) && isTeam(p.officerIds) && isAmount(p.endsAt) && isCount(p.cycles);
+  const call = (c: unknown): c is Call => isObject(c) && isText(c.id) && isText(c.type) && Object.hasOwn(CALLS, c.type)
+    && oneOf(c.status, ['open', 'active']) && isAmount(c.endsAt) && (c.vehicleId === null || isText(c.vehicleId)) && isTeam(c.officerIds);
+  if (!Array.isArray(raw.patrols) || !raw.patrols.every(patrol) || !Array.isArray(raw.calls) || !raw.calls.every(call)) return undefined;
+  // Saves antigos não têm a lista: começa vazia.
+  const recentCalls = isTextList(raw.recentCalls) ? raw.recentCalls.filter((t): t is CallType => Object.hasOwn(CALLS, t)).slice(-CALL_RULES.noRepeat) : [];
+  return { patrols: raw.patrols, calls: raw.calls, nextCallAt: raw.nextCallAt, nextId: raw.nextId, recentCalls };
+}
+
+function readCases(raw: unknown): SaveData['cases'] {
+  if (!isObject(raw) || !isAmount(raw.nextCaseAt) || !Array.isArray(raw.records)) return undefined;
+  const running = (r: unknown) => r === null || (isObject(r) && isAmount(r.endsAt) && isTeam(r.officerIds) && (r.vehicleId === null || isText(r.vehicleId)));
+  const valid = (r: unknown): r is CaseRecord => {
+    if (!isObject(r)) return false;
+    const config = CASES.find((c) => c.id === r.id);
+    return !!config && isText(r.status) && Object.hasOwn(TRANSITIONS, r.status) && isTime(r.decideBy)
+      && isCount(r.step) && r.step < config.steps.length && running(r.running) && isTextList(r.clues)
+      && Array.isArray(r.history) && r.history.every((h) => isObject(h) && isAmount(h.at) && isText(h.text));
+  };
+  // Um caso retirado do jogo sai da lista sem apagar os demais.
+  const tierSeen = isLevel(raw.tierSeen) ? raw.tierSeen : 1;
+  return { records: raw.records.filter(valid).map((r) => ({ ...r, round: isCount(r.round) ? r.round : 0 })), nextCaseAt: raw.nextCaseAt, tierSeen, clueDue: raw.clueDue === true };
+}
+
+/** Procurado por procurado: um novo no jogo ou um registro quebrado começa do zero. */
+function readWanted(d: Raw): SaveData['wanted'] {
+  const raw = isObject(d.wanted) ? d.wanted : {};
+  const saved = isObject(raw.records) ? raw.records : {};
+  // Antes dos Procurados, as pistas só eram contadas, junto das patrulhas.
+  const old = isObject(d.dispatch) ? d.dispatch.wantedClues : 0;
+  const spare = isObject(d.wanted) ? raw.spareClues : old;
+  const running = (r: unknown): r is NonNullable<WantedRecord['running']> => isObject(r) && isAmount(r.endsAt) && isTeam(r.officerIds) && isText(r.vehicleId) && isAmount(r.chance) && r.chance <= 1;
+  return {
+    records: Object.fromEntries(WANTED.map(({ id, tier }): [string, WantedRecord] => {
+      const r = isObject(saved[id]) ? saved[id] : {};
+      return [id, {
+        clues: isCount(r.clues) ? Math.min(r.clues, WANTED_TIERS[tier].clues) : 0, running: running(r.running) ? r.running : null,
+        capturedAt: isAmount(r.capturedAt) ? r.capturedAt : null, report: isText(r.report) ? r.report : null,
+      }];
+    })),
+    spareClues: isCount(spare) ? spare : 0,
+  };
+}
+
+/** Ordem das missões até o formato 3, quando havia uma por vez e o save guardava só a posição. */
+const OLD_MISSIONS = [
+  'citizens_1', 'detainees_1', 'reception_3', 'cells_2_3', 'citizens_2', 'booking_3', 'reception_5', 'booking_5', 'detainees_2',
+  'cells_4_5', 'detainees_3', 'reception_7', 'booking_7', 'reception_10', 'booking_10',
+];
+
+function readMissions(d: Raw, { served, transferred }: Pick<Totals, 'served' | 'transferred'>): PartialMissionData {
+  const empty = MISSION_CATEGORIES.map(() => null);
+  if (isObject(d.missions)) {
+    const { activeMissions, completed, rounds } = d.missions;
+    const done = isTextList(completed) ? MISSIONS.filter((m) => completed.includes(m.id)).map((m) => m.id) : [];
+    const saved: readonly unknown[] = Array.isArray(activeMissions) ? activeMissions : empty;
+    return {
+      activeMissions: MISSION_CATEGORIES.map((category, slot): ActiveMission | null => {
+        const active = saved[slot];
+        const valid = isObject(active) && isText(active.id) && isCount(active.startedAt) && !done.includes(active.id) && findMission(active.id)?.category === category;
+        return valid ? { id: active.id as string, startedAt: active.startedAt as number } : null;
+      }),
+      completed: done,
+      rounds: Array.isArray(rounds) && rounds.length === 3 && rounds.every(isCount) ? rounds as unknown as PartialMissionData['rounds'] : [0, 0, 0],
+    };
+  }
+  // Formato antigo: o que veio antes vira histórico e a missão em curso segue no espaço dela, com o progresso.
+  const index = isCount(d.currentMissionIndex) ? d.currentMissionIndex : 0;
+  const progress = isCount(d.currentMissionProgress) ? d.currentMissionProgress : 0;
+  const current = OLD_MISSIONS[index] === undefined ? undefined : findMission(OLD_MISSIONS[index]);
+  const total = current?.type === 'serve_citizens' ? served : current?.type === 'process_detainees' ? transferred : 0;
+  return {
+    activeMissions: MISSION_CATEGORIES.map((category) => (current?.category === category ? { id: current.id, startedAt: Math.max(0, total - progress) } : null)),
+    completed: OLD_MISSIONS.slice(0, index), rounds: [0, 0, 0],
+  };
+}
+
+/** Item por item: um quebrado, ou que saiu do jogo, some sem levar os outros. */
+function readSeizures(raw: unknown): SaveData['seizures'] {
+  if (!isObject(raw) || !Array.isArray(raw.items) || !isCount(raw.nextId)) return undefined;
+  const items = raw.items.filter((i) => isObject(i) && isCount(i.id) && isText(i.kind) && Object.hasOwn(SEIZED_ITEMS, i.kind) && isCount(i.value) && isText(i.from));
+  return { items: items.slice(0, Math.max(...EQUIPMENT.shelves.values)), nextId: raw.nextId };
+}
+
+function readAds(raw: unknown): SaveData['ads'] {
+  if (!isObject(raw) || !isText(raw.day) || !isObject(raw.used) || !Object.values(raw.used).every(isCount)) return undefined;
+  return { day: raw.day, used: raw.used as AdUsage['used'] };
+}
+
+const readOffline = (raw: unknown): SaveData['offline'] =>
+  (isObject(raw) && isCount(raw.money) && isAmount(raw.ms) ? { money: raw.money, ms: raw.ms } : undefined);
+
+function readTutorial(raw: unknown): SaveData['tutorial'] {
+  if (!isObject(raw) || !isTextList(raw.completedStepIds)) return undefined;
+  const done = raw.completedStepIds;
+  return { completedStepIds: TUTORIAL_STEP_IDS.filter((id) => done.includes(id)), tutorialEnabled: raw.tutorialEnabled !== false };
+}
+
+/** Lê um save em texto, do formato atual ou de um anterior. Null se o JSON ou a parte principal não fizer sentido. */
+export function parseSave(text: string | null): SaveData | null {
+  if (!text) return null;
+  let d: unknown;
+  try {
+    d = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!isObject(d)) return null;
+  const { money, gems, reputation, served, transferred, unlockedZones } = d;
+  const receptionLevel = readLevel(d.receptionLevel, d.version, RECEPTION_MAX);
+  const bookingLevel = readLevel(d.bookingLevel, d.version, BOOKING_MAX);
+  if (!isCount(money) || !isCount(gems) || !isCount(reputation) || !isCount(served) || !isCount(transferred)
+    || receptionLevel === null || bookingLevel === null || !Array.isArray(unlockedZones)) return null;
+  return {
+    version: SAVE_VERSION,
+    money, gems, reputation, served, transferred, receptionLevel, bookingLevel, beds: readBeds(d.beds),
+    // Contagens criadas no formato 4.
+    earned: isCount(d.earned) ? d.earned : 0, calls: isCount(d.calls) ? d.calls : 0, patrols: isCount(d.patrols) ? d.patrols : 0,
+    orderPoints: isCount(d.orderPoints) ? d.orderPoints : 0,
+    xp: isCount(d.xp) ? d.xp : 0,
+    // Uma sala que saiu do jogo é ignorada, sem perder o resto do progresso.
+    unlockedZones: ZONES.filter((z) => !z.slot && unlockedZones.includes(z.id)).map((z) => z.id),
+    slots: readSlots(d.slots, unlockedZones),
+    missions: readMissions(d, { served, transferred }),
+    staff: readStaff(d.staff), fleet: readFleet(d.fleet), dispatch: readDispatch(d.dispatch), cases: readCases(d.cases), wanted: readWanted(d), seizures: readSeizures(d.seizures), ads: readAds(d.ads), offline: readOffline(d.offline), tutorial: readTutorial(d.tutorial),
+    ...(isAmount(d.savedAt) && { savedAt: d.savedAt }),
+  };
+}

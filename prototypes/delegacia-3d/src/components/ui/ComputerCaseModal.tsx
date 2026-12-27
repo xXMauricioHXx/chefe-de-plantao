@@ -1,0 +1,253 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+import { useState } from 'react';
+import { chiefLevel } from '../../config/economy.ts';
+import { CASE_RULES, CASE_TIERS, lockedTiers } from '../../config/cases.ts';
+import {
+  activeCases, caseOf, closedCases, computerView, newCases, stepBlock, stepMinutes, stepRisk, successChance, useCaseStore,
+  type CaseRecord, type ComputerView,
+} from '../../store/caseStore.ts';
+import { useDispatchStore } from '../../store/dispatchStore.ts';
+import { useFleetStore } from '../../store/fleetStore.ts';
+import { useGameStore } from '../../store/gameStore.ts';
+import { hasRoom, useMapStore } from '../../store/mapStore.ts';
+import { useStaffStore } from '../../store/staffStore.ts';
+import { readyWanted, useWantedStore, wantedConfig } from '../../store/wantedStore.ts';
+import { CaseDecision, CaseSummary } from './CaseDecision.tsx';
+import { CASE_STATUS, CLUE_KIND, plural, RISK } from './labels.ts';
+import { LeadSlot } from './LeadSlot.tsx';
+import { Modal } from './Modal.tsx';
+import { TeamPicker } from './TeamPicker.tsx';
+import { VehicleHelp } from './VehicleHelp.tsx';
+import { WantedList, WantedOperation } from './WantedPanel.tsx';
+import { useTutorialStep } from './useTutorialTriggers.ts';
+import { usePending } from './usePending.ts';
+import { countdown, useNow } from './useNow.ts';
+
+const TABS = {
+  new: { label: 'Novos', filter: newCases, empty: 'Nenhum caso novo aguardando decisão.' },
+  active: { label: 'Ativos', filter: activeCases, empty: 'Nenhum caso em andamento. Aceite um caso novo para começar.' },
+  history: { label: 'Histórico', filter: closedCases, empty: 'Nenhum caso encerrado ainda.' },
+} as const;
+type CaseTab = keyof typeof TABS;
+type Tab = CaseTab | 'wanted';
+const TAB_IDS = Object.keys(TABS) as CaseTab[];
+/** Ordem das abas na tela. */
+const ORDER: readonly Tab[] = ['new', 'active', 'wanted', 'history'];
+
+/** Situação do caso. Ativo sem equipe em campo não é "em andamento": está parado até o jogador agir. */
+function Badge({ record }: { record: CaseRecord }) {
+  const waiting = activeCases([record]).length > 0 && !record.running;
+  return waiting ? <span className="badge stuck">Parado</span> : <span className={`badge ${record.status}`}>{CASE_STATUS[record.status]}</span>;
+}
+
+/** Cartão da lista: o que o caso espera, ou quando a equipe volta. O cartão inteiro abre o caso; o botão desenhado diz o que fazer lá. */
+function CaseRow({ record, onPick }: { record: CaseRecord; onPick: () => void }) {
+  const now = useNow(record.running !== null);
+  const waiting = activeCases([record]).length > 0 && !record.running;
+  const block = waiting ? stepBlock(record) : null;
+  const ready = waiting && !block;
+  const { title, type } = caseOf(record);
+  return (
+    <li>
+      <button className="case" onClick={onPick}>
+        <span className="flex items-start gap-2">
+          {waiting ? <span className={`ask flex-none ${block ? 'stuck' : ''}`} aria-hidden>?</span> : <span aria-hidden>📁</span>}
+          <span className="min-w-0 flex-1">
+            <b className="block text-[13px] leading-4">{title}</b>
+            <span className="block text-[11px] text-[#4a5768]">{type}</span>
+          </span>
+          {!ready && <Badge record={record} />}
+        </span>
+        {record.running && <small className="text-[#4a5768]">Equipe em ação. Termina em {countdown(record.running.endsAt, now)}.</small>}
+        {block && <small className="font-semibold text-[#8f4a00]">{block}.</small>}
+        {ready && <span className="cta">Escolher equipe</span>}
+      </button>
+    </li>
+  );
+}
+
+/** Risco de ferimento, em %, que fica em destaque. */
+const RISKY = 15;
+
+/** Escolha da equipe e início da etapa atual. */
+function StepStart({ record, blockedBy }: { record: CaseRecord; blockedBy: string | null }) {
+  const { steps, tier } = caseOf(record);
+  const step = steps[record.step];
+  const startStep = useCaseStore((s) => s.startStep);
+  const [vehicleId, setVehicle] = useState<string | null>(null);
+  const [officerIds, setOfficers] = useState<readonly string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  if (blockedBy) return <>{step.needsVehicle && (!step.requiredRoom || hasRoom(step.requiredRoom)) && <VehicleHelp minSeats={step.officers} />}<p className="warn" role="status">{blockedBy}</p><button className="upgrade" disabled>INICIAR ETAPA</button></>;
+
+  const missing = step.needsVehicle && !vehicleId ? 'Escolha uma viatura.'
+    : officerIds.length < step.officers ? `Escolha ${plural(step.officers, 'policial', 'policiais')}.` : null;
+  const chance = Math.round(successChance(step, tier, officerIds, vehicleId) * 100);
+  const risk = Math.round(stepRisk(step, tier, officerIds, vehicleId) * 100);
+  const start = () => {
+    const result = startStep(record.id, officerIds, vehicleId);
+    if (!result.ok) setError(result.reason);
+  };
+  return (
+    <>
+      <TeamPicker task={step.kind} usesStrength={step.difficulty !== undefined} needsVehicle={!!step.needsVehicle} minSeats={step.officers} maxOfficers={step.officers} energy={CASE_RULES.energyCost}
+        vehicleId={vehicleId} officerIds={officerIds} onChange={(v, o) => { setVehicle(v); setOfficers(o); setError(null); }} />
+      {!missing && (
+        <div className="forecast">
+          <span>Chance de sucesso <b>{chance}%</b></span><span>Tempo <b>{countdown(stepMinutes(step, officerIds, vehicleId) * 60_000, 0)}</b></span>
+          {risk > 0 && <span className={risk >= RISKY ? 'font-bold text-[#a1382c]' : ''}>🩹 Ferimento: até <b>{risk}%</b> por policial</span>}
+          <progress max={100} value={chance} aria-label="Chance de sucesso" />
+        </div>
+      )}
+      {(error ?? missing) && <p className="warn" role="status">{error ?? missing}</p>}
+      <button data-tutorial-id="step-start" className="upgrade" disabled={missing !== null} onClick={start}>INICIAR ETAPA</button>
+    </>
+  );
+}
+
+function CurrentStep({ record, step }: { record: CaseRecord; step: NonNullable<ComputerView['step']> }) {
+  const now = useNow(step.endsAt !== null);
+  return (
+    <section className="pane">
+      <h3>Etapa {step.number} de {step.count}</h3>
+      {step.count > 1 && <progress max={step.count} value={step.number - 1} aria-label="Etapas concluídas" />}
+      <p className="about">{step.objective}</p>
+      <p className="note">Risco {RISK[step.risk]}.</p>
+      {step.endsAt !== null
+        ? <p className="feedback">Equipe em ação. Termina em {countdown(step.endsAt, now)}.</p>
+        : (
+          <>
+            <ul className="checks">
+              {step.requirements.map((q) => <li key={q.text} className={q.ok ? 'ok' : ''}><span aria-label={q.ok ? 'Cumprido' : 'Falta'}>{q.ok ? '✓' : '✕'}</span> {q.text}</li>)}
+            </ul>
+            <StepStart key={step.number} record={record} blockedBy={step.blockedBy} />
+          </>
+        )}
+    </section>
+  );
+}
+
+/** Ficha do caso, em painéis. */
+function CaseDetail({ record }: { record: CaseRecord }) {
+  // Sala, equipe e viatura mudam os requisitos.
+  useMapStore((s) => s.zones);
+  useStaffStore((s) => s.members);
+  useFleetStore((s) => s.vehicles);
+  const view = computerView(record);
+  const closed = view.step === null && view.status !== 'new';
+  return (
+    <>
+      <section className="pane">
+        <h3>Ocorrência <Badge record={record} /></h3>
+        {closed && <p className={`feedback ${view.status}`}>{view.history.at(-1)?.text}</p>}
+        <CaseSummary view={view} />
+        {view.description && <p className="about">{view.description}</p>}
+        {view.status === 'new' && <CaseDecision id={view.id} />}
+      </section>
+      {view.step && <CurrentStep record={record} step={view.step} />}
+      {view.description && (
+        <section className="pane">
+          <h3>Descobertas</h3>
+          {view.clues.length === 0 && <p className="note">{closed ? 'Nada foi descoberto.' : 'Nada ainda. Conclua uma etapa para descobrir algo.'}</p>}
+          <ul className="cards">{view.clues.map((c) => <li key={c.text} className="row"><small>{CLUE_KIND[c.kind]}</small>{c.text}</li>)}</ul>
+        </section>
+      )}
+      <section className="pane">
+        <h3>Histórico</h3>
+        <ol className="log">
+        {view.history.map((h, i) => (
+          <li key={i}><time>{new Date(h.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</time> {h.text}</li>
+        ))}
+      </ol>
+      </section>
+    </>
+  );
+}
+
+/** O que a reputação ainda vai liberar. Some quando não falta nada. */
+function NextTiers() {
+  const reputation = useGameStore((s) => s.reputation);
+  const locked = lockedTiers(reputation);
+  if (locked.length === 0) return null;
+  return (
+    <section className="pane">
+      <h3>Próximos casos</h3>
+      <ul className="tiers">
+        {locked.map((tier) => {
+          const { name, minReputation } = CASE_TIERS[tier];
+          return (
+            <li key={tier}>
+              <span><b>🔒 {name}</b> <span className="whitespace-nowrap">(Tier {tier})</span></span><span className="whitespace-nowrap">Requer {minReputation} Rep</span>
+              <progress max={minReputation} value={reputation} aria-label={`Reputação para ${name}`} /><small>{reputation}/{minReputation}</small>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="note">Missões, atendimentos e casos dão reputação.</p>
+    </section>
+  );
+}
+
+/** Barra de tarefas: só enfeite, com a hora do aparelho. */
+function Taskbar() {
+  const now = useNow(true);
+  return <><span>🛡️ PoliciaOS</span><span className="app">🗂️ Casos</span><time>{new Date(now).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</time></>;
+}
+
+/** Computador da Sala do Chefe, desenhado como a tela de um: todos os casos, por situação. `focusId` abre direto em um deles; `startTab`, em uma aba. */
+export function ComputerCaseModal({ focusId, startTab, onOpenCalls, onClose }: { focusId?: string; startTab?: Tab; onOpenCalls: () => void; onClose: () => void }) {
+  const calls = useDispatchStore((s) => s.calls.filter((c) => c.status === 'open').length);
+  const records = useCaseStore((s) => s.records);
+  const [picked, setPicked] = useState(focusId);
+  useTutorialStep('first_lead', picked === undefined);
+  const [chosenTab, setTab] = useState<Tab | null>(startTab ?? null);
+  const [wantedId, setWanted] = useState<string | null>(null);
+  const reputation = useGameStore((s) => s.reputation);
+  const located = useWantedStore((s) => readyWanted(s.records, reputation).length);
+  const pending = usePending();
+  /** Abas que esperam o jogador. */
+  const asks: Partial<Record<Tab, 'ready' | 'stuck'>> = {
+    ...(pending.cases.length > 0 && { active: pending.readyCases.length > 0 ? 'ready' : 'stuck' }),
+    ...(pending.wanted.length > 0 && { wanted: pending.readyTargets.length > 0 ? 'ready' : 'stuck' }),
+  };
+  const record = records.find((r) => r.id === picked);
+  // Sem aba escolhida, abre na que espera o jogador; senão, na primeira que tem algo.
+  const tab = chosenTab ?? ORDER.find((t) => asks[t] === 'ready') ?? ORDER.find((t) => asks[t]) ?? TAB_IDS.find((t) => TABS[t].filter(records).length > 0) ?? 'new';
+  const list = tab === 'wanted' ? [] : TABS[tab].filter(records);
+  const back = () => {
+    // Volta para a aba em que o caso está agora.
+    if (record) setTab(TAB_IDS.find((t) => TABS[t].filter(records).includes(record))!);
+    setPicked(undefined);
+    setWanted(null);
+  };
+  return (
+    <Modal computer help="chief_office" title="🗂️ Central de Casos" detail="" onClose={onClose} footer={<Taskbar />}>
+      <div className="path">
+        {(record || wantedId) && <button onClick={back} aria-label="Voltar para a lista">‹</button>}
+        <span>{wantedId ? 'Procurados' : 'Casos'} › <b>{record ? caseOf(record).title : wantedId ? wantedConfig(wantedId).alias : tab === 'wanted' ? 'Procurados' : TABS[tab].label}</b></span>
+      </div>
+      {record ? <CaseDetail key={record.id} record={record} /> : wantedId ? <WantedOperation id={wantedId} onSent={() => setWanted(null)} /> : (
+        <>
+          <LeadSlot sector="chief_office" className="mt-2" />
+          <button className="mt-2 flex w-full items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-left font-bold text-slate-900" onClick={onOpenCalls}>
+            <span aria-hidden>📞</span><span className="flex-1">Chamados da cidade ({calls})</span><span aria-hidden>›</span>
+          </button>
+          <div className="tabs">
+            {ORDER.map((t) => (
+              <button key={t} data-tutorial-id={`tab-${t}`} className="relative" aria-pressed={t === tab} onClick={() => setTab(t)}>
+                {t === 'wanted' ? `Procurados (${located})` : `${TABS[t].label} (${TABS[t].filter(records).length})`}
+                {asks[t] && <span className={`ask absolute -top-1.5 right-0 ${asks[t]}`} role="img" aria-label={asks[t] === 'ready' ? 'Falta escolher a equipe' : 'Parado'}>?</span>}
+              </button>
+            ))}
+          </div>
+          {tab === 'wanted' ? <WantedList onStart={setWanted} /> : <><div className="files">
+            {list.length === 0 && <p className="note">{tab === 'new' && chiefLevel(reputation) < CASE_RULES.minChiefLevel ? `Os casos começam no nível ${CASE_RULES.minChiefLevel} de chefe. Até lá, atenda os chamados.` : TABS[tab].empty}</p>}
+            <ul>
+              {(tab === 'history' ? list.toReversed() : list).map((r) => <CaseRow key={r.id} record={r} onPick={() => setPicked(r.id)} />)}
+            </ul>
+          </div>
+          <NextTiers /></>}
+        </>
+      )}
+    </Modal>
+  );
+}

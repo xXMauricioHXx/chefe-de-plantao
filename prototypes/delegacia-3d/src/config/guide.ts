@@ -1,0 +1,81 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+/** Textos do guia: o que é cada setor, para que serve e como usar. */
+import type { SectorId } from './sectorBuffs.ts';
+
+export type GuideId = SectorId | 'interrogation' | 'helipad';
+
+export interface GuideEntry {
+  icon: string;
+  name: string;
+  /** O que é e o que faz. */
+  about: string;
+  /** O que o jogador ganha com ela. */
+  gain: string;
+  /** O que fazer na prática. */
+  how: string;
+}
+
+/** Na ordem em que o guia mostra. */
+export const GUIDE: Record<GuideId, GuideEntry> = {
+  reception: {
+    icon: '🛎️', name: 'Recepção', about: 'É a entrada da delegacia. Os cidadãos chegam, esperam sentados e são atendidos no balcão.',
+    gain: 'Dinheiro e reputação a cada atendimento.', how: 'Toque na sala e melhore: o atendimento paga mais e ganha balcões e cadeiras.',
+  },
+  booking: {
+    icon: '📋', name: 'Fichamento', about: 'É onde o detento é registrado. A viatura traz o suspeito e um policial o leva até a mesa.',
+    gain: 'Dinheiro a cada detento fichado.', how: 'Melhore para fichar mais rápido e ter mais policiais na escolta.',
+  },
+  cells: {
+    icon: '⛓️', name: 'Celas', about: 'É onde o detento fica depois de fichado, até o ônibus levá-lo embora.',
+    gain: 'Dinheiro e reputação a cada transferência.', how: 'Sem cama livre, a fila para. Compre camas e abra mais celas.',
+  },
+  patio: {
+    icon: '🚓', name: 'Pátio', about: 'É onde ficam as viaturas, a oficina e o ônibus que leva os detentos.',
+    gain: 'Viaturas para patrulhas, chamados e casos.', how: 'Toque no pátio para comprar viaturas, consertar e montar patrulhas.',
+  },
+  chief_office: {
+    icon: '🗂️', name: 'Sala do Chefe', about: 'É o centro de comando. O telefone toca quando chega um chamado ou um caso novo, e o computador acompanha tudo.',
+    gain: 'Chamados desde o início; no nível 2 de chefe, casos com prêmios maiores.', how: 'Atenda o telefone. Um ? no computador diz que um caso espera você escolher a equipe.',
+  },
+  interrogation: {
+    icon: '💬', name: 'Interrogatório', about: 'É onde os suspeitos dos casos são ouvidos.',
+    gain: 'Permite fazer as etapas de interrogatório.', how: 'Funciona sozinha: inicie a etapa pelo computador da Sala do Chefe.',
+  },
+  armory: {
+    icon: '🛡️', name: 'Arsenal', about: 'É onde ficam as armas, os coletes e a munição da equipe.',
+    gain: 'Mais chance de sucesso nas operações e menos feridos.', how: 'Melhore os equipamentos. A Pesquisa libera os níveis das armas e dos coletes.',
+  },
+  forensic_lab: {
+    icon: '🔬', name: 'Laboratório', about: 'É onde a perícia analisa as provas dos casos.',
+    gain: 'Etapas de investigação mais rápidas.', how: 'Funciona sozinho. Coloque um chefe do setor para acelerar mais.',
+  },
+  kitchen: {
+    icon: '☕', name: 'Cozinha', about: 'É a sala de descanso da equipe.',
+    gain: 'Quem descansa sentado recupera a energia mais rápido.', how: 'Mande os policiais cansados descansar e melhore as mesas para caber mais gente.',
+  },
+  gym: {
+    icon: '🏋️', name: 'Academia', about: 'É onde os policiais treinam.',
+    gain: 'Policiais mais fortes, com mais chance nas operações.', how: 'Escolha quem vai treinar. Durante o treino, a pessoa não sai em missão.',
+  },
+  infirmary: {
+    icon: '🏥', name: 'Enfermaria', about: 'É onde os policiais feridos em operações se recuperam.',
+    gain: 'Quem está no leito volta ao trabalho mais cedo.', how: 'Os feridos ocupam os leitos sozinhos. Melhore para tratar mais gente por vez.',
+  },
+  radio_center: {
+    icon: '📡', name: 'Central de Rádio', about: 'É onde um atendente fica no rádio o tempo todo. Se você não despachar um chamado tranquilo, ele resolve quando o prazo acaba.',
+    gain: 'Parte do prêmio de chamados que se perderiam, sem gastar equipe.', how: 'Trabalha sozinha. Despachar você mesmo ainda paga mais e dá fichas. Chamado perigoso só vai com equipe.',
+  },
+  evidence: {
+    icon: '📦', name: 'Provas', about: 'É onde fica o que a polícia apreende. Casos resolvidos e Procurados capturados sempre trazem algo; chamados perigosos, às vezes.',
+    gain: 'Dinheiro nos leilões e mais chance nas etapas dos casos.', how: 'Leiloe na aba Apreensões. Com as prateleiras cheias, o leilão paga mais, mas o que chegar depois se perde.',
+  },
+  detectives: {
+    icon: '🔎', name: 'Detetives', about: 'É onde os detetives cruzam pistas e estudam os suspeitos.',
+    gain: 'Mais pistas de Procurados, interrogatórios melhores e investigações mais rápidas.', how: 'Trabalha sozinha. Melhore os equipamentos e coloque um chefe do setor para os casos pagarem mais.',
+  },
+  helipad: {
+    icon: '🚁', name: 'Heliponto', about: 'É a base prevista para as operações especiais.',
+    gain: 'Por enquanto, nenhuma vantagem: a função ainda não existe no jogo.', how: 'Deixe para o fim e invista primeiro nas outras salas.',
+  },
+};
+export const GUIDE_IDS = Object.keys(GUIDE) as GuideId[];

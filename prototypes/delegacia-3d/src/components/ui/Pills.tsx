@@ -1,0 +1,33 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+import type { ReactNode } from 'react';
+import type { Reward } from '../../config/calls.ts';
+import { tokenText } from '../../store/dispatchStore.ts';
+import { clueChance, useCaseStore } from '../../store/caseStore.ts';
+import { needsClues, useWantedStore } from '../../store/wantedStore.ts';
+import { dollars } from './labels.ts';
+
+/** Etiqueta curta. `label` = o que o leitor de tela diz no lugar do texto abreviado. */
+export const Pill = ({ color, label, children }: { color: string; label?: string; children: ReactNode }) => (
+  <span role={label && 'img'} aria-label={label} className={`rounded-full px-1.5 leading-4 whitespace-nowrap ${color}`}>{children}</span>
+);
+
+/** Chance de o caso dar uma pista de Procurado; garantida se o anterior não deu. Some quando já não falta nenhuma. */
+export function CluePill() {
+  const useful = useWantedStore((s) => needsClues(s.records));
+  const due = useCaseStore((s) => s.clueDue);
+  const chance = `${Math.round(clueChance() * 100)}%`;
+  return useful && <Pill color="bg-red-100 text-red-800" label={due ? 'Pista de Procurado garantida' : `${chance} de chance de pista de Procurado`}>🔎 {due ? '+1 pista' : `${chance} pista`}</Pill>;
+}
+
+/** `each`: texto depois das fichas quando vão vários policiais, porque cada um recebe as suas. */
+export function Gains({ reward: { money, reputation, xp, orderPoints }, tokens, each }: { reward: Reward; tokens: number; each: string }) {
+  return (
+    <>
+      {!!money && <Pill color="bg-green-100 text-green-800">+{dollars(money)}</Pill>}
+      {!!reputation && <Pill color="bg-purple-100 text-purple-800" label={`+${reputation} de reputação`}>+{reputation} Rep.</Pill>}
+      {!!xp && <Pill color="bg-blue-100 text-blue-800">+{xp} XP</Pill>}
+      {!!orderPoints && <Pill color="bg-cyan-100 text-cyan-800">+{orderPoints} Ordem</Pill>}
+      {tokens > 0 && <Pill color="bg-amber-100 text-amber-900" label={tokenText(tokens)}>+{tokens} {tokens === 1 ? 'Ficha' : 'Fichas'}{each}</Pill>}
+    </>
+  );
+}

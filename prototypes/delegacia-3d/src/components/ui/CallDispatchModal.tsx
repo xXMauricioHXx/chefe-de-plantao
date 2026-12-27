@@ -1,0 +1,162 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+import { useState, type ReactNode } from 'react';
+import { CALLS, type CallConfig, type CallType } from '../../config/calls.ts';
+import { attendantTakes, callMinutes, callTokens, useDispatchStore, withBonus, type Call } from '../../store/dispatchStore.ts';
+import { hasFreeCar, useFleetStore, type FleetVehicle } from '../../store/fleetStore.ts';
+import { useStaffStore } from '../../store/staffStore.ts';
+import { CALL_LOOK, plural } from './labels.ts';
+import { Modal } from './Modal.tsx';
+import { Gains, Pill } from './Pills.tsx';
+import { rewardFactor, teamRisk } from '../../store/team.ts';
+import { TeamPicker } from './TeamPicker.tsx';
+import { countdown, useNow } from './useNow.ts';
+
+const duration = (minutes: number) => `${countdown(minutes * 60_000, 0)} min`;
+
+/** Prazo menor que isto fica vermelho (ms). */
+const HURRY_MS = 120_000;
+
+function Needs({ vehicles, officers }: CallConfig) {
+  const color = 'bg-slate-200 text-slate-800';
+  return (
+    <>
+      {vehicles > 0 && <Pill color={color} label={plural(vehicles, 'viatura', 'viaturas')}>🚓 {vehicles}</Pill>}
+      {officers > 0 && <Pill color={color} label={plural(officers, 'policial', 'policiais')}>👮 {officers}</Pill>}
+    </>
+  );
+}
+
+const CARD = 'flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white p-2.5 text-left text-slate-900 shadow-sm';
+
+/** Miolo do cartão: ícone, título e pílulas; `aside` fica à direita. */
+function CallSummary({ type, pills, aside }: { type: CallType; pills?: ReactNode; aside?: ReactNode }) {
+  const { icon, color } = CALL_LOOK[type];
+  return (
+    <>
+      <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-lg text-xl leading-none ${color}`}>{icon}</span>
+      <span className="min-w-0 flex-1">
+        <strong className="block truncate text-sm leading-5 font-bold">{CALLS[type].title}</strong>
+        {pills && <span className="mt-1 flex flex-wrap gap-1 text-[10px] font-semibold">{pills}</span>}
+      </span>
+      {aside && <span className="flex shrink-0 flex-col items-end gap-1">{aside}</span>}
+    </>
+  );
+}
+
+const TimeLeft = ({ ms, color }: { ms: number; color: string }) => (
+  <span className={`rounded-md px-1.5 py-0.5 text-xs leading-4 font-bold tabular-nums ${color}`}>⏱ {countdown(ms, 0)}</span>
+);
+
+function CallList({ onPick }: { onPick: (id: string) => void }) {
+  const { calls, reports } = useDispatchStore();
+  const now = useNow(true);
+  const open = calls.filter((c) => c.status === 'open');
+  const active = calls.filter((c) => c.status === 'active');
+  const list = 'm-0 grid list-none grid-cols-1 gap-2 p-0';
+  const heading = 'mt-3 mb-1.5 text-xs font-bold text-slate-600 uppercase';
+  return (
+    <>
+      {open.length === 0 && <p className="about">Nenhum chamado à espera. O telefone toca quando chegar um.</p>}
+      <ul className={list}>
+        {open.map(({ id, type, endsAt }) => (
+          <li key={id}>
+            <button data-tutorial-id="call" className={CARD} onClick={() => onPick(id)}>
+              <CallSummary type={type} pills={<><Needs {...CALLS[type]} /><Gains reward={withBonus(CALLS[type].reward, null, 'on_call')} tokens={callTokens(type)} each={CALLS[type].officers > 1 ? ' cada' : ''} />{attendantTakes(type) && <Pill color="bg-cyan-100 text-cyan-900">📡 Atendente assume no fim</Pill>}</>}
+                aside={<>
+                  <TimeLeft ms={endsAt - now} color={endsAt - now < HURRY_MS && !attendantTakes(type) ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-700'} />
+                  <span className="text-[10px] font-bold text-[#1E4E8C]">Despachar ›</span>
+                </>} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {active.length > 0 && <h3 className={heading}>Em andamento</h3>}
+      <ul className={list}>
+        {active.map((c) => <li key={c.id} className={CARD}><CallSummary type={c.type} aside={<TimeLeft ms={c.endsAt - now} color="bg-blue-100 text-blue-800" />} /></li>)}
+      </ul>
+      {reports.length > 0 && <h3 className={heading}>Últimos relatórios</h3>}
+      <ul className={list}>
+        {reports.slice(0, 3).map((r) => (
+          <li key={r.id} className={CARD}>
+            <CallSummary type={r.type} pills={<>
+              <Gains reward={r.reward} tokens={r.tokens} each={CALLS[r.type].officers > 1 ? ' cada' : ''} />
+              {r.vehicleBroken && <Pill color="bg-red-100 text-red-700">🔧 Viatura na oficina</Pill>}
+              <span className="w-full text-[11px] leading-4 font-normal text-slate-600">{r.text}</span>
+            </>} />
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** O que falta para despachar; null = pronto. Sem ninguém disponível, diz isso em vez de pedir uma escolha impossível. */
+function whatIsMissing(config: CallConfig, vehicleId: string | null, chosen: number, vehicles: readonly FleetVehicle[], ready: number) {
+  if (config.vehicles && !vehicleId) {
+    return hasFreeCar(vehicles, config.officers) ? 'Escolha uma viatura.' : 'Nenhuma viatura disponível no pátio.';
+  }
+  if (chosen >= config.officers) return null;
+  if (ready === 0) return 'Nenhum policial livre com energia.';
+  if (ready < config.officers) return `Só há ${plural(ready, 'policial livre', 'policiais livres')} com energia. O chamado pede ${config.officers}.`;
+  return `Escolha ${plural(config.officers, 'policial', 'policiais')}.`;
+}
+
+function CallDetail({ call, onBack, onClose }: { call: Call; onBack: () => void; onClose: () => void }) {
+  const config = CALLS[call.type];
+  const dispatchCall = useDispatchStore((s) => s.dispatchCall);
+  const [vehicleId, setVehicle] = useState<string | null>(null);
+  const [officerIds, setOfficers] = useState<readonly string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const vehicles = useFleetStore((s) => s.vehicles);
+  const ready = Object.values(useStaffStore((s) => s.members)).filter((m) => m.owned && m.status === 'idle' && m.energy >= config.energyCost).length;
+  const now = useNow(true);
+  const missing = whatIsMissing(config, vehicleId, officerIds.length, vehicles, ready);
+  const send = () => {
+    const result = dispatchCall(call.id, vehicleId, officerIds);
+    if (result.ok) onBack();
+    else setError(result.reason);
+  };
+  const warning = error ?? missing;
+  const { vehicles: cars, officers } = config;
+  const risk = Math.round(teamRisk(officerIds, config.task) * 100);
+  const plain = 'bg-slate-200 text-slate-800';
+  const footer = (
+    <>
+      {/* Sempre ocupa a linha: sem ela, a lista andaria sob o dedo ao completar a equipe. */}
+      <p className={`m-0 mb-2 text-center text-xs font-semibold ${warning ? 'text-amber-700' : 'text-green-700'}`} role="status">{warning ?? 'Tudo pronto.'}</p>
+      <div className="flex gap-2">
+        <button className="h-11 flex-1 rounded-xl bg-slate-200 text-sm font-bold text-slate-800" onClick={onBack}>Voltar</button>
+        <button data-tutorial-id="call-send" className="h-11 flex-1 rounded-xl bg-emerald-600 text-sm font-extrabold text-white disabled:cursor-default disabled:bg-slate-300 disabled:text-slate-500"
+          disabled={missing !== null} onClick={send}>DESPACHAR</button>
+      </div>
+    </>
+  );
+  return (
+    <Modal sheet="tall" title={config.title} detail="" onClose={onClose} footer={footer}>
+      <p className="m-0 text-left text-xs text-slate-600">{config.description}</p>
+      <div className="mt-2 mb-2.5 flex flex-wrap gap-1.5 text-[11px] font-semibold tabular-nums">
+        <Gains reward={withBonus(config.reward, vehicleId, 'on_call', rewardFactor(officerIds, config.task))} tokens={callTokens(call.type)} each={officers > 1 ? '/policial' : ''} />
+        <Pill color={plain}>⏱ {duration(callMinutes(call.type, vehicleId, officerIds))}</Pill>
+        {attendantTakes(call.type) ? <Pill color="bg-cyan-100 text-cyan-900">📡 Atendente assume em {countdown(call.endsAt, now)}</Pill>
+          : <Pill color={call.endsAt - now < HURRY_MS ? 'bg-red-100 text-red-700' : plain}>Expira {countdown(call.endsAt, now)}</Pill>}
+        {config.task === 'danger_call' ? <Pill color="bg-amber-200 text-amber-950">⚠ Perigoso{risk > 0 && `: ferimento até ${risk}%`}</Pill> : <Pill color={plain}>Sem risco</Pill>}
+        {cars > 0 && <Pill color={plain}>{plural(cars, 'viatura', 'viaturas')}</Pill>}
+        {officers > 0 && <Pill color={plain}>{plural(officers, 'policial', 'policiais')}</Pill>}
+      </div>
+      <TeamPicker task={config.task} needsVehicle={config.vehicles > 0} minSeats={config.officers} maxOfficers={config.officers} energy={config.energyCost}
+        vehicleId={vehicleId} officerIds={officerIds} onChange={(v, o) => { setVehicle(v); setOfficers(o); setError(null); }} />
+    </Modal>
+  );
+}
+
+/** Telefone: chamados à espera, equipes na rua e relatórios. Tocar em um chamado abre o despacho. */
+export function CallDispatchModal({ onClose }: { onClose: () => void }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const calls = useDispatchStore((s) => s.calls);
+  // Se expirar com o despacho aberto, volta para a lista.
+  const call = calls.find((c) => c.id === picked && c.status === 'open');
+  const toList = () => setPicked(null);
+  if (call) return <CallDetail key={call.id} call={call} onBack={toList} onClose={onClose} />;
+  const waiting = calls.filter((c) => c.status === 'open').length;
+  return <Modal sheet="half" title="📞 CHAMADOS" detail={waiting > 0 ? `${waiting}` : ''} onClose={onClose}><CallList onPick={setPicked} /></Modal>;
+}

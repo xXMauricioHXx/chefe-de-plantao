@@ -1,0 +1,143 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+/** Textos compartilhados pelos painéis de frota e chamados. */
+import type { CallType, Reward } from '../../config/calls.ts';
+import type { ClueKind } from '../../config/cases.ts';
+import type { MissionConfig } from '../../config/missions.ts';
+import type { SupportRoomId } from '../../config/rooms.ts';
+import { fitOf, TASK_KINDS, TASKS } from '../../config/taskFit.ts';
+import { PASSIVES, PROFESSION, type PassiveEffect, type PassiveId, type Profession, type Rarity, type StaffRole, type StaffStatus, type Stars } from '../../config/staff.ts';
+import type { VehicleCategory, VehicleStatus, VehicleTask } from '../../config/vehicles.ts';
+import { SECTORS } from '../../config/sectorBuffs.ts';
+import type { CaseStatus, Risk } from '../../store/caseStore.ts';
+import type { StaffMember } from '../../store/staffStore.ts';
+
+export const dollars = (n: number) => `$${n.toLocaleString('pt-BR')}`;
+/** $950, $1,5K, $10K, $1,2M. Arredonda para baixo, para não prometer dinheiro que não existe. Abaixo de `from`, mostra o valor inteiro. */
+export function compactDollars(n: number, from = 1000) {
+  if (n < from || n < 1000) return dollars(n);
+  const [unit, suffix] = n >= 1_000_000_000 ? [1_000_000_000, 'B'] : n >= 1_000_000 ? [1_000_000, 'M'] : [1000, 'K'];
+  return `$${(Math.floor((n / unit) * 10) / 10).toLocaleString('pt-BR')}${suffix}`;
+}
+/** 45 min, 3 h, 3 h 20 min. */
+export function duration(ms: number) {
+  const minutes = Math.floor(ms / 60_000);
+  const [h, min] = [Math.floor(minutes / 60), minutes % 60];
+  return [h > 0 && `${h} h`, (min > 0 || h === 0) && `${min} min`].filter(Boolean).join(' ');
+}
+const percent = (v: number) => `${Math.round(v * 100)}%`;
+/** 0,218 vira 21,8%. */
+export const finePercent = (v: number) => `${(v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
+export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+export const ROOM_ICON: Record<SupportRoomId, string> = { kitchen: '☕', armory: '🛡️', gym: '🏋️', infirmary: '🏥', forensic_lab: '🔬', radio_center: '📡', evidence: '📦', detectives: '🔎' };
+
+export const VEHICLE_STATUS: Record<VehicleStatus, string> = {
+  parked: 'No pátio', on_patrol: 'Em patrulha', on_call: 'Em chamado', in_operation: 'Em operação', maintenance: 'Manutenção',
+};
+export const VEHICLE_STATUS_STYLE: Record<VehicleStatus, string> = {
+  parked: 'bg-green-100 text-green-800', on_call: 'bg-blue-100 text-blue-800', in_operation: 'bg-blue-100 text-blue-800',
+  on_patrol: 'bg-amber-100 text-amber-900', maintenance: 'bg-red-100 text-red-700',
+};
+export const VEHICLE_ICON: Record<VehicleCategory, string> = { patrol: '🚓', rapid_response: '🚔', tactical: '🚙', transport_bus: '🚌' };
+/** Tipo da viatura em uma ou duas palavras. */
+export const VEHICLE_KIND: Record<VehicleCategory, string> = { patrol: 'Patrulha', rapid_response: 'Resposta rápida', tactical: 'Tática', transport_bus: 'Ônibus' };
+/** Onde o bônus da viatura vale. */
+export const TASK_NAME: Record<VehicleTask, string> = { on_patrol: 'Patrulha', on_call: 'Chamados', in_operation: 'Operações' };
+export const STAFF_STATUS: Record<StaffStatus, string> = {
+  idle: 'Livre', patrolling: 'Em patrulha', on_call: 'Em chamado', in_operation: 'Em operação', resting: 'Descansando', training: 'Treinando', injured: 'Ferido', assigned_lead: 'Chefe de setor',
+};
+
+/** Situação por extenso; de quem comanda um setor, diz qual. */
+export const statusText = (m: StaffMember) => (m.assignedSectorId ? `Chefe: ${SECTORS[m.assignedSectorId].name}` : STAFF_STATUS[m.status]);
+
+export const STAFF_ROLE: Record<StaffRole, string> = {
+  patrol: 'Patrulha', administrative: 'Administrativo', investigator: 'Investigação', field_specialist: 'Especialista de campo',
+  commander: 'Comando', forensic_expert: 'Perícia', hero: 'Herói da força',
+};
+export const PROFESSION_NAME: Record<Profession, string> = {
+  patrol: 'Patrulha', investigation: 'Investigação', tactical: 'Tático', support: 'Suporte',
+};
+export const RARITY_TAG: Record<Rarity, string> = {
+  common: 'bg-slate-600 text-white', rare: 'bg-blue-600 text-white', epic: 'bg-purple-600 text-white', legendary: 'bg-amber-500 text-slate-950',
+};
+/** Faixa esquerda do cartão de escolha. */
+export const RARITY_EDGE: Record<Rarity, string> = {
+  common: 'border-l-slate-400', rare: 'border-l-blue-500', epic: 'border-l-purple-500', legendary: 'border-l-amber-500',
+};
+/** Tarefas em que o funcionário é bom, pela profissão. */
+export const idealTasks = (role: StaffRole) =>
+  TASK_KINDS.filter((t) => t !== 'danger_call' && fitOf(PROFESSION[role], t) === 'ideal').map((t) => TASKS[t].name.toLowerCase()).join(', ');
+/** Bolinha de situação no cartão. */
+export const STAFF_STATUS_DOT: Record<StaffStatus, string> = {
+  idle: 'bg-green-500', patrolling: 'bg-blue-500', on_call: 'bg-blue-500', in_operation: 'bg-blue-500',
+  resting: 'bg-purple-500', training: 'bg-purple-500', injured: 'bg-red-500', assigned_lead: 'bg-amber-500',
+};
+/** Ícone e cor de cada tipo de chamado. */
+export const CALL_LOOK: Record<CallType, { icon: string; color: string }> = {
+  traffic_accident: { icon: '🚧', color: 'bg-orange-200' }, shoplifting: { icon: '🛍️', color: 'bg-rose-200' },
+  disturbance: { icon: '🔊', color: 'bg-violet-200' }, community_support: { icon: '🤝', color: 'bg-emerald-200' },
+  bar_fight: { icon: '🍺', color: 'bg-amber-200' }, burglar_alarm: { icon: '🚨', color: 'bg-red-200' },
+  street_race: { icon: '🏁', color: 'bg-slate-300' }, suspicious_person: { icon: '🔦', color: 'bg-indigo-200' },
+  loose_cow: { icon: '🐄', color: 'bg-lime-200' }, phone_scam: { icon: '☎️', color: 'bg-sky-200' },
+  parking_dispute: { icon: '🅿️', color: 'bg-blue-200' }, lost_child: { icon: '🧒', color: 'bg-teal-200' },
+  school_talk: { icon: '🏫', color: 'bg-yellow-200' }, roof_cat: { icon: '🐈', color: 'bg-pink-200' },
+};
+const PASSIVE_SHORT: Record<PassiveEffect, (value: number) => string> = {
+  salary_discount: (v) => `-${percent(v)} salário`,
+  training_bonus: (v) => `+${percent(v)} no treino`,
+  recovery_discount: (v) => `-${percent(v)} tempo ferido`,
+  high_tier_success: (v) => `+${percent(v)} Tier 2–3`,
+  team_strength: (v) => `+${percent(v)} força da equipe`,
+  interrogation_discount: (v) => `-${percent(v)} interrogatório`,
+  extra_clue: (v) => `+${plural(v, 'pista', 'pistas')} em Tier 3`,
+  injury_immunity: (v) => `${percent(v)} de não se ferir`,
+};
+/** Passiva em poucas palavras: "Economista: -15% salário". */
+export const passiveLabel = (id: PassiveId) => `${PASSIVES[id].name}: ${PASSIVE_SHORT[PASSIVES[id].effect](PASSIVES[id].value)}`;
+/** O apelido, para quem tem; senão, o nome. */
+export const shortName = (name: string) => /"(.+)"/.exec(name)?.[1] ?? name;
+/** Avatar provisório, pela função. */
+export const STAFF_AVATAR: Record<StaffRole, string> = {
+  patrol: '👮', administrative: '🧑‍💼', investigator: '🕵️', field_specialist: '🧑‍🔧', commander: '🧑‍✈️', forensic_expert: '🧑‍🔬', hero: '🦸',
+};
+/** Cores da etiqueta de situação. */
+export const STAFF_STATUS_STYLE: Record<StaffStatus, string> = {
+  idle: 'bg-green-700 text-white', patrolling: 'bg-blue-700 text-white', on_call: 'bg-blue-700 text-white', in_operation: 'bg-blue-700 text-white',
+  resting: 'bg-purple-700 text-white', training: 'bg-purple-700 text-white', injured: 'bg-red-700 text-white', assigned_lead: 'bg-amber-800 text-white',
+};
+export const starText = (stars: Stars) => '★'.repeat(stars) + '☆'.repeat(5 - stars);
+export const decimal = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+
+/** Versão curta para o cartão do HUD. O título completo fica em `config/missions.ts`. */
+export function missionLabel({ type, target, title }: MissionConfig): { icon: string; text: string } {
+  switch (type) {
+    case 'serve_citizens': return { icon: '🧍', text: 'Civis' };
+    case 'process_detainees': return { icon: '⛓️', text: 'Detentos' };
+    case 'earn_money': return { icon: '💵', text: 'Arrecadar' };
+    case 'complete_calls': return { icon: '📞', text: 'Chamados' };
+    case 'complete_patrols': return { icon: '🚓', text: 'Patrulhas' };
+    case 'hire_staff': return { icon: '👮', text: 'Contratar' };
+    case 'evolve_staff': return { icon: '⭐', text: 'Evoluir' };
+    case 'upgrade_equipment': return { icon: '🔧', text: 'Melhorar' };
+    case 'earn_reputation': return { icon: '🎖️', text: 'Reputação' };
+    case 'add_beds': return { icon: '🛏️', text: 'Camas' };
+    case 'build_support': return { icon: '🏗️', text: 'Sala de apoio' };
+    case 'upgrade_reception': return { icon: '🛎️', text: `Recepção nv.\u00a0${target}` };
+    case 'upgrade_booking': return { icon: '📸', text: `Fichamento nv.\u00a0${target}` };
+    case 'unlock_zone': return { icon: '🏗️', text: title.replace(/^Construir (as|a|o) /, '') };
+  }
+}
+
+export const CASE_STATUS: Record<CaseStatus, string> = {
+  new: 'Novo', accepted: 'Aceito', in_progress: 'Em andamento', completed: 'Concluído', failed: 'Falhou', rejected: 'Recusado', expired: 'Expirado',
+};
+export const CLUE_KIND: Record<ClueKind, string> = { evidence: 'Pista', testimony: 'Depoimento', suspect: 'Suspeito' };
+export const RISK: Record<Risk, string> = {
+  low: 'Baixo: esta etapa não falha', medium: 'Médio: falhar encerra o caso', high: 'Alto: falhar encerra o caso e pode ferir a equipe',
+};
+
+export function rewardText({ money, reputation, xp, orderPoints }: Reward) {
+  return [
+    money && `+${dollars(money)}`, reputation && `+${reputation} reputação`, xp && `+${xp} XP`, orderPoints && `+${orderPoints} ordem`,
+  ].filter(Boolean).join(' · ');
+}

@@ -1,0 +1,70 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+import { useState } from 'react';
+import { caseConfig, newCases, phoneView, useCaseStore, type PhoneView } from '../../store/caseStore.ts';
+import { CaseDecision } from './CaseDecision.tsx';
+import { Modal } from './Modal.tsx';
+import { CluePill, Gains, Pill } from './Pills.tsx';
+import { usePending } from './usePending.ts';
+import { countdown, useNow } from './useNow.ts';
+
+const URGENCY: Record<PhoneView['urgency'], string> = { baixa: 'bg-slate-200 text-slate-700', média: 'bg-amber-100 text-amber-900', alta: 'bg-red-100 text-red-800' };
+const LINK = 'w-full bg-transparent text-xs font-bold text-(--badge) underline';
+
+/** `onDecided` avisa a tela, que guarda o resultado: o cartão some assim que o caso é decidido. */
+function CaseCard({ view, now, onDecided, onDetails }: { view: PhoneView; now: number; onDecided: (status: 'accepted' | 'rejected') => void; onDetails: () => void }) {
+  return (
+    <li className="rounded-xl border border-(--line) bg-white p-3 pb-1 text-slate-900 shadow-sm">
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="m-0 min-w-0 text-[15px] leading-5 font-extrabold">{view.title}</h3>
+        {view.decideBy !== null && (
+          <span className="shrink-0 rounded-full bg-slate-100 px-2 text-xs leading-5 font-bold tabular-nums"><span role="img" aria-label="Prazo para decidir">⏳</span> {countdown(view.decideBy, now)}</span>
+        )}
+      </div>
+      <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px] font-bold">
+        <Pill color="bg-(--tint) text-(--badge)">{view.type}</Pill>
+        <Pill color={URGENCY[view.urgency]}>Urgência {view.urgency}</Pill>
+      </div>
+      <p className="m-0 mt-2 text-left text-[13px] leading-[18px] text-slate-700">{view.summary}</p>
+      <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-bold"><Gains reward={view.reward} tokens={0} each="" /><CluePill /></div>
+      <CaseDecision id={view.id} onDecided={onDecided} />
+      <button className={LINK} onClick={onDetails}>Ver detalhes no computador</button>
+    </li>
+  );
+}
+
+/** Todos os casos à espera de decisão, do mais antigo para o mais novo. */
+export function PhoneCaseModal({ onOpenComputer, onClose }: { onOpenComputer: (id?: string) => void; onClose: () => void }) {
+  const queue = newCases(useCaseStore((s) => s.records));
+  const now = useNow(queue.length > 0);
+  const [last, setLast] = useState<{ id: string; status: 'accepted' | 'rejected' } | null>(null);
+  const { count: pending, stuck } = usePending();
+  const accepted = last?.status === 'accepted';
+  return (
+    <Modal sheet="max" theme="phone" title="🗂️ CASOS NOVOS" detail={queue.length > 0 ? `${queue.length} na linha` : ''} onClose={onClose}>
+      <div className="grid grid-cols-1 gap-2.5">
+        {pending > 0 && (
+          <button className="flex w-full items-center gap-2 rounded-xl border border-(--line) bg-white px-3 text-left text-xs font-bold text-slate-900 shadow-sm" onClick={() => onOpenComputer()}>
+            <span className={`ask ${stuck ? 'stuck' : ''}`} aria-hidden>?</span>
+            <span className="flex-1">{pending === 1 ? 'Um trabalho parado' : `${pending} trabalhos parados`}: {stuck ? 'veja o que falta' : 'escolha a equipe'}</span><span aria-hidden>›</span>
+          </button>
+        )}
+        {last && (
+          <div role="status" className={`rounded-xl px-3 text-xs font-semibold ${accepted ? 'bg-emerald-100 pt-2 text-emerald-900' : 'bg-slate-200 py-2 text-slate-700'}`}>
+            {caseConfig(last.id).title}: {accepted ? 'caso aceito.' : 'caso recusado.'}
+            {accepted && <button data-tutorial-id="case-open" className={LINK} onClick={() => onOpenComputer(last.id)}>Abrir no computador</button>}
+          </div>
+        )}
+        {queue.length === 0 && (
+          <div className="grid justify-items-center gap-1 py-6 text-center text-sm text-slate-600"><span aria-hidden className="text-3xl leading-10">📵</span>Nenhum caso novo aguardando decisão.</div>
+        )}
+        {queue.length > 0 && (
+          <ul className="m-0 grid list-none grid-cols-1 gap-2.5 p-0">
+            {queue.map(phoneView).map((view) => (
+              <CaseCard key={view.id} view={view} now={now} onDecided={(status) => setLast({ id: view.id, status })} onDetails={() => onOpenComputer(view.id)} />
+            ))}
+          </ul>
+        )}
+      </div>
+    </Modal>
+  );
+}
