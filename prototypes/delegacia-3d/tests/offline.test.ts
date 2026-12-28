@@ -1,6 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { itemsAtLevels } from '../src/config/roomItems.ts';
 import { CELL_IDS, OFFLINE, offlineCapHours, offlineRate, RECEPTION_MAX } from '../src/config/economy.ts';
 import { useGameStore } from '../src/store/gameStore.ts';
 import { useMapStore } from '../src/store/mapStore.ts';
@@ -26,7 +27,7 @@ test('a renda estimada acompanha a que a simulação dá, do começo ao fim do j
   for (const [stage, reception, booking, beds] of [[0, 1, 1, 1], [1, 4, 5, 1], [3, 7, 7, 1], [3, 10, 10, 2], [3, 30, 30, 3]] as const) {
     applySave(null);
     useMapStore.getState().unlockStage(stage);
-    useGameStore.setState({ receptionLevel: reception, bookingLevel: booking, beds: Object.fromEntries(CELL_IDS.map((id) => [id, beds])) });
+    useGameStore.setState({ receptionLevel: reception, bookingLevel: booking, roomItems: itemsAtLevels(reception, booking), beds: Object.fromEntries(CELL_IDS.map((id) => [id, beds])) });
     const tick = (minutes: number) => { for (let i = 0; i < minutes * 60 * 20; i++) useNpcStore.getState().tick(1 / 20, () => 0.4); };
     tick(2);
     const { earned } = game();

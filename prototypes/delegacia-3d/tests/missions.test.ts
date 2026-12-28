@@ -3,6 +3,7 @@ import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { findMission, MISSION_CATEGORIES, MISSION_GEM_BUDGET, MISSIONS, REPEATABLES, repeatMission } from '../src/config/missions.ts';
 import { EQUIPMENT_IDS } from '../src/config/equipment.ts';
+import { itemsAtLevels } from '../src/config/roomItems.ts';
 import { ZONES, type SupportSlotId } from '../src/config/zones.ts';
 import { useDispatchStore } from '../src/store/dispatchStore.ts';
 import { useGameStore } from '../src/store/gameStore.ts';
@@ -152,7 +153,7 @@ test('save parado na missão da Sala do Chefe, que saiu do jogo, recebe outra', 
 
 test('sempre há três: depois da fila vêm missões sem fim, e a meta cresce até um teto', () => {
   map().unlockStage(4);
-  useGameStore.setState({ receptionLevel: 10, bookingLevel: 10, reputation: 1000 });
+  useGameStore.setState({ receptionLevel: 10, bookingLevel: 10, roomItems: itemsAtLevels(10, 10), reputation: 1000 });
   const more = () => {
     const g = game();
     useGameStore.setState({ served: g.served + 1e4, transferred: g.transferred + 1e4, earned: g.earned + 1e7, calls: g.calls + 100, patrols: g.patrols + 100, reputation: g.reputation + 1000 });
@@ -177,10 +178,13 @@ test('todo equipamento tem missão nos níveis 2 e 3, e a Recepção e o Fichame
   const parts = new Set(MISSIONS.map((m) => m.part).filter(Boolean));
   assert.equal(parts.size, 6);
   useGameStore.setState({ receptionLevel: 6, bookingLevel: 6 });
-  for (const [id, change] of [['reception_7', { receptionLevel: 7 }], ['booking_7', { bookingLevel: 7 }]] as const) {
+  for (const [id, item] of [['reception_7', 'reception_desks'], ['booking_7', 'booking_desks']] as const) {
     at(id);
     assert.deepEqual([status(GROWTH).progress, status(GROWTH).done], [1, false]);
-    useGameStore.setState(change);
+    useGameStore.setState({ receptionLevel: 7, bookingLevel: 7 });
+    assert.equal(status(GROWTH).done, false, 'nível da sala não vale');
+    useGameStore.setState({ money: 1e6 });
+    game().upgradeRoomItem(item);
     assert.equal(status(GROWTH).done, true, id);
   }
 });

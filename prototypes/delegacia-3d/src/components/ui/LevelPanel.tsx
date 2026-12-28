@@ -1,64 +1,74 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import type { ModalProps } from './Modal.tsx';
+import { maxStep, nextStepCost, ROOM_ITEMS, type RoomItemId, type RoomItemSteps } from '../../config/roomItems.ts';
 import type { SectorId } from '../../config/sectorBuffs.ts';
+import { useGameStore } from '../../store/gameStore.ts';
 import { plural } from './labels.ts';
 import { LevelRows, type LevelRow } from './LevelRows.tsx';
 import { RoomBottomSheet, type RoomItem, type RoomMetric } from './RoomBottomSheet.tsx';
 
-/** Parte da sala que cresce em alguns níveis dela: cadeiras, mesas, policiais. */
-export interface RoomPart { id: string; icon: string; one: string; many: string; name: string; count: (level: number) => number }
+/** Item comprado à parte: balcões, cadeiras, mesas, policiais. */
+export interface RoomPart {
+  id: RoomItemId;
+  icon: string;
+  name: string;
+  one: string;
+  many: string;
+  /** Outro efeito do passo, depois da quantidade. */
+  extra?: (step: number) => string;
+  /** Por que ainda não vale comprar; null = vale. O ↑ pula o item, mas o botão dele continua liberado. */
+  notYet?: (steps: RoomItemSteps) => string | null;
+}
 
 export interface LevelPanelProps {
   title: string;
   sector: SectorId & ModalProps['theme'];
+  /** Nível dos Equipamentos, que é o da sala. */
   level: number;
   max: number;
-  /** Preço do próximo nível. */
+  /** Preço do próximo nível dos Equipamentos. */
   cost: number;
   metrics: readonly [RoomMetric, RoomMetric, RoomMetric, RoomMetric];
   parts: readonly RoomPart[];
-  /** Equipamentos: melhoram em todo nível. */
+  /** Efeito dos Equipamentos. */
   effect: string;
   description: string;
-  /** Todos os valores, para a aba Info: hoje e no próximo nível. */
+  /** Todos os valores, para a aba Info: hoje e com a próxima melhoria de cada item. */
   rows: readonly LevelRow[];
-  nextRows?: readonly LevelRow[];
+  nextRows: readonly LevelRow[];
   onUpgrade: () => void;
   onClose: () => void;
 }
 
-/** Níveis da sala em que a parte cresce, contando o primeiro. */
-const steps = ({ count }: RoomPart, max: number) => Array.from({ length: max }, (_, i) => i + 1).filter((l) => l === 1 || count(l) > count(l - 1));
-
-/** Recepção e Fichamento: o nível é da sala inteira, e cada item mostra o que ele faz por aquela parte. */
+/** Recepção e Fichamento: cada item tem preço e nível próprios. O nível da sala é o dos Equipamentos, e o ↑ compra a melhoria mais barata. */
 export function LevelPanel({ title, sector, level, max, cost, metrics, parts, effect, description, rows, nextRows, onUpgrade, onClose }: LevelPanelProps) {
-  const upgrade = level < max ? { cost, onClick: onUpgrade, label: `Melhorar a sala para o nível ${level + 1}` } : undefined;
-  const items: RoomItem[] = parts.map((part) => {
-    const at = steps(part, max);
-    const next = at.find((l) => l > level);
-    const now = part.count(level);
+  const steps = useGameStore((s) => s.roomItems);
+  const buy = useGameStore((s) => s.upgradeRoomItem);
+  const later = new Set<string>();
+  const items: RoomItem[] = parts.map(({ id, icon, name, one, many, extra, notYet }) => {
+    const step = steps[id];
+    const { count } = ROOM_ITEMS[id];
+    const price = nextStepCost(id, step);
+    const more = extra ? ` · ${extra(step)}${price === null ? '' : ` → ${extra(step + 1)}`}` : '';
+    const warning = notYet?.(steps);
+    if (warning) later.add(id);
     return {
-      id: part.id, icon: part.icon, name: part.name, level: at.filter((l) => l <= level).length, progress: next ? level / next : 1,
-      effect: next ? `${now} → ${part.count(next)} no nível ${next} da sala` : plural(now, part.one, part.many),
-      upgrade: next ? upgrade : undefined, action: 'Atualizar sala',
+      id, icon, name, level: step, progress: step / maxStep(id), action: 'Comprar',
+      effect: warning ? `⚠ ${warning}` : `${price === null ? plural(count(step), one, many) : `${count(step)} → ${plural(count(step + 1), one, many)}`}${more}`,
+      upgrade: price === null ? undefined : { cost: price, label: `Passar para ${plural(count(step + 1), one, many)}`, onClick: () => buy(id) },
     };
   });
-  items.push({ id: 'equipment', icon: '🖥️', name: 'Equipamentos', level, progress: level / max, effect, upgrade, action: 'Atualizar sala' });
-  // O próximo ganho de móveis ou gente aparece trancado, com o nível que o traz.
-  const soon = parts.flatMap((part) => steps(part, max).filter((l) => l > level).slice(0, 1).map((at) => ({ part, at }))).sort((a, b) => a.at - b.at)[0];
-  if (soon) {
-    const { part, at } = soon;
-    const more = part.count(at) - part.count(at - 1);
-    items.push({
-      id: 'next', icon: part.icon, name: `+${plural(more, part.one, part.many)}`, level: 0, progress: level / at, locked: `Nível ${at}`,
-      effect: `Chega no nível ${at} da sala`, upgrade, action: 'Atualizar sala',
-    });
-  }
+  items.push({
+    id: 'equipment', icon: '🖥️', name: 'Equipamentos', level, progress: level / max, effect,
+    upgrade: level < max ? { cost, label: `Melhorar para o nível ${level + 1}`, onClick: onUpgrade } : undefined,
+  });
+  const cheapest = items.filter((i) => i.upgrade && !later.has(i.id)).sort((a, b) => a.upgrade!.cost - b.upgrade!.cost)[0];
   return (
-    <RoomBottomSheet title={title} theme={sector} sector={sector} level={level} progress={level / max} upgrade={upgrade} metrics={metrics} items={items} mainTab="Sala" onClose={onClose}
+    <RoomBottomSheet title={title} theme={sector} sector={sector} level={level} progress={level / max} metrics={metrics} items={items} mainTab="Itens" onClose={onClose}
+      upgrade={cheapest && { ...cheapest.upgrade!, label: `${cheapest.name}: ${cheapest.upgrade!.label}` }}
       info={(
         <>
-          <p className="m-0 mb-2 text-left text-xs leading-4 text-slate-600">{description} Nível {level} de {max}.</p>
+          <p className="m-0 mb-2 text-left text-xs leading-4 text-slate-600">{description} O nível da sala é o dos Equipamentos: {level} de {max}. O botão ↑ compra a melhoria mais barata.</p>
           <LevelRows rows={rows} next={nextRows} />
         </>
       )} />

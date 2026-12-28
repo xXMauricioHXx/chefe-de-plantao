@@ -1,7 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { BOOKING_LEVELS, ECONOMY } from '../src/config/economy.ts';
+import { ECONOMY } from '../src/config/economy.ts';
 import { COUNTERS } from '../src/config/waypoints.ts';
 import { tileIndex } from '../src/store/grid.ts';
 import { useGameStore } from '../src/store/gameStore.ts';
@@ -48,7 +48,7 @@ test('save da Fase 4 é convertido e restaura tudo, inclusive móveis, policiais
   const [t] = COUNTERS[1].tiles;
   assert.equal(tiles[tileIndex(t.x, t.z)].occupiedBy, 'counter_2');
   assert.equal(tiles[tileIndex(18, 16)].walkable, true, 'cela 2 aberta');
-  assert.equal(useNpcStore.getState().npcs.length, BOOKING_LEVELS[4].officers);
+  assert.equal(useNpcStore.getState().npcs.length, 3);
   const { activeMissions, completed } = useMissionStore.getState();
   assert.deepEqual(completed, ['citizens_1', 'detainees_1', 'reception_3', 'cells_2_3'].slice(0, currentMissionIndex));
   assert.deepEqual(activeMissions.map((m) => m.id), ['citizens_2', 'calls_1', 'booking_3']);
@@ -72,6 +72,21 @@ test('níveis das salas: o formato 2 é convertido, o atual vai até 10 e fora d
   };
   assert.deepEqual([levels(2, 1, 1), levels(2, 2, 3), levels(3, 3, 10), levels(4, 8, 9)], [[1, 1], [4, 7], [3, 10], [8, 9]]);
   assert.deepEqual([levels(2, 4, 1), levels(3, 51, 1), levels(3, 1, 0), levels(3, 1.5, 1)], [null, null, null, null]);
+});
+
+test('save de quando a sala melhorava inteira ganha os itens do nível dele; o atual guarda cada item', () => {
+  const items = (reception: number, booking: number, roomItems?: unknown) => {
+    const save = parseSave(JSON.stringify({ ...SAVE, version: 4, receptionLevel: reception, bookingLevel: booking, roomItems }))!;
+    return [save.roomItems.reception_desks, save.roomItems.reception_seats, save.roomItems.booking_desks, save.roomItems.booking_officers];
+  };
+  assert.deepEqual([items(1, 1), items(7, 4), items(10, 10), items(50, 50)], [[1, 1, 1, 1], [2, 3, 1, 2], [3, 4, 3, 4], [3, 4, 3, 7]]);
+  const own = { reception_desks: 1, reception_seats: 4, booking_desks: 2, booking_officers: 1 };
+  assert.deepEqual(items(10, 10, own), [1, 4, 2, 1], 'nível alto não dá item que não foi comprado');
+  assert.deepEqual(items(10, 10, { ...own, booking_desks: 9, reception_desks: 'x' }), [3, 4, 3, 1], 'inválido volta ao do nível');
+  useGameStore.setState({ roomItems: own });
+  applySave(parseSave(JSON.stringify(snapshot())));
+  assert.deepEqual(useGameStore.getState().roomItems, own);
+  assert.equal(useNpcStore.getState().npcs.length, 2);
 });
 
 test('sala que não existe mais é ignorada; o resto do save vale', () => {

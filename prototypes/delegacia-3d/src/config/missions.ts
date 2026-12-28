@@ -2,7 +2,7 @@
 import { BOOKING_LEVELS, moneyScale, RECEPTION_LEVELS, RECEPTION_MAX } from './economy.ts';
 import { EQUIPMENT, EQUIPMENT_IDS, type EquipmentId } from './equipment.ts';
 import { SUPPORT_ROOMS } from './rooms.ts';
-import { slotsAtLevel } from './waypoints.ts';
+import { ROOM_ITEMS, type RoomItemId } from './roomItems.ts';
 import type { ZoneId } from './zones.ts';
 
 /** Uma categoria por espaço da faixa, sempre nesta ordem. */
@@ -17,16 +17,10 @@ export type CountedType =
 export type StateType = 'upgrade_reception' | 'upgrade_booking' | 'add_beds' | 'build_support' | 'unlock_zone' | 'room_part' | 'equipment_level';
 export type MissionType = CountedType | StateType;
 
-/** Itens da Recepção e do Fichamento. Eles crescem com o nível da sala: `count` diz quanto há em cada nível. */
-export const ROOM_PARTS = {
-  reception_seats: { room: 'reception', count: (level: number) => slotsAtLevel('seat', level) },
-  reception_desks: { room: 'reception', count: (level: number) => slotsAtLevel('service_desk', level) },
-  reception_equipment: { room: 'reception', count: (level: number) => level },
-  booking_desks: { room: 'booking', count: (level: number) => slotsAtLevel('booking', level) },
-  booking_officers: { room: 'booking', count: (level: number) => BOOKING_LEVELS[level].officers },
-  booking_equipment: { room: 'booking', count: (level: number) => level },
-} as const satisfies Record<string, { room: 'reception' | 'booking'; count: (level: number) => number }>;
-export type RoomPartId = keyof typeof ROOM_PARTS;
+/** Item pedido por uma missão. Os Equipamentos são o nível da sala; os outros são comprados à parte. */
+export type RoomPartId = RoomItemId | 'reception_equipment' | 'booking_equipment';
+/** Sala em que o item fica. */
+export const roomOfPart = (part: RoomPartId) => (part.startsWith('reception') ? 'reception' : 'booking');
 
 export interface MissionReward {
   money: number;
@@ -81,13 +75,14 @@ function lateGrowth() {
   const share = (cost: number) => Math.round(cost * 0.15);
   return Array.from({ length: (RECEPTION_MAX - 10) / 2 }, (_, i) => 12 + 2 * i).flatMap((level) => {
     const [reception, booking] = [share(RECEPTION_LEVELS[level].upgradeCost), share(BOOKING_LEVELS[level].upgradeCost)];
-    const { count } = ROOM_PARTS.booking_officers;
+    const { oldLevels, count } = ROOM_ITEMS.booking_officers;
+    const officer = (oldLevels as readonly number[]).indexOf(level) + 1;
     const item = level % 4 === 2;
     return [
       item ? roomPart('reception_equipment', `reception_${level}`, `Recepção: equipamentos no nível ${level}`, level, reception, 30 + level)
         : growth(`reception_${level}`, `Recepção no nível ${level}`, 'upgrade_reception', level, reception, 30 + level),
-      // Nos níveis que trazem mais gente, a missão é o policial novo.
-      count(level) > count(level - 1) ? roomPart('booking_officers', `booking_${level}`, `Fichamento: ter ${count(level)} policiais`, count(level), booking, 30 + level)
+      // O preço de cada um dos últimos policiais segue o destes níveis.
+      officer ? roomPart('booking_officers', `booking_${level}`, `Fichamento: ter ${count(officer)} policiais`, count(officer), booking, 30 + level)
         : item ? roomPart('booking_equipment', `booking_${level}`, `Fichamento: equipamentos no nível ${level}`, level, booking, 30 + level)
           : growth(`booking_${level}`, `Fichamento no nível ${level}`, 'upgrade_booking', level, booking, 30 + level),
     ];
@@ -121,7 +116,6 @@ export const MISSIONS: readonly MissionConfig[] = [
   growth('booking_3', 'Fichamento no nível 3', 'upgrade_booking', 3, 600, 5),
   growth('beds_4', 'Pôr uma cama extra em uma cela', 'add_beds', 4, 1000, 8),
   growth('hire_1', 'Contratar um funcionário', 'hire_staff', 1, 500, 5),
-  roomPart('reception_seats', 'reception_seats_4', 'Recepção: ter 4 cadeiras', 4, 300, 5),
   roomPart('booking_officers', 'booking_officers_3', 'Fichamento: ter 3 policiais', 3, 600, 5),
   roomPart('reception_equipment', 'reception_5', 'Recepção: equipamentos no nível 5', 5, 800, 8),
   growth('build_1', 'Construir uma sala de apoio', 'build_support', 1, 800, 10),
@@ -130,6 +124,8 @@ export const MISSIONS: readonly MissionConfig[] = [
   growth('interrogation', 'Construir o Interrogatório', 'unlock_zone', 1, 1500, 15, {}, 'interrogation'),
   growth('cells_4_5', 'Construir as Celas 4 e 5', 'unlock_zone', 1, 2500, 15, { gems: 5 }, 'cells_south'),
   roomPart('reception_desks', 'reception_7', 'Recepção: ter 2 balcões', 2, 2500, 15),
+  // Só depois do 2º balcão: com um só, mais cadeiras atrapalham.
+  roomPart('reception_seats', 'reception_seats_4', 'Recepção: ter 4 cadeiras', 4, 300, 5),
   roomPart('booking_desks', 'booking_7', 'Fichamento: ter 2 mesas', 2, 5000, 15),
   ...equipmentBetween(1500, 5000),
   // Depende de fichas, que demoram: mais cedo, segurava a fila por 25 min.

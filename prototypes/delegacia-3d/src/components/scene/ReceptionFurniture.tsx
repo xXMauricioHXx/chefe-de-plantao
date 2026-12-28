@@ -29,17 +29,18 @@ const counter = ({ tiles, clerk }: (typeof COUNTERS)[number]): Box[] => {
   ];
 };
 
-/** Balcões, cadeiras e secretárias do nível atual. Tocar na sala chama `onSelect`. */
+/** Balcões, cadeiras e secretárias já comprados. Tocar na sala chama `onSelect`. */
 export function ReceptionFurniture({ onSelect }: { onSelect: () => void }) {
   const level = useGameStore((s) => s.receptionLevel);
-  const counters = COUNTERS.filter((c) => c.unlockedAtLevel <= level);
+  const { reception_desks: desks, reception_seats: seats } = useGameStore((s) => s.roomItems);
+  const counters = COUNTERS.filter((c) => c.step <= desks);
   const boxes = useMemo(() => [
-    ...COUNTERS.filter((c) => c.unlockedAtLevel <= level).flatMap(counter),
-    ...SLOTS.filter((s) => s.type === 'seat' && s.unlockedAtLevel <= level).flatMap((s) => chair(s.x, s.z)),
-  ], [level]);
+    ...COUNTERS.filter((c) => c.step <= desks).flatMap(counter),
+    ...SLOTS.filter((s) => s.type === 'seat' && s.step <= seats).flatMap((s) => chair(s.x, s.z)),
+  ], [desks, seats]);
   return (
     <>
-      <Pop x={5} z={31} trigger={level}><Boxes boxes={boxes} roughness={0.7} /></Pop>
+      <Pop x={5} z={31} trigger={level + desks + seats}><Boxes boxes={boxes} roughness={0.7} /></Pop>
       {counters.map((c) => <Person key={c.id} color={NPC.clerkColor} x={c.clerk.x} z={c.clerk.z} />)}
       <RoomTap zoneId="reception" onSelect={onSelect} />
     </>

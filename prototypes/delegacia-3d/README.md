@@ -28,6 +28,7 @@ Abrir em um ponto: `?x=11&z=8&largura=30`
 | `src/store/grid.ts` | Gera e valida a grade (funções puras) |
 | `src/store/mapStore.ts` | Estado das expansões (Zustand) |
 | `src/config/economy.ts` | Recepção, custódia (`CUSTODY`), dinheiro inicial, ritmo e velocidade dos NPCs |
+| `src/config/roomItems.ts` | Balcões, cadeiras, mesas e policiais: preço e quantidade de cada passo |
 | `src/config/missions.ts` | Filas das três missões do topo e as sem fim |
 | `src/config/waypoints.ts` | Vagas (cadeiras, pátio, fichamento, celas), móveis que bloqueiam, rota da viatura e ronda |
 | `src/systems/pathfinding.ts` | A* em 8 direções |
@@ -109,21 +110,38 @@ Transferências por minuto, em 10 min simulados:
 | 5 | Nível 10 | 4,0 | 7,1 | |
 | 5 | Nível 40 | | 7,9 | 10,2 |
 
-- Com poucas camas, o limite é a cela; com muitas, os policiais. Por isso a 3ª cama de cada cela custa bem mais e rende quando o Fichamento já tem gente (mais um policial nos níveis 20, 30 e 40).
+- Com poucas camas, o limite é a cela; com muitas, os policiais. Por isso a 3ª cama de cada cela custa bem mais e rende quando o Fichamento já tem gente (do 6º ao 8º policial).
+
+## Itens da Recepção e do Fichamento
+
+Cada item tem preço e nível próprios (`ROOM_ITEMS`) e se compra em qualquer ordem. O nível da sala (`receptionLevel`, `bookingLevel`) é o dos Equipamentos: é ele que escala prêmios e ganho com o jogo fechado. O ↑ compra a melhoria mais barata.
+
+| Sala | Item | O que muda | Preços |
+|---|---|---|---|
+| Recepção | Balcões | 1, 2, 3 atendimentos ao mesmo tempo | $4 mil, $14 mil |
+| | Cadeiras | 2, 4, 6, 8 lugares; um cidadão a cada 4, 3, 2, 1,5 s | $300, $1,6 mil, $4,5 mil |
+| | Equipamentos | Tempo e valor do atendimento, 50 níveis | `RECEPTION_LEVELS` |
+| Fichamento | Mesas | 1, 2, 3 fichamentos ao mesmo tempo | $7 mil, $18 mil |
+| | Policiais | 2 a 8 | $1,1 mil, $4,5 mil, $10 mil; depois metade do preço dos níveis 20, 30 e 40 |
+| | Equipamentos | Tempo, valor e intervalo das viaturas, 50 níveis | `BOOKING_LEVELS` |
+
+- **Preço total até o nível 10:** $93.250 e $145.250, cerca de 15% acima de quando a sala melhorava inteira. Com o mesmo total, escolher a ordem fazia o nível 10 chegar até 20% mais cedo; assim chega em 72 min em vez de 79 (compra o que se paga mais rápido) ou 88 em vez de 98 (compra o mais barato), sem contar missões.
+- **Cadeiras pedem balcões:** com um balcão só, mais cadeiras derrubam os atendimentos em 5% a 15%, porque quem espera senta mais longe. O cartão avisa (`desksBeforeSeats`), o ↑ pula as cadeiras e a missão das 4 cadeiras vem depois da do 2º balcão.
+- **Save antigo:** sem `roomItems`, cada item recebe o que o nível da sala já trazia (`itemsAtLevels`).
 
 ## Quanto o jogo dura
 
-Recepção e Fichamento têm 50 níveis: 10 escritos à mão e os demais calculados por `LATE`, em `config/economy.ts`. Do 11 em diante só a renda sobe (12% por nível) e o preço sobe mais (27%), então cada nível demora cerca de 13% mais que o anterior. Prêmios em dinheiro de chamados, patrulhas, casos e missões sem fim acompanham a renda (`moneyScale`).
+Os Equipamentos da Recepção e do Fichamento têm 50 níveis: 10 escritos à mão e os demais calculados por `LATE`, em `config/economy.ts`. Do 11 em diante só a renda sobe (12% por nível) e o preço sobe mais (27%), então cada nível demora cerca de 13% mais que o anterior. Prêmios em dinheiro de chamados, patrulhas, casos e missões sem fim acompanham a renda (`moneyScale`).
 
-Dias até os dois chegarem ao nível, coletando o ganho com o jogo fechado:
+Dias até os dois chegarem ao nível, com os itens que a sala inteira trazia nele, coletando o ganho com o jogo fechado:
 
 | Quem joga | 20 | 30 | 40 | 50 |
 |---|---|---|---|---|
-| 2 visitas de 30 min por dia | 1 | 5 | 16 | 43 |
-| 1 visita de 30 min por dia | 3 | 10 | 32 | 86 |
-| 4 h por dia, em 3 visitas | 1 | 3 | 10 | 28 |
+| 2 visitas de 30 min por dia | 3 | 6 | 16 | 44 |
+| 1 visita de 30 min por dia | 5 | 12 | 32 | 87 |
+| 4 h por dia, em 3 visitas | 1 | 3 | 9 | 24 |
 
-É conta, não simulação: renda medida contra os preços, comprando sempre o que se paga mais rápido. Missões e casos ficam de fora e encurtam um pouco.
+É conta, não simulação: renda medida contra os preços, comprando sempre o que se paga mais rápido. Missões e casos ficam de fora e encurtam um pouco. Com a mesma conta, a versão anterior dava os mesmos prazos, com até um dia de diferença.
 
 ## Ganho com o jogo fechado
 
@@ -137,6 +155,8 @@ Com o jogo fechado ou a aba escondida, Recepção e custódia rendem 20% do norm
 
 ## Recepção, medida na simulação (10 min por nível)
 
+Com os balcões e as cadeiras que a sala inteira trazia no nível.
+
 | Recepção | Renda por minuto | Atendimentos por minuto |
 |---|---|---|
 | Nível 1 | $205 | 8,2 |
@@ -144,7 +164,7 @@ Com o jogo fechado ou a aba escondida, Recepção e custódia rendem 20% do norm
 | Nível 7 | $1.398 | 23 |
 | Nível 10 | $3.373 | 36 |
 
-Depois do nível 10, o ritmo fica igual e o valor por atendimento sobe. Chega um cidadão a cada 4 s no nível 1 e a cada 1,5 s no 10. Balcões, cadeiras, mesas e policiais novos vêm nos níveis 4, 7 e 10. Tocar em uma delas abre um painel com a função e o preço; os botões de Etapa abrem sem cobrar.
+Depois do nível 10, o ritmo fica igual e o valor por atendimento sobe. Chega um cidadão a cada 4 s no nível 1 e a cada 1,5 s no 10. Tocar em uma sala abre um painel com a função e o preço; os botões de Etapa abrem sem cobrar.
 
 ## Missões
 
@@ -152,7 +172,7 @@ Três ao mesmo tempo, em uma faixa sob a barra superior, uma por categoria: Econ
 
 - **Resgatar** entrega dinheiro e reputação (às vezes gemas ou fichas coringa) e põe a próxima no mesmo espaço. Pronto, o cartão inteiro é o botão.
 - **A próxima** é a primeira da fila que dá para cumprir agora. Uma sala que ainda pede nível de chefe espera e volta depois.
-- **Itens das salas:** cada equipamento das salas de apoio tem uma missão para o nível 2 e outra para o 3 (`equipment_level`), só com a sala pronta e a pesquisa que ele pede; o prêmio é 30% do preço. Depois de uma dessas vem outro assunto, se houver. Na Recepção e no Fichamento as missões pedem cadeiras, balcões, mesas, policiais ou equipamentos (`ROOM_PARTS`), que crescem com o nível da sala. Demolir a sala troca a missão (`refreshMissions`).
+- **Itens das salas:** cada equipamento das salas de apoio tem uma missão para o nível 2 e outra para o 3 (`equipment_level`), só com a sala pronta e a pesquisa que ele pede; o prêmio é 30% do preço. Depois de uma dessas vem outro assunto, se houver. Na Recepção e no Fichamento as missões pedem cadeiras, balcões, mesas, policiais ou equipamentos (`room_part`), e só comprar aquele item as cumpre. Demolir a sala troca a missão (`refreshMissions`).
 - **Sem fim:** acabada a fila, entram as `REPEATABLES`, com meta crescente até a 10ª rodada. Nunca faltam três.
 - Gemas são a moeda comprada com dinheiro real, para acelerar. Gastá-las em reparo, obra ou evolução pede um segundo toque. Só três marcos dão gemas (celas 2 e 3, celas 4 e 5, 30 detentos), 20 no total; `MISSION_GEM_BUDGET` é o teto e um teste acusa se passar.
 - Quantidades contam desde o início da missão. Melhorias e salas já compradas valem na hora. Prêmio de missão não conta como arrecadação.
@@ -228,7 +248,7 @@ Tocar na sala abre o painel dela: quem está usando, equipamentos e demolição.
 - **Energia:** é gasta por tarefa ou ciclo de patrulha, não por segundo. Raridade e estrelas reduzem o gasto.
 - **Sem cadeira ou leito:** o policial recupera mais devagar e passa para a vaga quando ela abre. Ninguém fica preso.
 - **Ferimentos:** leve, 15 min; grave, 30 min, só em falha crítica. Resiliente reduz 10%.
-- **Telas das salas:** folha clara (`RoomSheet.tsx`), cada sala com a sua cor. Recepção, Fichamento, Cozinha, Academia, Arsenal, Enfermaria e Pátio usam o painel padrão (`RoomBottomSheet.tsx`): metade da tela, sempre com a mesma altura, com abas, melhoria da sala, quatro números, item escolhido e grade. Em Recepção e Fichamento o nível é da sala inteira, então todo item compra a mesma melhoria (`LevelPanel.tsx`); nas salas de apoio cada equipamento tem o seu (`EquipmentPanel.tsx`). Cozinha e Enfermaria mostram um espaço por cadeira ou leito e a fila de espera (`RoomStaff.tsx`).
+- **Telas das salas:** folha clara (`RoomSheet.tsx`), cada sala com a sua cor. Recepção, Fichamento, Cozinha, Academia, Arsenal, Enfermaria e Pátio usam o painel padrão (`RoomBottomSheet.tsx`): metade da tela, sempre com a mesma altura, com abas, melhoria da sala, quatro números, item escolhido e grade. Cada item compra a própria melhoria: `LevelPanel.tsx` em Recepção e Fichamento, `EquipmentPanel.tsx` nas salas de apoio. Cozinha e Enfermaria mostram um espaço por cadeira ou leito e a fila de espera (`RoomStaff.tsx`).
 - **Demolição:** devolve metade da sala e das melhorias. É recusada com gente usando a sala.
 - **Laboratório:** ainda sem equipamentos para melhorar; os móveis são fixos.
 - **Gente nas salas:** cada sala tem funcionários próprios (`WORKERS`, em `SupportRoomProps.tsx`), que andam entre os móveis (`Worker.tsx`). São só visuais: não entram na equipe nem nas regras. O suspeito aparece no Interrogatório (`InterrogationProps.tsx`) enquanto uma etapa de interrogatório corre.

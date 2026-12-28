@@ -28,7 +28,7 @@ export function OfflineModal() {
       ]} /></div>
       <p className={`m-0 mt-2 text-center text-xs leading-4 font-semibold ${capped ? 'text-amber-800' : 'text-slate-600'}`}>
         {capped ? `Limite de ${duration(cap)} atingido.` : `Rende ${finePercent(offlineRate(level))} do normal, por até ${duration(cap)}.`}
-        {canGrow ? ' Melhore a Recepção para aumentar.' : capped && ' Volte antes para continuar rendendo.'}
+        {canGrow ? ' Melhore os Equipamentos da Recepção para aumentar.' : capped && ' Volte antes para continuar rendendo.'}
       </p>
     </Modal>
   );

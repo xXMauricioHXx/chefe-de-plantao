@@ -1,6 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { create } from 'zustand';
 import { BOOKING_LEVELS, CUSTODY, NPC, RECEPTION_LEVELS } from '../config/economy.ts';
+import { ROOM_ITEMS, spawnInterval } from '../config/roomItems.ts';
 import { WANTED_RULES } from '../config/wanted.ts';
 import { WAYPOINTS } from '../config/waypoints.ts';
 import { bringDetainee, createCar, createOfficer, isFollowing, updateCar, updateDetainee, updateOfficer, type Car } from './custody.ts';
@@ -86,7 +87,7 @@ let carIn: number = CUSTODY.firstCar;
 let citizenId = 0;
 let knownTiles = useMapStore.getState().tiles;
 
-const createOfficers = () => Array.from({ length: BOOKING_LEVELS[useGameStore.getState().bookingLevel].officers }, (_, n) => createOfficer(n));
+const createOfficers = () => Array.from({ length: ROOM_ITEMS.booking_officers.count(useGameStore.getState().roomItems.booking_officers) }, (_, n) => createOfficer(n));
 
 export const useNpcStore = create<NpcStoreState>()((set, get) => ({
   npcs: createOfficers(),
@@ -116,7 +117,7 @@ export const useNpcStore = create<NpcStoreState>()((set, get) => ({
     spawnIn = Math.max(0, spawnIn - dt);
     const arrivals: Npc[] = [];
     if (spawnIn === 0 && !npcs.some((n) => n.state === 'spawning')) {
-      spawnIn = RECEPTION_LEVELS[useGameStore.getState().receptionLevel].spawnInterval;
+      spawnIn = spawnInterval(useGameStore.getState().roomItems.reception_seats);
       const n = citizenId++;
       arrivals.push({
         id: `citizen_${n}`, kind: 'citizen', color: NPC.citizenColors[n % NPC.citizenColors.length], state: 'spawning',
@@ -124,9 +125,9 @@ export const useNpcStore = create<NpcStoreState>()((set, get) => ({
       });
     }
 
-    // Melhorar o fichamento contrata policiais.
+    // Policial comprado no Fichamento chega pela rua.
     const officers = npcs.filter((n) => n.kind === 'officer').length;
-    for (let n = officers; n < BOOKING_LEVELS[useGameStore.getState().bookingLevel].officers; n++) arrivals.push(createOfficer(n, true));
+    for (let n = officers; n < ROOM_ITEMS.booking_officers.count(useGameStore.getState().roomItems.booking_officers); n++) arrivals.push(createOfficer(n, true));
 
     updateBus(dt);
     // Sem lugar de espera no pátio, a próxima viatura aguarda fora de cena.

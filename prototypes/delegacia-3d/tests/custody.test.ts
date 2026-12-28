@@ -2,7 +2,8 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { BED_COSTS, BOOKING_LEVELS, BOOKING_MAX, CELL_IDS, CUSTODY, ECONOMY, type BookingLevel } from '../src/config/economy.ts';
-import { cellsIn, FIXTURES, BUS_QUEUE, PATROL, SLOTS, slotsAtLevel } from '../src/config/waypoints.ts';
+import { itemsAtLevels, ROOM_ITEMS } from '../src/config/roomItems.ts';
+import { cellsIn, FIXTURES, BUS_QUEUE, PATROL, SLOTS } from '../src/config/waypoints.ts';
 import { tileIndex } from '../src/store/grid.ts';
 import { useGameStore } from '../src/store/gameStore.ts';
 import { useMapStore } from '../src/store/mapStore.ts';
@@ -29,6 +30,9 @@ const HOLDING = SLOTS.filter((s) => s.type === 'holding').length;
 const upgradeBookingTo = (level: BookingLevel) => {
   useGameStore.setState({ money: 1e12 });
   while (game().bookingLevel < level) game().upgradeBooking();
+  // Os itens que a sala inteira trazia neste nível.
+  const items = itemsAtLevels(1, level);
+  for (const id of ['booking_desks', 'booking_officers'] as const) while (game().roomItems[id] < items[id]) game().upgradeRoomItem(id);
 };
 
 beforeEach(() => {
@@ -100,7 +104,7 @@ test('10 minutos com 1, 3 e 5 celas, de 1 a 3 camas e até o fichamento 40: ning
       assert.ok(jailed.length <= open);
       assert.equal(new Set(jailed.map((d) => `${d.x},${d.z}`)).size, jailed.length);
       const booked = detainees().filter((d) => d.state === 'being_booked');
-      assert.ok(booked.length <= slotsAtLevel('booking', level));
+      assert.ok(booked.length <= ROOM_ITEMS.booking_desks.count(game().roomItems.booking_desks));
       assert.equal(new Set(booked.map((d) => `${d.x},${d.z}`)).size, booked.length);
       assert.ok(detainees().filter((d) => d.state === 'arriving').length <= HOLDING);
       for (const n of npcs().filter((n) => n.kind !== 'citizen')) {
@@ -172,7 +176,7 @@ test('reiniciar e mudar o mapa no meio da escolta não travam', () => {
   assert.ok(game().transferred > 0);
 });
 
-test('melhorar o fichamento cobra, e policiais e mesas chegam nos níveis 4, 7 e 10', () => {
+test('melhorar o fichamento cobra; policiais e mesas comprados chegam na hora', () => {
   const desks = () => {
     const taken = ['a', 'b', 'c', 'd'].filter((id) => game().reserveSlot('booking', id)).length;
     ['a', 'b', 'c', 'd'].forEach((id) => game().releaseSlots(id));

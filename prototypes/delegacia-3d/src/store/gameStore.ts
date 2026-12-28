@@ -1,6 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { create } from 'zustand';
 import { BED_COSTS, BOOKING_LEVELS, BOOKING_MAX, CELL_IDS, CUSTODY, chiefLevel, ECONOMY, moneyScale, RECEPTION_LEVELS, RECEPTION_MAX, type BookingLevel, type ReceptionLevel } from '../config/economy.ts';
+import { itemsAtLevels, nextStepCost, type RoomItemId, type RoomItemSteps } from '../config/roomItems.ts';
 import { COUNTERS, FIXTURES, SLOTS, type InteractionSlot, type SlotType } from '../config/waypoints.ts';
 import { isSlotId, type TilePos, type ZoneConfig, type ZoneId } from '../config/zones.ts';
 import { tileIndex } from './grid.ts';
@@ -31,12 +32,16 @@ export interface Totals {
 export interface GameEconomyState extends Resources, Totals {
   receptionLevel: ReceptionLevel;
   bookingLevel: BookingLevel;
+  /** Passo de cada item comprado à parte: balcões, cadeiras, mesas e policiais. */
+  roomItems: RoomItemSteps;
   /** Camas de cada cela, por id. */
   beds: Readonly<Record<string, number>>;
-  /** Paga e sobe um nível; sem dinheiro ou no nível máximo, não faz nada. */
+  /** Paga e sobe um nível dos Equipamentos; sem dinheiro ou no nível máximo, não faz nada. */
   upgradeReception: () => void;
   /** O mesmo para o fichamento. */
   upgradeBooking: () => void;
+  /** O mesmo para um item comprado à parte. */
+  upgradeRoomItem: (id: RoomItemId) => void;
   /** Põe mais uma cama na cela. Trancada, cheia ou sem dinheiro, não faz nada. */
   addBed: (cellId: string) => void;
 }
@@ -48,13 +53,13 @@ export type PopupTone = 'service' | 'booking' | 'transfer' | 'spend';
 export interface Popup { id: number; x: number; z: number; text: string; tone: PopupTone }
 
 /** O que o save guarda do gameStore. */
-export type GameProgress = Pick<GameState, keyof Resources | keyof Totals | 'receptionLevel' | 'bookingLevel' | 'beds'>;
+export type GameProgress = Pick<GameState, keyof Resources | keyof Totals | 'receptionLevel' | 'bookingLevel' | 'roomItems' | 'beds'>;
 
 export interface GameState extends GameEconomyState {
   slots: readonly InteractionSlot[];
   popups: readonly Popup[];
   hasFreeSlot: (type: SlotType) => boolean;
-  /** Reserva a primeira vaga livre do tipo, já liberada pelo nível e pelas salas compradas. */
+  /** Reserva a primeira vaga livre do tipo, já liberada pelos itens e pelas salas compradas. */
   reserveSlot: (type: SlotType, npcId: string) => InteractionSlot | null;
   /** Libera as vagas do NPC; sem tipo, libera todas. */
   releaseSlots: (npcId: string, type?: SlotType) => void;
@@ -105,6 +110,7 @@ const initial = () => ({
   xp: 0,
   receptionLevel: 1,
   bookingLevel: 1,
+  roomItems: itemsAtLevels(1, 1),
   beds: oneBed(),
   served: 0,
   transferred: 0,
@@ -115,14 +121,19 @@ const initial = () => ({
   popups: [] as readonly Popup[],
 });
 
-/** Marca na grade os tiles dos móveis dos níveis dados. */
-function placeFurniture(level: ReceptionLevel, booking: BookingLevel) {
-  useMapStore.getState().setFurniture(new Map([...FIXTURES.filter((f) => (f.bookingLevel ?? 1) <= booking), ...COUNTERS.filter((c) => c.unlockedAtLevel <= level)]
+/** Marca na grade os tiles dos móveis já comprados. */
+function placeFurniture(items: RoomItemSteps) {
+  useMapStore.getState().setFurniture(new Map([...FIXTURES.filter((f) => (f.bookingDesk ?? 1) <= items.booking_desks), ...COUNTERS.filter((c) => c.step <= items.reception_desks)]
     .flatMap((c) => c.tiles.map((t): [number, string] => [tileIndex(t.x, t.z), c.id]))));
 }
 
-const freeSlot = ({ slots, receptionLevel, bookingLevel, beds }: GameState, type: SlotType) => slots.find((s) =>
-  s.type === type && !s.occupiedByNpcId && s.unlockedAtLevel <= (type === 'booking' ? bookingLevel : receptionLevel)
+/** Item que libera cada tipo de vaga; os demais tipos já vêm liberados. */
+const SLOT_ITEM: Partial<Record<SlotType, RoomItemId>> = { seat: 'reception_seats', service_desk: 'reception_desks', booking: 'booking_desks' };
+/** A vaga já foi comprada? */
+export const slotOwned = ({ type, step }: InteractionSlot, items: RoomItemSteps) => step <= (SLOT_ITEM[type] ? items[SLOT_ITEM[type]] : 1);
+
+const freeSlot = ({ slots, roomItems, beds }: GameState, type: SlotType) => slots.find((s) =>
+  s.type === type && !s.occupiedByNpcId && slotOwned(s, roomItems)
   && (!s.cell || s.cell.bed <= beds[s.cell.id])
   && (!s.zoneId || useMapStore.getState().zones.some((z) => z.id === s.zoneId && z.isUnlocked)));
 
@@ -151,7 +162,6 @@ export const useGameStore = create<GameState>()((set, get) => ({
     const cost = RECEPTION_LEVELS[next].upgradeCost;
     if (money < cost) return;
     set({ money: money - cost, receptionLevel: next });
-    placeFurniture(next, get().bookingLevel);
   },
   upgradeBooking: () => {
     const { money, bookingLevel } = get();
@@ -160,7 +170,13 @@ export const useGameStore = create<GameState>()((set, get) => ({
     const cost = BOOKING_LEVELS[next].upgradeCost;
     if (money < cost) return;
     set({ money: money - cost, bookingLevel: next });
-    placeFurniture(get().receptionLevel, next);
+  },
+  upgradeRoomItem: (id) => {
+    const { roomItems, spend } = get();
+    const cost = nextStepCost(id, roomItems[id]);
+    if (cost === null || !spend({ money: cost })) return;
+    set({ roomItems: { ...roomItems, [id]: roomItems[id] + 1 } });
+    placeFurniture(get().roomItems);
   },
   addBed: (cellId) => {
     const { beds, spend } = get();
@@ -218,10 +234,10 @@ export const useGameStore = create<GameState>()((set, get) => ({
   resetGame: (progress) => {
     const start = initial();
     // Campo a campo: o save tem dados que não são deste store.
-    const { money, gems, reputation, orderPoints, xp, receptionLevel, bookingLevel, beds, served, transferred, earned, calls, patrols } = progress ?? start;
-    set({ ...start, money, gems, reputation, orderPoints, xp, receptionLevel, bookingLevel, beds, served, transferred, earned, calls, patrols });
-    placeFurniture(receptionLevel, bookingLevel);
+    const { money, gems, reputation, orderPoints, xp, receptionLevel, bookingLevel, roomItems, beds, served, transferred, earned, calls, patrols } = progress ?? start;
+    set({ ...start, money, gems, reputation, orderPoints, xp, receptionLevel, bookingLevel, roomItems, beds, served, transferred, earned, calls, patrols });
+    placeFurniture(roomItems);
   },
 }));
 
-placeFurniture(1, 1);
+placeFurniture(initial().roomItems);

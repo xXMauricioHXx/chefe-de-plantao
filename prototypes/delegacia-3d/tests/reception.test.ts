@@ -1,11 +1,12 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { NPC, RECEPTION_LEVELS, RECEPTION_MAX, type ReceptionLevel } from '../src/config/economy.ts';
-import { COUNTERS, PATROL, SLOTS, slotsAtLevel, WAYPOINTS } from '../src/config/waypoints.ts';
+import { BOOKING_LEVELS, NPC, RECEPTION_LEVELS, RECEPTION_MAX, type ReceptionLevel } from '../src/config/economy.ts';
+import { desksBeforeSeats, itemsAtLevels, maxStep, nextStepCost, ROOM_ITEMS, spawnInterval } from '../src/config/roomItems.ts';
+import { COUNTERS, PATROL, SLOTS, WAYPOINTS } from '../src/config/waypoints.ts';
 import { ZONES } from '../src/config/zones.ts';
 import { buildGrid, tileIndex } from '../src/store/grid.ts';
-import { useGameStore } from '../src/store/gameStore.ts';
+import { slotOwned, useGameStore } from '../src/store/gameStore.ts';
 import { useMapStore } from '../src/store/mapStore.ts';
 import { useNpcStore } from '../src/store/npcStore.ts';
 import { findPath } from '../src/systems/pathfinding.ts';
@@ -25,6 +26,9 @@ const run = (seconds: number, check: () => void = () => {}) => {
 const upgradeTo = (level: ReceptionLevel) => {
   useGameStore.setState({ money: 1e12 });
   while (game().receptionLevel < level) game().upgradeReception();
+  // Os itens que a sala inteira trazia neste nível.
+  const items = itemsAtLevels(level, 1);
+  for (const id of ['reception_desks', 'reception_seats'] as const) while (game().roomItems[id] < items[id]) game().upgradeRoomItem(id);
 };
 const silenced = <T>(fn: () => T): [T, number] => {
   const original = console.warn;
@@ -62,10 +66,10 @@ test('A* sem caminho devolve [] com aviso; no próprio tile devolve só ele', ()
 test('em todos os níveis, vagas e ronda são alcançáveis e o balcão bloqueia', () => {
   for (let level = 1; level <= RECEPTION_MAX; level++) {
     upgradeTo(level);
-    const goals = [...SLOTS.filter((s) => s.unlockedAtLevel <= level && !s.zoneId), ...PATROL, WAYPOINTS.door_wait, WAYPOINTS.exit_point];
+    const goals = [...SLOTS.filter((s) => slotOwned(s, game().roomItems) && !s.zoneId), ...PATROL, WAYPOINTS.door_wait, WAYPOINTS.exit_point];
     for (const g of goals) assert.ok(findPath(map().tiles, WAYPOINTS.spawn_point, g).length > 0, `${g.x}, ${g.z}`);
     for (const c of COUNTERS) {
-      for (const t of c.tiles) assert.equal(map().tiles[tileIndex(t.x, t.z)].occupiedBy, c.unlockedAtLevel <= level ? c.id : undefined);
+      for (const t of c.tiles) assert.equal(map().tiles[tileIndex(t.x, t.z)].occupiedBy, c.step <= game().roomItems.reception_desks ? c.id : undefined);
     }
   }
 });
@@ -78,13 +82,14 @@ test('desbloquear uma sala mantém os móveis na grade', () => {
 });
 
 test('tabela de níveis e custo da melhoria', () => {
-  assert.deepEqual([1, 3, 4, 7, 10].map((l) => slotsAtLevel('seat', l)), [2, 2, 4, 6, 8]);
-  assert.deepEqual([1, 6, 7, 10].map((l) => slotsAtLevel('service_desk', l)), [1, 1, 2, 3]);
+  assert.deepEqual([1, 2, 3, 4].map(ROOM_ITEMS.reception_seats.count), [2, 4, 6, 8]);
+  assert.deepEqual([1, 2, 3].map(ROOM_ITEMS.reception_desks.count), [1, 2, 3]);
+  assert.deepEqual([1, 2, 3, 4].map(spawnInterval), [4, 3, 2, 1.5]);
   for (let l = 2; l <= RECEPTION_MAX; l++) {
     const [a, b] = [RECEPTION_LEVELS[l - 1], RECEPTION_LEVELS[l]];
-    assert.ok(b.upgradeCost > a.upgradeCost && b.payment > a.payment && (l > 10 || (b.serviceDuration < a.serviceDuration && b.spawnInterval < a.spawnInterval)), `nível ${l}`);
+    assert.ok(b.upgradeCost > a.upgradeCost && b.payment > a.payment && (l > 10 || b.serviceDuration < a.serviceDuration), `nível ${l}`);
   }
-  useGameStore.setState({ money: 200 });
+  useGameStore.setState({ money: RECEPTION_LEVELS[2].upgradeCost + 50 });
   game().upgradeReception();
   assert.deepEqual([game().money, game().receptionLevel], [50, 2]);
   game().upgradeReception();
@@ -93,6 +98,42 @@ test('tabela de níveis e custo da melhoria', () => {
   const { money } = game();
   game().upgradeReception();
   assert.equal(game().money, money, 'nível máximo não cobra');
+});
+
+test('cada item se compra sozinho: cobra o preço dele, não mexe nos outros e para no máximo', () => {
+  for (const id of ['reception_desks', 'reception_seats', 'booking_desks', 'booking_officers'] as const) {
+    game().resetGame();
+    const before = game().roomItems;
+    const cost = nextStepCost(id, 1)!;
+    useGameStore.setState({ money: cost - 1 });
+    game().upgradeRoomItem(id);
+    assert.deepEqual([game().money, game().roomItems], [cost - 1, before], 'sem dinheiro não compra');
+    useGameStore.setState({ money: cost + 5 });
+    game().upgradeRoomItem(id);
+    assert.deepEqual([game().money, game().roomItems, game().receptionLevel, game().bookingLevel], [5, { ...before, [id]: 2 }, 1, 1]);
+    useGameStore.setState({ money: 1e12 });
+    for (let i = 0; i < 10; i++) game().upgradeRoomItem(id);
+    assert.equal(game().roomItems[id], maxStep(id));
+    assert.equal(game().money, 1e12 - ROOM_ITEMS[id].costs.slice(1).reduce((sum: number, c) => sum + c, 0));
+  }
+});
+
+test('até o nível 10 a sala inteira custa cerca de 15% mais que quando melhorava junta', () => {
+  const total = (levels: Record<number, { upgradeCost: number }>, room: string) => {
+    const items = itemsAtLevels(10, 10);
+    const bought = Object.entries(ROOM_ITEMS).filter(([, i]) => i.room === room)
+      .flatMap(([id, i]) => (i.costs as readonly number[]).slice(0, items[id as keyof typeof items] - 1)).reduce((a, b) => a + b, 0);
+    return bought + Array.from({ length: 10 }, (_, i) => levels[i + 1].upgradeCost).reduce((a, b) => a + b, 0);
+  };
+  assert.deepEqual([total(RECEPTION_LEVELS, 'reception'), total(BOOKING_LEVELS, 'booking')], [93_250, 145_250]);
+});
+
+test('cadeira só é recomendada com balcões que deem conta, mas a compra continua livre', () => {
+  const needed = (desks: number, seats: number) => desksBeforeSeats({ ...game().roomItems, reception_desks: desks, reception_seats: seats });
+  assert.deepEqual([needed(1, 1), needed(2, 1), needed(2, 2), needed(2, 3), needed(3, 3), needed(1, 4)], [2, null, null, 3, null, null]);
+  useGameStore.setState({ money: 1e6 });
+  game().upgradeRoomItem('reception_seats');
+  assert.equal(game().roomItems.reception_seats, 2);
 });
 
 test('o primeiro cidadão passa por todos os estados e paga $25', () => {
@@ -117,7 +158,7 @@ test('em 5 minutos por nível: vagas nunca se repetem, ninguém trava e a fila n
     const ages = new Map<string, number>();
     const [, warnings] = silenced(() => run(300, () => {
       const held = game().slots.filter((s) => s.occupiedByNpcId);
-      assert.ok(held.every((s) => s.unlockedAtLevel <= level));
+      assert.ok(held.every((s) => slotOwned(s, game().roomItems)));
       assert.ok(held.every((s) => npcs().some((n) => n.id === s.occupiedByNpcId)), 'vaga presa por quem já saiu');
       const still = citizens().filter((n) => n.state === 'waiting' || n.state === 'being_served');
       assert.equal(new Set(still.map((n) => `${n.x},${n.z}`)).size, still.length, 'dois no mesmo lugar');

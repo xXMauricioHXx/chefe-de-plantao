@@ -66,14 +66,15 @@ const CELLS = SLOTS.filter((s) => s.cell?.bed === 1).map((s) => {
 /** Móveis do fichamento e das celas já liberadas. Tocar no fichamento chama `onSelect`; nas celas, `onSelectCells`. */
 export function CustodyFurniture({ onSelect, onSelectCells }: { onSelect: () => void; onSelectCells: () => void }) {
   const level = useGameStore((s) => s.bookingLevel);
+  const desks = useGameStore((s) => s.roomItems.booking_desks);
   const zones = useMapStore((s) => s.zones);
   const beds = useGameStore((s) => s.beds);
-  const booking = useMemo(() => [...BOOKING, ...(level >= DESK_2.unlockedAtLevel ? BOOKING_2 : []), ...(level >= DESK_3.unlockedAtLevel ? BOOKING_3 : [])], [level]);
+  const booking = useMemo(() => [...BOOKING, ...(desks >= DESK_2.step ? BOOKING_2 : []), ...(desks >= DESK_3.step ? BOOKING_3 : [])], [desks]);
   const started = useRef(false);
   useEffect(() => { started.current = true; }, []);
   return (
     <>
-      <Pop x={DESK_X + 0.5} z={DESK_Z + 1.5} trigger={level}><Boxes boxes={booking} roughness={0.8} /></Pop>
+      <Pop x={DESK_X + 0.5} z={DESK_Z + 1.5} trigger={level + desks}><Boxes boxes={booking} roughness={0.8} /></Pop>
       {CELLS.filter(({ zoneId }) => !zoneId || zones.some((z) => z.id === zoneId && z.isUnlocked)).map((c) => (
         <Pop key={c.id} x={c.x + 1} z={c.z + 0.5} trigger={beds[c.id]} onMount={started.current}><Boxes boxes={c.boxes[beds[c.id] - 1]} /></Pop>
       ))}

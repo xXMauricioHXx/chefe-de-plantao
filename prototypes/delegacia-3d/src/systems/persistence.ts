@@ -28,7 +28,7 @@ export function snapshot(): SaveData {
   const game = useGameStore.getState();
   const { zones } = useMapStore.getState();
   const { activeMissions, completed, rounds } = useMissionStore.getState();
-  const { money, gems, reputation, orderPoints, xp, receptionLevel, bookingLevel, beds, served, transferred, earned, calls: callsDone, patrols: patrolsDone } = game;
+  const { money, gems, reputation, orderPoints, xp, receptionLevel, bookingLevel, roomItems, beds, served, transferred, earned, calls: callsDone, patrols: patrolsDone } = game;
   const { members, wildcardTokens } = useStaffStore.getState();
   const { vehicles, nextVehicle, extraBays } = useFleetStore.getState();
   const { patrols, calls, nextCallAt, nextId, recentCalls } = useDispatchStore.getState();
@@ -40,7 +40,7 @@ export function snapshot(): SaveData {
   const { completedStepIds, tutorialEnabled } = useTutorialStore.getState();
   return {
     version: SAVE_VERSION,
-    money, gems, reputation, orderPoints, xp, receptionLevel, bookingLevel, beds, served, transferred, earned, calls: callsDone, patrols: patrolsDone,
+    money, gems, reputation, orderPoints, xp, receptionLevel, bookingLevel, roomItems, beds, served, transferred, earned, calls: callsDone, patrols: patrolsDone,
     unlockedZones: zones.filter((z) => z.isUnlocked && !z.unlockedByDefault && !z.slot).map((z) => z.id),
     slots: Object.fromEntries(zones.flatMap((z) => (z.slot?.owned ? [[z.id, z.slot]] : []))),
     missions: { activeMissions, completed, rounds },

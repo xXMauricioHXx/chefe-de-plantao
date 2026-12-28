@@ -1,18 +1,19 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { create } from 'zustand';
 import { BOOKING_LEVELS, OFFLINE, offlineCapHours, offlineRate, RECEPTION_LEVELS } from '../config/economy.ts';
-import { slotsAtLevel } from '../config/waypoints.ts';
+import { ROOM_ITEMS, spawnInterval } from '../config/roomItems.ts';
 import { totalBeds, transferGain, useGameStore } from './gameStore.ts';
 import { useMapStore } from './mapStore.ts';
 import { leadBuff } from './staffStore.ts';
 
-/** Dinheiro por minuto da recepção e da custódia, estimado pelos níveis, camas e chefes de agora. Chamados, patrulhas e casos ficam de fora. */
+/** Dinheiro por minuto da recepção e da custódia, estimado pelos níveis, itens, camas e chefes de agora. Chamados, patrulhas e casos ficam de fora. */
 export function incomePerMinute(): number {
-  const { receptionLevel, bookingLevel, beds } = useGameStore.getState();
-  const { serviceDuration, spawnInterval, payment } = RECEPTION_LEVELS[receptionLevel];
-  const desks = slotsAtLevel('service_desk', receptionLevel);
-  const served = Math.min(60 / spawnInterval, (desks * 60) / (serviceDuration * (1 - leadBuff('reception')) + OFFLINE.deskGap));
-  const { reward, officers } = BOOKING_LEVELS[bookingLevel];
+  const { receptionLevel, bookingLevel, roomItems, beds } = useGameStore.getState();
+  const { serviceDuration, payment } = RECEPTION_LEVELS[receptionLevel];
+  const desks = ROOM_ITEMS.reception_desks.count(roomItems.reception_desks);
+  const served = Math.min(60 / spawnInterval(roomItems.reception_seats), (desks * 60) / (serviceDuration * (1 - leadBuff('reception')) + OFFLINE.deskGap));
+  const { reward } = BOOKING_LEVELS[bookingLevel];
+  const officers = ROOM_ITEMS.booking_officers.count(roomItems.booking_officers);
   const moved = Math.min(totalBeds(beds, useMapStore.getState().zones) * OFFLINE.perBed, officers * OFFLINE.perOfficer);
   return served * payment + moved * (reward + transferGain(leadBuff('cells'), bookingLevel).money);
 }

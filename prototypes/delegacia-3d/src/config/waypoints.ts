@@ -1,5 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-import { BED_COSTS, type BookingLevel, type ReceptionLevel } from './economy.ts';
+import { BED_COSTS } from './economy.ts';
 import { PATIO_MARKS, type TilePos, type ZoneId } from './zones.ts';
 
 export type SlotType = 'seat' | 'service_desk' | 'holding' | 'booking' | 'cell';
@@ -13,8 +13,8 @@ export interface InteractionSlot {
   type: SlotType;
   x: number;
   z: number;
-  /** Nível que libera a vaga: do fichamento nas mesas dele, da recepção nas demais. */
-  unlockedAtLevel: number;
+  /** Passo do item (balcões, cadeiras ou mesas) que traz a vaga. Nas demais, sempre 1. */
+  step: number;
   /** Sala que precisa estar comprada; sem isto, a vaga já vem liberada. */
   zoneId?: ZoneId;
   /** Só nas celas: a qual pertence e que número de cama é, a partir de 1. */
@@ -36,12 +36,12 @@ export const TRANSFER_BUS_BAY: Stop = { x: 13, z: 40, guard: { x: 14, z: 39 } };
 /** Ao lado do ônibus. O primeiro é a porta; nos demais, espera quem chega com ela ocupada ou com o ônibus fora. */
 export const BUS_QUEUE: readonly Stop[] = [TRANSFER_BUS_BAY, ...[41, 42, 43, 44].map((z) => ({ x: 13, z, guard: { x: 14, z } }))];
 
-const seat = (n: number, x: number, z: number, unlockedAtLevel: number): InteractionSlot =>
-  ({ id: `seat_${n}`, type: 'seat', x, z, unlockedAtLevel, occupiedByNpcId: null });
-const desk = (n: number, x: number, z: number, unlockedAtLevel: number): InteractionSlot =>
-  ({ id: `desk_service_${n}`, type: 'service_desk', x, z, unlockedAtLevel, occupiedByNpcId: null });
-const custody = (type: SlotType, id: string, x: number, z: number, guard: TilePos, zoneId?: ZoneId, unlockedAtLevel = 1): InteractionSlot =>
-  ({ id, type, x, z, guard, zoneId, unlockedAtLevel, occupiedByNpcId: null });
+const seat = (n: number, x: number, z: number, step: number): InteractionSlot =>
+  ({ id: `seat_${n}`, type: 'seat', x, z, step, occupiedByNpcId: null });
+const desk = (n: number, x: number, z: number, step: number): InteractionSlot =>
+  ({ id: `desk_service_${n}`, type: 'service_desk', x, z, step, occupiedByNpcId: null });
+const custody = (type: SlotType, id: string, x: number, z: number, guard: TilePos, zoneId?: ZoneId, step = 1): InteractionSlot =>
+  ({ id, type, x, z, guard, zoneId, step, occupiedByNpcId: null });
 
 /** Uma vaga por cama. Cada detento para em um tile próprio; a cama extra é beliche. */
 const cell = (id: string, x: number, z: number, guard: TilePos, zoneId?: ZoneId): InteractionSlot[] => {
@@ -53,19 +53,19 @@ const cell = (id: string, x: number, z: number, guard: TilePos, zoneId?: ZoneId)
 
 export const SLOTS: readonly InteractionSlot[] = [
   desk(1, 7, 29, 1),
-  desk(2, 4, 29, 7),
-  desk(3, 10, 29, 10),
+  desk(2, 4, 29, 2),
+  desk(3, 10, 29, 3),
   seat(1, 4, 32, 1), seat(2, 3, 32, 1),
-  seat(3, 2, 32, 4), seat(4, 4, 34, 4),
-  seat(5, 3, 34, 7), seat(6, 2, 34, 7),
-  seat(7, 5, 32, 10), seat(8, 5, 34, 10),
+  seat(3, 2, 32, 2), seat(4, 4, 34, 2),
+  seat(5, 3, 34, 3), seat(6, 2, 34, 3),
+  seat(7, 5, 32, 4), seat(8, 5, 34, 4),
   // Ao lado da viatura: três podem esperar por um policial e uma cama.
   custody('holding', 'patrol_car_bay_1', 17, 41, { x: 18, z: 41 }),
   custody('holding', 'patrol_car_bay_2', 17, 43, { x: 18, z: 43 }),
   custody('holding', 'patrol_car_bay_3', 17, 39, { x: 18, z: 39 }),
   custody('booking', 'booking_desk', 18, 31, { x: 17, z: 31 }),
-  custody('booking', 'booking_desk_2', 15, 35, { x: 15, z: 34 }, undefined, 7),
-  custody('booking', 'booking_desk_3', 21, 35, { x: 20, z: 35 }, undefined, 10),
+  custody('booking', 'booking_desk_2', 15, 35, { x: 15, z: 34 }, undefined, 2),
+  custody('booking', 'booking_desk_3', 21, 35, { x: 20, z: 35 }, undefined, 3),
   // O policial para do lado de fora da grade.
   ...cell('cell_1', 15, 16, { x: 16, z: 19 }),
   ...cell('cell_2', 18, 16, { x: 19, z: 19 }, 'cells'),
@@ -78,10 +78,10 @@ export const SLOTS: readonly InteractionSlot[] = [
 export const cellsIn = (zoneId: ZoneId) => SLOTS.filter((s) => s.cell?.bed === 1 && s.zoneId === zoneId).length;
 
 /** Balcões: tiles que bloqueiam a passagem e onde fica a secretária. */
-export const COUNTERS: readonly { id: string; tiles: readonly TilePos[]; clerk: TilePos; unlockedAtLevel: number }[] = [
-  { id: 'counter_1', tiles: [{ x: 6, z: 28 }, { x: 7, z: 28 }, { x: 8, z: 28 }], clerk: { x: 7, z: 27 }, unlockedAtLevel: 1 },
-  { id: 'counter_2', tiles: [{ x: 3, z: 28 }, { x: 4, z: 28 }, { x: 5, z: 28 }], clerk: { x: 4, z: 27 }, unlockedAtLevel: 7 },
-  { id: 'counter_3', tiles: [{ x: 9, z: 28 }, { x: 10, z: 28 }, { x: 11, z: 28 }], clerk: { x: 10, z: 27 }, unlockedAtLevel: 10 },
+export const COUNTERS: readonly { id: string; tiles: readonly TilePos[]; clerk: TilePos; step: number }[] = [
+  { id: 'counter_1', tiles: [{ x: 6, z: 28 }, { x: 7, z: 28 }, { x: 8, z: 28 }], clerk: { x: 7, z: 27 }, step: 1 },
+  { id: 'counter_2', tiles: [{ x: 3, z: 28 }, { x: 4, z: 28 }, { x: 5, z: 28 }], clerk: { x: 4, z: 27 }, step: 2 },
+  { id: 'counter_3', tiles: [{ x: 9, z: 28 }, { x: 10, z: 28 }, { x: 11, z: 28 }], clerk: { x: 10, z: 27 }, step: 3 },
 ];
 
 const area = (xs: readonly number[], zs: readonly number[]) => zs.flatMap((z) => xs.map((x): TilePos => ({ x, z })));
@@ -89,16 +89,16 @@ const area = (xs: readonly number[], zs: readonly number[]) => zs.flatMap((z) =>
 /** Árvores do pátio. */
 export const TREES: readonly TilePos[] = [{ x: 22, z: 40 }, { x: 22, z: 44 }, { x: 2, z: 43 }];
 
-/** O que bloqueia a passagem além dos balcões. `bookingLevel` = só a partir daquele nível. A vaga da viatura fica reservada mesmo vazia. */
-export const FIXTURES: readonly { id: string; tiles: readonly TilePos[]; bookingLevel?: BookingLevel }[] = [
+/** O que bloqueia a passagem além dos balcões. `bookingDesk` = só com aquela mesa comprada. A vaga da viatura fica reservada mesmo vazia. */
+export const FIXTURES: readonly { id: string; tiles: readonly TilePos[]; bookingDesk?: number }[] = [
   { id: 'car_bay', tiles: area([15, 16], [39, 40, 41, 42, 43]) },
   { id: 'trees', tiles: TREES },
   { id: 'transfer_bus', tiles: area([10, 11, 12], [39, 40, 41, 42, 43, 44]) },
   { id: 'booking_computer', tiles: area([20, 21], [31]) },
   { id: 'booking_camera', tiles: [{ x: 18, z: 33 }] },
-  { id: 'booking_camera_2', tiles: [{ x: 17, z: 35 }], bookingLevel: 7 },
-  { id: 'booking_wall_3', tiles: area([20, 21, 22], [34]), bookingLevel: 10 },
-  { id: 'booking_camera_3', tiles: [{ x: 21, z: 36 }], bookingLevel: 10 },
+  { id: 'booking_camera_2', tiles: [{ x: 17, z: 35 }], bookingDesk: 2 },
+  { id: 'booking_wall_3', tiles: area([20, 21, 22], [34]), bookingDesk: 3 },
+  { id: 'booking_camera_3', tiles: [{ x: 21, z: 36 }], bookingDesk: 3 },
 ];
 
 const STREET_Z = 50.5;
@@ -120,6 +120,5 @@ export const PATROL: readonly TilePos[] = [
   { x: 11, z: 21 }, { x: 12, z: 28 }, { x: 11, z: 34 }, { x: 9, z: 31 }, { x: 3, z: 36 },
 ];
 
-/** Quantas vagas do tipo existem no nível dado. */
-export const slotsAtLevel = (type: SlotType, level: ReceptionLevel | BookingLevel) =>
-  SLOTS.filter((s) => s.type === type && s.unlockedAtLevel <= level).length;
+/** Quantas vagas do tipo existem no passo dado do item. */
+export const slotsAtStep = (type: SlotType, step: number) => SLOTS.filter((s) => s.type === type && s.step <= step).length;

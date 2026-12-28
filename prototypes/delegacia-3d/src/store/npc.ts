@@ -2,7 +2,7 @@
 import type { TilePos } from '../config/zones.ts';
 import { findPath } from '../systems/pathfinding.ts';
 import type { GridTile } from './grid.ts';
-import { useGameStore } from './gameStore.ts';
+import { slotOwned, useGameStore } from './gameStore.ts';
 import { useMapStore } from './mapStore.ts';
 
 export type CitizenState =
@@ -51,9 +51,9 @@ export const faceTo = (npc: Mover, to: TilePos) => { npc.angle = Math.atan2(to.x
 
 /** Traça o caminho até o destino. Falso se não houver. */
 export function goTo(npc: Mover, goal: TilePos): boolean {
-  const { slots, receptionLevel } = useGameStore.getState();
+  const { slots, roomItems } = useGameStore.getState();
   const isSeat = (t: GridTile) =>
-    slots.some((s) => s.type === 'seat' && s.unlockedAtLevel <= receptionLevel && s.x === t.x && s.z === t.z);
+    slots.some((s) => s.type === 'seat' && slotOwned(s, roomItems) && s.x === t.x && s.z === t.z);
   const path = findPath(useMapStore.getState().tiles, tileOf(npc), goal, isSeat);
   // O primeiro ponto é o tile onde ele já está.
   npc.path = path.length > 1 ? path.slice(1) : path;

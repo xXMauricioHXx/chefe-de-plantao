@@ -1,5 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-/** De 1 a RECEPTION_MAX. */
+/** Nível dos Equipamentos, que é o da sala. De 1 a RECEPTION_MAX. */
 export type ReceptionLevel = number;
 
 export interface ReceptionStats {
@@ -9,8 +9,6 @@ export interface ReceptionStats {
   serviceDuration: number;
   /** Dinheiro por atendimento. */
   payment: number;
-  /** Segundos entre a chegada de cidadãos. */
-  spawnInterval: number;
 }
 
 /** Lista na ordem dos níveis, lida pelo número do nível. Para ter mais níveis, basta acrescentar linhas. */
@@ -28,28 +26,34 @@ const LATE = { cost: 1.27, income: 1.12 } as const;
 export const moneyScale = (level: number) => LATE.income ** Math.max(0, level - HAND_LEVELS);
 /** Dois algarismos, para o preço caber no botão: 1.234.567 vira 1.200.000. */
 const tidy = (n: number) => { const unit = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return Math.round(n / unit) * unit; };
+/** De onde a curva LATE parte: o preço do nível 10 quando a sala melhorava inteira. */
+const LATE_BASE = { reception: 40_000, booking: 55_000 } as const;
+/** Os três últimos policiais custam metade de um nível cada. Estes níveis dos Equipamentos ficam mais baratos na mesma medida. */
+const OFFICER_SHARE = { until: 40, discount: 0.88 } as const;
+/** Preço de um policial, pela curva do nível dado. */
+export const officerCost = (level: number) => tidy((LATE_BASE.booking * LATE.cost ** (level - HAND_LEVELS)) / 2);
 /** Completa a tabela até ROOM_MAX a partir da última linha. */
-const extend = <T extends { upgradeCost: number }>(list: readonly T[], grow: (last: T, scale: number, level: number) => Partial<T>): T[] => {
+const extend = <T extends { upgradeCost: number }>(list: readonly T[], cost: (level: number) => number, grow: (last: T, scale: number) => Partial<T>): T[] => {
   const last = list[list.length - 1];
   return [...list, ...Array.from({ length: ROOM_MAX - list.length }, (_, i) => {
     const level = list.length + i + 1;
-    return { ...last, upgradeCost: tidy(last.upgradeCost * LATE.cost ** (i + 1)), ...grow(last, moneyScale(level), level) };
+    return { ...last, upgradeCost: tidy(cost(level) * LATE.cost ** (i + 1)), ...grow(last, moneyScale(level)) };
   })];
 };
 
-/** Preços e ritmo provisórios. Balcões e cadeiras de cada nível ficam no waypoints.ts. */
+/** Preços e ritmo provisórios. Balcões e cadeiras são comprados à parte, em roomItems.ts. */
 export const RECEPTION_LEVELS = byLevel(extend<ReceptionStats>([
-  { upgradeCost: 0, serviceDuration: 5, payment: 25, spawnInterval: 4 },
-  { upgradeCost: 150, serviceDuration: 4.5, payment: 30, spawnInterval: 3.7 },
-  { upgradeCost: 300, serviceDuration: 4, payment: 35, spawnInterval: 3.3 },
-  { upgradeCost: 600, serviceDuration: 3.5, payment: 40, spawnInterval: 3 },
-  { upgradeCost: 1200, serviceDuration: 3.2, payment: 46, spawnInterval: 2.7 },
-  { upgradeCost: 2500, serviceDuration: 2.8, payment: 53, spawnInterval: 2.3 },
-  { upgradeCost: 5000, serviceDuration: 2.5, payment: 60, spawnInterval: 2 },
-  { upgradeCost: 10000, serviceDuration: 2.3, payment: 70, spawnInterval: 1.8 },
-  { upgradeCost: 20000, serviceDuration: 2.1, payment: 82, spawnInterval: 1.7 },
-  { upgradeCost: 40000, serviceDuration: 2, payment: 95, spawnInterval: 1.5 },
-], (last, scale) => ({ payment: Math.round(last.payment * scale) })));
+  { upgradeCost: 0, serviceDuration: 5, payment: 25 },
+  { upgradeCost: 90, serviceDuration: 4.5, payment: 30 },
+  { upgradeCost: 170, serviceDuration: 4, payment: 35 },
+  { upgradeCost: 330, serviceDuration: 3.5, payment: 40 },
+  { upgradeCost: 660, serviceDuration: 3.2, payment: 46 },
+  { upgradeCost: 1400, serviceDuration: 2.8, payment: 53 },
+  { upgradeCost: 2700, serviceDuration: 2.5, payment: 60 },
+  { upgradeCost: 7500, serviceDuration: 2.3, payment: 70 },
+  { upgradeCost: 18000, serviceDuration: 2.1, payment: 82 },
+  { upgradeCost: 38000, serviceDuration: 2, payment: 95 },
+], () => LATE_BASE.reception, (last, scale) => ({ payment: Math.round(last.payment * scale) })));
 export const RECEPTION_MAX: ReceptionLevel = Object.keys(RECEPTION_LEVELS).length;
 
 export const ECONOMY = { startMoney: 500, startReputation: 0, reputationPerService: 1 } as const;
@@ -59,7 +63,7 @@ export const reputationForChief = (level: number) => 25 * level * (level - 1);
 
 export const chiefLevel = (reputation: number) => Math.floor((1 + Math.sqrt(1 + (4 * reputation) / 25)) / 2);
 
-/** De 1 a BOOKING_MAX. */
+/** Nível dos Equipamentos, que é o da sala. De 1 a BOOKING_MAX. */
 export type BookingLevel = number;
 
 export interface BookingStats {
@@ -69,25 +73,23 @@ export interface BookingStats {
   duration: number;
   /** Dinheiro por fichamento. */
   reward: number;
-  /** Policiais na delegacia. */
-  officers: number;
   /** Segundos entre uma viatura e outra, se houver lugar de espera no pátio. */
   carInterval: number;
 }
 
-/** As mesas de cada nível ficam em SLOTS, no waypoints.ts. Policiais chegam até o nível 40: são eles que dão conta de mais camas. */
+/** Mesas e policiais são comprados à parte, em roomItems.ts. */
 export const BOOKING_LEVELS = byLevel(extend<BookingStats>([
-  { upgradeCost: 0, duration: 4, reward: 30, officers: 2, carInterval: 18 },
-  { upgradeCost: 500, duration: 3.7, reward: 40, officers: 2, carInterval: 17 },
-  { upgradeCost: 1000, duration: 3.3, reward: 55, officers: 2, carInterval: 15 },
-  { upgradeCost: 2000, duration: 3, reward: 70, officers: 3, carInterval: 14 },
-  { upgradeCost: 3500, duration: 2.8, reward: 95, officers: 3, carInterval: 13 },
-  { upgradeCost: 6000, duration: 2.6, reward: 125, officers: 3, carInterval: 11 },
-  { upgradeCost: 10000, duration: 2.5, reward: 170, officers: 4, carInterval: 10 },
-  { upgradeCost: 18000, duration: 2.4, reward: 240, officers: 4, carInterval: 9 },
-  { upgradeCost: 32000, duration: 2.3, reward: 360, officers: 4, carInterval: 9 },
-  { upgradeCost: 55000, duration: 2.2, reward: 520, officers: 5, carInterval: 8 },
-], (last, scale, level) => ({ reward: Math.round(last.reward * scale), officers: last.officers + Math.min(3, Math.floor(level / 10) - 1) })));
+  { upgradeCost: 0, duration: 4, reward: 30, carInterval: 18 },
+  { upgradeCost: 300, duration: 3.7, reward: 40, carInterval: 17 },
+  { upgradeCost: 550, duration: 3.3, reward: 55, carInterval: 15 },
+  { upgradeCost: 1100, duration: 3, reward: 70, carInterval: 14 },
+  { upgradeCost: 1900, duration: 2.8, reward: 95, carInterval: 13 },
+  { upgradeCost: 3300, duration: 2.6, reward: 125, carInterval: 11 },
+  { upgradeCost: 5500, duration: 2.5, reward: 170, carInterval: 10 },
+  { upgradeCost: 14000, duration: 2.4, reward: 240, carInterval: 9 },
+  { upgradeCost: 28000, duration: 2.3, reward: 360, carInterval: 9 },
+  { upgradeCost: 50000, duration: 2.2, reward: 520, carInterval: 8 },
+], (level) => LATE_BASE.booking * (level <= OFFICER_SHARE.until ? OFFICER_SHARE.discount : 1), (last, scale) => ({ reward: Math.round(last.reward * scale) })));
 export const BOOKING_MAX: BookingLevel = Object.keys(BOOKING_LEVELS).length;
 
 /** Preço da 2ª e da 3ª cama de cada cela. Provisório. */

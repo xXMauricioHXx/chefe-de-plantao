@@ -3,8 +3,9 @@ import { create } from 'zustand';
 import { BED_COSTS, chiefLevel } from '../config/economy.ts';
 import { EQUIPMENT, EQUIPMENT_IDS, equipmentIn, type EquipmentId } from '../config/equipment.ts';
 import {
-  findMission, MISSION_CATEGORIES, MISSIONS, REPEATABLES, repeatMission, ROOM_PARTS, type MissionConfig, type MissionType,
+  findMission, MISSION_CATEGORIES, MISSIONS, REPEATABLES, repeatMission, type MissionConfig, type MissionType,
 } from '../config/missions.ts';
+import { ROOM_ITEMS } from '../config/roomItems.ts';
 import { HIRING } from '../config/staff.ts';
 import { missingRequirement, openCells, totalBeds, useGameStore, type GameState } from './gameStore.ts';
 import { useMapStore } from './mapStore.ts';
@@ -43,7 +44,7 @@ export interface MissionStatus { mission: MissionConfig; progress: number; done:
 
 /** O que as missões observam. */
 export interface MissionWorld {
-  game: Pick<GameState, 'served' | 'transferred' | 'earned' | 'calls' | 'patrols' | 'reputation' | 'receptionLevel' | 'bookingLevel' | 'beds'>;
+  game: Pick<GameState, 'served' | 'transferred' | 'earned' | 'calls' | 'patrols' | 'reputation' | 'receptionLevel' | 'bookingLevel' | 'roomItems' | 'beds'>;
   zones: ReturnType<typeof useMapStore.getState>['zones'];
   members: Record<string, StaffMember>;
 }
@@ -86,8 +87,9 @@ function progressOf(mission: MissionConfig, startedAt: number, w: MissionWorld):
     case 'build_support': return supportRooms(w.zones);
     case 'unlock_zone': return w.zones.some((z) => z.id === mission.zoneId && z.isUnlocked) ? 1 : 0;
     case 'room_part': {
-      const { room, count } = ROOM_PARTS[mission.part!];
-      return count(room === 'reception' ? w.game.receptionLevel : w.game.bookingLevel);
+      const part = mission.part!;
+      if (part === 'reception_equipment') return w.game.receptionLevel;
+      return part === 'booking_equipment' ? w.game.bookingLevel : ROOM_ITEMS[part].count(w.game.roomItems[part]);
     }
     case 'equipment_level': return equipmentAt(mission.equipment!, w.zones);
     default: return totalFor(mission.type, w)! - startedAt;

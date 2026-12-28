@@ -1,5 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-import { ROOM_PARTS, type MissionConfig } from '../config/missions.ts';
+import { roomOfPart, type MissionConfig } from '../config/missions.ts';
 import type { TilePos, ZoneConfig, ZoneId } from '../config/zones.ts';
 import { missingRequirement, type GameState } from '../store/gameStore.ts';
 import { lowestPrice, nextUpgrade } from './construction.ts';
@@ -17,7 +17,7 @@ const zonePanel = ({ id, bounds: b }: ZoneConfig): MissionDestination =>
 export function missionDestination({ type, zoneId, part, equipment }: MissionConfig, zones: readonly ZoneConfig[], game: Pick<GameState, 'reputation' | 'transferred'>): MissionDestination {
   switch (type) {
     case 'upgrade_booking': return { panel: 'booking' };
-    case 'room_part': return { panel: ROOM_PARTS[part!].room };
+    case 'room_part': return { panel: roomOfPart(part!) };
     case 'equipment_level': {
       const zone = zones.find((z) => z.slot?.room === EQUIPMENT[equipment!].room);
       return zone ? zonePanel(zone) : { panel: 'reception' };

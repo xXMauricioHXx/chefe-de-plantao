@@ -4,6 +4,7 @@ import { CALL_RULES, CALLS, type CallType } from '../config/calls.ts';
 import { CASES } from '../config/cases.ts';
 import { EQUIPMENT, equipmentIn } from '../config/equipment.ts';
 import { BED_COSTS, BOOKING_MAX, CELL_IDS, RECEPTION_MAX, type BookingLevel, type ReceptionLevel } from '../config/economy.ts';
+import { itemsAtLevels, maxStep, ROOM_ITEM_IDS, type RoomItemSteps } from '../config/roomItems.ts';
 import { findMission, MISSION_CATEGORIES, MISSIONS } from '../config/missions.ts';
 import { SUPPORT_ROOMS, type SupportRoomId } from '../config/rooms.ts';
 import { SECTOR_IDS, type SectorId } from '../config/sectorBuffs.ts';
@@ -32,6 +33,7 @@ export const SAVE_VERSION = 4;
 interface CoreSave extends Resources, Totals {
   receptionLevel: ReceptionLevel;
   bookingLevel: BookingLevel;
+  roomItems: RoomItemSteps;
   beds: Record<string, number>;
   /** Salas fixas compradas. Slots ficam em `slots`. */
   unlockedZones: ZoneId[];
@@ -83,6 +85,14 @@ const OLD_LEVELS: Record<number, number> = { 1: 1, 2: 4, 3: 7 };
 function readLevel(raw: unknown, version: unknown, max: number): number | null {
   if (!isCount(version) || version < 3) return isLevel(raw) ? OLD_LEVELS[raw] : null;
   return isCount(raw) && raw >= 1 && raw <= max ? raw : null;
+}
+
+/** Item ausente (save de quando a sala melhorava inteira) ou inválido: vale o que o nível da sala trazia. */
+function readRoomItems(raw: unknown, old: RoomItemSteps): RoomItemSteps {
+  return Object.fromEntries(ROOM_ITEM_IDS.map((id) => {
+    const step = isObject(raw) ? raw[id] : undefined;
+    return [id, isCount(step) && step >= 1 && step <= maxStep(id) ? step : old[id]];
+  })) as RoomItemSteps;
 }
 
 /** Celas de antes das camas extras, ou com número inválido, voltam a ter uma. */
@@ -262,7 +272,7 @@ export function parseSave(text: string | null): SaveData | null {
     || receptionLevel === null || bookingLevel === null || !Array.isArray(unlockedZones)) return null;
   return {
     version: SAVE_VERSION,
-    money, gems, reputation, served, transferred, receptionLevel, bookingLevel, beds: readBeds(d.beds),
+    money, gems, reputation, served, transferred, receptionLevel, bookingLevel, roomItems: readRoomItems(d.roomItems, itemsAtLevels(receptionLevel, bookingLevel)), beds: readBeds(d.beds),
     // Contagens criadas no formato 4.
     earned: isCount(d.earned) ? d.earned : 0, calls: isCount(d.calls) ? d.calls : 0, patrols: isCount(d.patrols) ? d.patrols : 0,
     orderPoints: isCount(d.orderPoints) ? d.orderPoints : 0,
