@@ -9,6 +9,7 @@ import { useMissionStore } from '../store/missionStore.ts';
 import { useMonetizationStore } from '../store/monetizationStore.ts';
 import { useNpcStore } from '../store/npcStore.ts';
 import { useOfflineStore } from '../store/offlineStore.ts';
+import { useRewardStore } from '../store/rewardStore.ts';
 import { useSeizureStore } from '../store/seizureStore.ts';
 import { useStaffStore } from '../store/staffStore.ts';
 import { useTutorialStore } from '../store/tutorialStore.ts';
@@ -98,6 +99,7 @@ export function applySave(data: SaveData | null) {
   useWantedStore.getState().resetWanted(data?.wanted);
   useSeizureStore.getState().resetSeizures(data?.seizures);
   useMonetizationStore.getState().resetAds(data?.ads);
+  useRewardStore.getState().resetRewards();
   useOfflineStore.getState().resetOffline(data?.offline);
   useTutorialStore.getState().loadTutorial(data?.tutorial);
   reconcile();

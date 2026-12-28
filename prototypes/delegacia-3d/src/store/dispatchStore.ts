@@ -171,7 +171,7 @@ export const useDispatchStore = create<DispatchState>()((set, get) => {
     const hurt = hurtText(injureTeam(call.officerIds, (m) => injuryRisk(m, config.task), call.endsAt, random).names);
     useStaffStore.getState().restTired(call.officerIds, call.endsAt);
     const vehicleBroken = call.vehicleId !== null && useFleetStore.getState().returnVehicle(call.vehicleId, config.wearRisk, call.endsAt, random);
-    const found = config.task === 'danger_call' ? seize('call', reward.money ?? 0, config.title, () => random() < CALL_RULES.seizureChance) : '';
+    const found = config.task === 'danger_call' ? seize('call', reward.money ?? 0, config.title, () => random() < CALL_RULES.seizureChance).text : '';
     addReport({ id: call.id, type: call.type, text: config.report + hurt + found, reward, tokens, vehicleBroken });
     notify({ icon: '📞', title: config.title, text: config.report + hurt + found + (tokens > 0 ? ` ${tokenText(tokens)}.` : '') + (vehicleBroken ? ' A viatura foi para a oficina.' : ''), reward });
   };

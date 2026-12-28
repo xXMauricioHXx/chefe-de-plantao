@@ -10,6 +10,7 @@ import { hasFreeCar, useFleetStore } from './fleetStore.ts';
 import { useGameStore } from './gameStore.ts';
 import { equipmentValue, hasRoom, roomName } from './mapStore.ts';
 import { useNoticeStore } from './noticeStore.ts';
+import { useRewardStore } from './rewardStore.ts';
 import { seize } from './seizureStore.ts';
 import { availableStaff, leadBuff, passiveValue, teamBoost, useStaffStore } from './staffStore.ts';
 import { failureRisk, hurtText, injureTeam, injuryRisk, investigationFactor, reserveTeam, strengthOfTeam, teamRisk } from './team.ts';
@@ -108,6 +109,8 @@ export function caseOf({ id, round }: Pick<CaseRecord, 'id' | 'round'>): CaseCon
 /** Casos à espera de decisão, do mais antigo para o mais novo. O telefone toca se houver algum. */
 export const newCases = (records: readonly CaseRecord[]) => records.filter((r) => r.status === 'new');
 export const activeCases = (records: readonly CaseRecord[]) => records.filter((r) => r.status === 'accepted' || r.status === 'in_progress');
+/** Os que ocupam um dos lugares de `CASE_RULES.maxOpen`. */
+export const openCases = (records: readonly CaseRecord[]) => [...newCases(records), ...activeCases(records)];
 export const closedCases = (records: readonly CaseRecord[]) => records.filter((r) => TRANSITIONS[r.status].length === 0);
 
 const closedAt = (record: CaseRecord) => record.history.at(-1)?.at ?? 0;
@@ -242,7 +245,7 @@ export const useCaseStore = create<CaseState>()((set, get) => {
     const clues = [...record.clues, ...step.clues.map((c) => c.text).filter((c) => !record.clues.includes(c))];
     if (record.step + 1 < steps.length) {
       update(record.id, { step: record.step + 1, running: null, clues }, endsAt, `Etapa concluída: ${step.objective}.${hurt}`);
-      notify({ icon: '🖥️', title, text: `Etapa concluída.${hurt} Escolha a equipe para a próxima: ${steps[record.step + 1].objective}.` });
+      notify({ icon: '🖥️', title, text: `Etapa ${record.step + 1} de ${steps.length} concluída ✓${hurt} Escolha a equipe para a próxima: ${steps[record.step + 1].objective}.` });
       return;
     }
     useGameStore.getState().credit(reward);
@@ -256,7 +259,15 @@ export const useCaseStore = create<CaseState>()((set, get) => {
     if (useful) set({ clueDue: !found });
     const seized = seize(tier, reward.money, title);
     const miss = useful && !found ? ' Sem pista de Procurado: o próximo caso resolvido traz uma.' : '';
-    notify({ icon: '✅', title: `Caso concluído: ${title}`, text: `+${tokens} fichas para cada policial da última etapa.${hurt}${seized}${miss}`, reward });
+    useRewardStore.getState().showReward({
+      icon: '✅', title: 'CASO CONCLUÍDO', subtitle: title,
+      items: [
+        { kind: 'money', amount: reward.money }, { kind: 'reputation', amount: reward.reputation }, { kind: 'xp', amount: reward.xp },
+        { kind: 'tokens', amount: tokens, officerIds }, ...(seized.item ? [{ kind: 'seized', item: seized.item.kind } as const] : []),
+        ...(found ? [{ kind: 'clue' } as const] : []),
+      ],
+      notes: `${hurt}${seized.item ? '' : seized.text}${miss}`.trim(),
+    });
     if (found) wanted.addClues(1, `O caso "${title}"`);
   };
 
@@ -310,7 +321,7 @@ export const useCaseStore = create<CaseState>()((set, get) => {
         notify({ icon: '⭐', title: `${CASE_TIERS[tier].minReputation} de reputação!`, text: `Novos casos mais complexos foram liberados na Sala do Chefe.` });
       }
       // Casos vêm da progressão: precisam de nível de chefe e de reputação. Primeiro os inéditos, na ordem da lista; depois voltam os encerrados há mais tempo.
-      if (now < get().nextCaseAt || chiefLevel(reputation) < CASE_RULES.minChiefLevel || newCases(get().records).length >= CASE_RULES.maxNew) return;
+      if (now < get().nextCaseAt || chiefLevel(reputation) < CASE_RULES.minChiefLevel || openCases(get().records).length >= CASE_RULES.maxOpen) return;
       const back = closedCases(get().records)
         .filter((r) => caseConfig(r.id).tier <= tier && closedAt(r) + minutes(CASE_RULES.repeatMinutes) <= now)
         .sort((a, b) => closedAt(a) - closedAt(b));

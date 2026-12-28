@@ -1,13 +1,14 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { create } from 'zustand';
 import { BED_COSTS, chiefLevel } from '../config/economy.ts';
-import { EQUIPMENT_IDS, equipmentIn } from '../config/equipment.ts';
+import { EQUIPMENT, EQUIPMENT_IDS, equipmentIn, type EquipmentId } from '../config/equipment.ts';
 import {
-  findMission, MISSION_CATEGORIES, MISSIONS, REPEATABLES, repeatMission, type MissionConfig, type MissionType,
+  findMission, MISSION_CATEGORIES, MISSIONS, REPEATABLES, repeatMission, ROOM_PARTS, type MissionConfig, type MissionType,
 } from '../config/missions.ts';
 import { HIRING } from '../config/staff.ts';
 import { missingRequirement, openCells, totalBeds, useGameStore, type GameState } from './gameStore.ts';
 import { useMapStore } from './mapStore.ts';
+import { useRewardStore } from './rewardStore.ts';
 import { staffConfig, useStaffStore, type StaffMember } from './staffStore.ts';
 
 export interface ActiveMission {
@@ -32,6 +33,8 @@ export type PartialMissionData = Omit<MissionData, 'activeMissions'> & { activeM
 export interface MissionState extends MissionData {
   /** Entrega o prêmio e põe a próxima missão no mesmo espaço. Se ela não acabou, não faz nada. */
   claim: (slot: number) => void;
+  /** Troca a missão que ficou impossível porque a sala dela foi demolida. Ela volta à fila. */
+  refreshMissions: () => void;
   /** Volta a um ponto salvo; sem dados, ao começo. Chamar depois de restaurar os outros stores. */
   restoreMissions: (data?: PartialMissionData) => void;
 }
@@ -52,6 +55,12 @@ const owned = (members: MissionWorld['members']) => Object.values(members).filte
 const equipmentLevels = (zones: MissionWorld['zones']) =>
   zones.reduce((sum, { slot }) => sum + EQUIPMENT_IDS.reduce((s, id) => s + (slot?.levels?.[id] ?? 1) - 1, 0), 0);
 const supportRooms = (zones: MissionWorld['zones']) => zones.filter((z) => z.slot?.room && z.isUnlocked).length;
+
+/** Nível do equipamento; 0 sem a sala pronta. */
+const equipmentAt = (id: EquipmentId, zones: MissionWorld['zones']) => {
+  const zone = zones.find((z) => z.isUnlocked && z.slot?.room === EQUIPMENT[id].room);
+  return zone ? zone.slot!.levels?.[id] ?? 1 : 0;
+};
 
 /** Total acumulado que a missão observa; null nas que olham a situação de agora. */
 export function totalFor(type: MissionType, { game, zones, members }: MissionWorld): number | null {
@@ -76,6 +85,11 @@ function progressOf(mission: MissionConfig, startedAt: number, w: MissionWorld):
     case 'add_beds': return totalBeds(w.game.beds, w.zones);
     case 'build_support': return supportRooms(w.zones);
     case 'unlock_zone': return w.zones.some((z) => z.id === mission.zoneId && z.isUnlocked) ? 1 : 0;
+    case 'room_part': {
+      const { room, count } = ROOM_PARTS[mission.part!];
+      return count(room === 'reception' ? w.game.receptionLevel : w.game.bookingLevel);
+    }
+    case 'equipment_level': return equipmentAt(mission.equipment!, w.zones);
     default: return totalFor(mission.type, w)! - startedAt;
   }
 }
@@ -87,11 +101,15 @@ export function missionStatus({ id, startedAt }: ActiveMission, w: MissionWorld)
 }
 
 /** Dá para cumprir agora, tendo dinheiro? Se não dá, a missão espera a vez dela. */
-function possible(mission: Pick<MissionConfig, 'type' | 'target' | 'zoneId'>, { game, zones, members }: MissionWorld): boolean {
+function possible(mission: Pick<MissionConfig, 'type' | 'target' | 'zoneId' | 'equipment'>, { game, zones, members }: MissionWorld): boolean {
   switch (mission.type) {
     case 'unlock_zone': return zones.some((z) => z.id === mission.zoneId && (z.isUnlocked || !missingRequirement(z, game)));
     case 'add_beds': return openCells(zones).reduce((sum, id) => sum + BED_COSTS[id].length + 1, 0) >= mission.target;
     case 'build_support': return zones.filter((z) => z.slot && (z.slot.room || !missingRequirement(z, game))).length >= mission.target;
+    case 'equipment_level': {
+      const { cappedBy } = EQUIPMENT[mission.equipment!];
+      return equipmentAt(mission.equipment!, zones) >= mission.target - 1 && (!cappedBy || equipmentAt(cappedBy, zones) >= mission.target);
+    }
     case 'hire_staff': return Object.values(members).some((m) => !m.owned && HIRING[staffConfig(m.id).rarity].chiefLevel <= chiefLevel(game.reputation));
     case 'evolve_staff': return owned(members).some((m) => m.stars < 5);
     case 'upgrade_equipment': return zones.some((z) => z.isUnlocked && z.slot?.room && equipmentIn(z.slot.room).some((id) => (z.slot!.levels?.[id] ?? 1) < 3));
@@ -99,16 +117,24 @@ function possible(mission: Pick<MissionConfig, 'type' | 'target' | 'zoneId'>, { 
   }
 }
 
-/** Próxima missão do espaço: a primeira da fila que dá para cumprir; sem nenhuma, uma sem fim. */
+/** Próxima missão do espaço: a primeira da fila que dá para cumprir; sem nenhuma, uma sem fim. Depois de um equipamento vem outro assunto, se houver. */
 function nextMission(slot: number, { completed, rounds }: Pick<MissionData, 'completed' | 'rounds'>, w: MissionWorld): ActiveMission {
   const category = MISSION_CATEGORIES[slot];
-  const queued = MISSIONS.find((m) => m.category === category && !completed.includes(m.id) && possible(m, w));
+  const open = MISSIONS.filter((m) => m.category === category && !completed.includes(m.id) && possible(m, w));
+  const last = completed.map(findMission).findLast((m) => m?.category === category);
+  const queued = (last?.type === 'equipment_level' && open.find((m) => m.type !== 'equipment_level')) || open[0];
   const templates = REPEATABLES[category];
   const round = rounds[slot];
   const turn = templates.map((_, i) => templates[(round + i) % templates.length]);
   const mission = queued ?? repeatMission(category, turn.find((t) => possible(t, w)) ?? templates.at(-1)!, round, w.game.receptionLevel);
   return { id: mission.id, startedAt: totalFor(mission.type, w) ?? 0 };
 }
+
+/** Só a de equipamento pode ficar impossível depois de começar: a sala dela pode ser demolida. */
+const stranded = ({ id }: ActiveMission, w: MissionWorld) => {
+  const mission = findMission(id)!;
+  return mission.type === 'equipment_level' && !possible(mission, w);
+};
 
 const replace = <T>(list: Trio<T>, slot: number, value: T) => list.map((item, i) => (i === slot ? value : item)) as unknown as Trio<T>;
 
@@ -117,12 +143,15 @@ function start(data?: PartialMissionData): MissionData {
   const { completed, rounds } = data ?? { completed: [], rounds: [0, 0, 0] as const };
   const activeMissions = MISSION_CATEGORIES.map((_, slot) => {
     const saved = data?.activeMissions[slot];
-    if (!saved) return nextMission(slot, { completed, rounds }, w);
+    if (!saved || stranded(saved, w)) return nextMission(slot, { completed, rounds }, w);
     // Se a contagem recomeçou (parte quebrada do save), a missão não pode ficar impossível.
     return { id: saved.id, startedAt: Math.min(saved.startedAt, totalFor(findMission(saved.id)!.type, w) ?? 0) };
   }) as unknown as MissionData['activeMissions'];
   return { activeMissions, completed, rounds };
 }
+
+/** Só missão que dá fichas abre a tela de recompensa. As outras mostram o ganho no próprio cartão. */
+export const hasRewardScreen = ({ reward }: MissionConfig) => (reward.wildcards ?? 0) > 0;
 
 export const useMissionStore = create<MissionState>()((set, get) => ({
   ...start(),
@@ -136,9 +165,17 @@ export const useMissionStore = create<MissionState>()((set, get) => ({
     // Paga antes de escolher: a reputação ganha pode liberar a próxima e não conta para ela.
     useGameStore.getState().credit({ money, reputation, gems });
     if (wildcards > 0) useStaffStore.getState().addWildcards(wildcards);
+    if (hasRewardScreen(mission)) useRewardStore.getState().showReward({
+      icon: '🏆', title: 'MISSÃO CUMPRIDA', subtitle: mission.title, notes: '',
+      items: [{ kind: 'money', amount: money }, { kind: 'reputation', amount: reputation }, { kind: 'gems', amount: gems }, { kind: 'wildcards', amount: wildcards }],
+    });
     const history = MISSIONS.some((m) => m.id === mission.id)
       ? { completed: [...completed, mission.id], rounds } : { completed, rounds: replace(rounds, slot, rounds[slot] + 1) };
     set({ ...history, activeMissions: replace(activeMissions, slot, nextMission(slot, history, world())) });
+  },
+  refreshMissions: () => {
+    const w = world();
+    set((s) => ({ activeMissions: s.activeMissions.map((m, slot) => (stranded(m, w) ? nextMission(slot, s, w) : m)) as unknown as MissionData['activeMissions'] }));
   },
   restoreMissions: (data) => set(start(data)),
 }));

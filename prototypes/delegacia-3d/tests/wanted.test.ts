@@ -9,8 +9,9 @@ import { useGameStore } from '../src/store/gameStore.ts';
 import { useMapStore } from '../src/store/mapStore.ts';
 import { useNoticeStore } from '../src/store/noticeStore.ts';
 import { useNpcStore } from '../src/store/npcStore.ts';
+import { useRewardStore } from '../src/store/rewardStore.ts';
 import { newMember, staffConfig, useStaffStore, type StaffMember } from '../src/store/staffStore.ts';
-import { calculateOperationOdds, trackedWanted, useWantedStore, wantedConfig, wantedStatus, wantedToStart } from '../src/store/wantedStore.ts';
+import { calculateOperationOdds, isRevealed, trackedWanted, useWantedStore, wantedConfig, wantedStatus, wantedToStart } from '../src/store/wantedStore.ts';
 import { advanceAll } from '../src/systems/gameClock.ts';
 import { applySave, snapshot } from '../src/systems/persistence.ts';
 import { parseSave } from '../src/systems/saveFormat.ts';
@@ -50,6 +51,16 @@ test('pistas vão para o procurado da vez, e o que sobra passa ao seguinte', () 
   wanted().addClues(4, 'Ana');
   assert.deepEqual([status(FIRST.id), wanted().records[SECOND.id].clues, trackedWanted(wanted().records, 0)], ['ready', 1, SECOND]);
   assert.deepEqual(useNoticeStore.getState().notices.map((n) => n.title), ['Dedos Leves foi localizado!', 'Pista: Fumaça (1/3)']);
+});
+
+test('o procurado só é revelado pela primeira pista, e continua conhecido depois de preso', () => {
+  const known = () => WANTED.filter((w) => isRevealed(wanted().records[w.id])).map((w) => w.id);
+  assert.deepEqual(known(), []);
+  wanted().addClues(1);
+  assert.deepEqual(known(), [FIRST.id]);
+  wanted().addClues(3);
+  assert.deepEqual(known(), [FIRST.id, SECOND.id]);
+  assert.ok(isRevealed({ clues: 0, running: null, capturedAt: NOW, report: null }));
 });
 
 test('sem ninguém para investigar, a pista fica guardada até a reputação abrir o próximo tier', () => {
@@ -246,7 +257,7 @@ test('sem pista em um caso, o próximo resolvido dá com certeza, mesmo depois d
   assert.deepEqual([clues(), cases().clueDue], [1, false]);
   solve(0.5);
   assert.deepEqual([clues(), cases().clueDue], [1, true]);
-  assert.match(useNoticeStore.getState().notices.at(-1)!.text, /próximo caso resolvido traz uma/);
+  assert.match(useRewardStore.getState().rewards.at(-1)!.notes, /próximo caso resolvido traz uma/);
   useCaseStore.setState({ nextCaseAt: NOW });
   const text = JSON.stringify(snapshot());
   applySave(null);

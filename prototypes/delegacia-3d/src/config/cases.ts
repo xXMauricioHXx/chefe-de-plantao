@@ -193,8 +193,8 @@ export const CASE_RULES = {
   minChiefLevel: 2,
   /** Minutos entre a chegada de um caso e outro. */
   intervalMinutes: 6,
-  /** Casos à espera de decisão ao mesmo tempo. */
-  maxNew: 3,
+  /** Casos abertos ao mesmo tempo: os que esperam decisão e os aceitos. Cheio, só chega outro quando um deles acaba ou é recusado. */
+  maxOpen: 3,
   /** Minutos entre o fim de um caso e a volta dele, quando não há inéditos. */
   repeatMinutes: 90,
   /** O que cada vez que o caso já foi resolvido soma à dificuldade e ao prêmio, até `maxRound` vezes. */

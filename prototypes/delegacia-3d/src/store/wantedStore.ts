@@ -12,6 +12,7 @@ import { useGameStore } from './gameStore.ts';
 import { equipmentLevel, equipmentValue, hasRoom } from './mapStore.ts';
 import { useNoticeStore } from './noticeStore.ts';
 import { useNpcStore } from './npcStore.ts';
+import { useRewardStore } from './rewardStore.ts';
 import { seize } from './seizureStore.ts';
 import { availableStaff, leadBuff, passiveValue, staffConfig, teamBoost, useStaffStore, type StaffMember } from './staffStore.ts';
 import { failureRisk, hurtText, injureTeam, injuryRisk, reserveTeam, strengthOfTeam } from './team.ts';
@@ -57,6 +58,9 @@ export function wantedStatus({ tier }: WantedConfig, { clues, running, capturedA
   if (reputation < WANTED_TIERS[tier].minReputation) return 'locked';
   return clues >= WANTED_TIERS[tier].clues ? 'ready' : 'tracking';
 }
+
+/** Já se sabe quem é? Antes da primeira pista, a lista mostra só uma interrogação. */
+export const isRevealed = ({ clues, running, capturedAt }: WantedRecord) => clues > 0 || running !== null || capturedAt !== null;
 
 /** Quem recebe a próxima pista: o primeiro da lista ainda sem todas. */
 export const trackedWanted = (records: WantedData['records'], reputation: number) =>
@@ -148,10 +152,17 @@ export const useWantedStore = create<WantedState>()((set, get) => {
     officerIds.forEach((id) => staff.addTokens(id, config.tokens));
     staff.addWildcards(wildcards);
     const jailed = useNpcStore.getState().deliverWanted();
-    const report = `Capturado por ${team}. ${jailed ? 'Está a caminho das celas.' : 'Sem cela livre, foi direto para a penitenciária.'}${hurt}${workshop}${seize(config.tier, money, config.alias)}`;
-    patch(config.id, { running: null, capturedAt: endsAt, report });
-    const extras = [`+${config.tokens} fichas por policial`, wildcards && `+${wildcards} coringa`, gems && `+${gems} gemas`].filter(Boolean).join(', ');
-    notify({ icon: '🚨', title: `${config.alias} capturado!`, text: `${report} ${extras}.`, reward: { money, reputation } });
+    const seized = seize(config.tier, money, config.alias);
+    const report = `Capturado por ${team}. ${jailed ? 'Está a caminho das celas.' : 'Sem cela livre, foi direto para a penitenciária.'}${hurt}${workshop}`;
+    patch(config.id, { running: null, capturedAt: endsAt, report: report + seized.text });
+    useRewardStore.getState().showReward({
+      icon: '🚨', title: 'PROCURADO CAPTURADO', subtitle: config.alias,
+      items: [
+        { kind: 'money', amount: money }, { kind: 'reputation', amount: reputation }, { kind: 'gems', amount: gems }, { kind: 'wildcards', amount: wildcards },
+        { kind: 'tokens', amount: config.tokens, officerIds }, ...(seized.item ? [{ kind: 'seized', item: seized.item.kind } as const] : []),
+      ],
+      notes: seized.item ? report : report + seized.text,
+    });
   };
 
   return {

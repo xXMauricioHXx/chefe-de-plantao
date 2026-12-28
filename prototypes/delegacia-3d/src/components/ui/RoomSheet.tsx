@@ -1,6 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { useState, type ReactNode } from 'react';
-import type { EquipmentId } from '../../config/equipment.ts';
 import type { SupportSlotId, ZoneConfig } from '../../config/zones.ts';
 import { leadOf, useStaffStore } from '../../store/staffStore.ts';
 import { demolishRoom, refundOf } from '../../systems/construction.ts';
@@ -12,16 +11,6 @@ import { useTutorialStep } from './useTutorialTriggers.ts';
 import { useConfirm } from './useConfirm.ts';
 
 export interface RoomModalProps { zone: ZoneConfig; onClose: () => void }
-
-export const EQUIPMENT_ICON: Record<EquipmentId, string> = {
-  coffee: '☕', pantry: '🥪', tables: '🪑',
-  punching_bag: '🥊', weights: '🏋️', treadmill: '🏃',
-  workbench: '🔫', vests: '🦺', ammo_safe: '🗄️', research: '📘',
-  beds: '🛏️', medicine: '💊', diagnosis: '🩺',
-  radio_console: '🎙️', phone_lines: '☎️', city_map: '🗺️',
-  shelves: '🗄️', seal_desk: '🏷️', evidence_locker: '🔐',
-  clue_board: '📌', profiles: '📇', detective_desks: '🗒️',
-};
 
 export const SHEET_HEADING = 'm-0 mb-1.5 flex justify-between text-xs font-bold text-slate-600 uppercase';
 

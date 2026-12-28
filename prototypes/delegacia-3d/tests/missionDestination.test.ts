@@ -13,6 +13,9 @@ beforeEach(() => applySave(null));
 test('cada missão abre o painel em que se cumpre', () => {
   assert.deepEqual(['reception_10', 'booking_3', 'beds_4', 'calls_1', 'patrols_1', 'hire_1', 'evolve_1', 'citizens_1'].map((id) => go(id).panel),
     ['reception', 'booking', 'cells', 'calls', 'patrol', 'hire', 'staff', 'reception']);
+  assert.deepEqual([go('reception_7').panel, go('booking_officers_3').panel], ['reception', 'booking']);
+  useMapStore.getState().setSlot('slot_2', { owned: true, room: 'gym', readyAt: null });
+  assert.equal((go('weights_2') as { id: string }).id, 'slot_2', 'equipamento leva à sala dele');
   assert.deepEqual(go('interrogation'), { panel: 'zone', id: 'interrogation', at: { x: 4.5, z: 12 } });
 });
 

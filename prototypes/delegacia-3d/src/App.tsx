@@ -13,6 +13,7 @@ import { GameHud } from './components/ui/GameHud.tsx';
 import { OfflineModal } from './components/ui/OfflineModal.tsx';
 import { PhoneCaseModal } from './components/ui/PhoneCaseModal.tsx';
 import { ReceptionPanel } from './components/ui/ReceptionPanel.tsx';
+import { RewardScreen } from './components/ui/RewardScreen.tsx';
 import { SecretaryTutorialOverlay } from './components/ui/SecretaryTutorialOverlay.tsx';
 import { StaffModal, type StaffScreen } from './components/ui/StaffModal.tsx';
 import { ChiefOfficeProps } from './components/scene/ChiefOfficeProps.tsx';
@@ -142,6 +143,7 @@ export function App() {
       {zoneChoice && <ExpansionModal choice={zoneChoice} onClose={() => setZoneChoice(null)} />}
       {guide === 'all' ? <GuideModal onClose={() => setGuide(null)} /> : guide && <SectorGuide id={guide} onClose={() => setGuide(null)} />}
       <OfflineModal />
+      <RewardScreen />
       <SecretaryTutorialOverlay />
     </main>
   );

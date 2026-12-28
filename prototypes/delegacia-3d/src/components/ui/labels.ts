@@ -2,7 +2,8 @@
 /** Textos compartilhados pelos painéis de frota e chamados. */
 import type { CallType, Reward } from '../../config/calls.ts';
 import type { ClueKind } from '../../config/cases.ts';
-import type { MissionConfig } from '../../config/missions.ts';
+import type { EquipmentId } from '../../config/equipment.ts';
+import type { MissionConfig, RoomPartId } from '../../config/missions.ts';
 import type { SupportRoomId } from '../../config/rooms.ts';
 import { fitOf, TASK_KINDS, TASKS } from '../../config/taskFit.ts';
 import { PASSIVES, PROFESSION, type PassiveEffect, type PassiveId, type Profession, type Rarity, type StaffRole, type StaffStatus, type Stars } from '../../config/staff.ts';
@@ -108,8 +109,29 @@ export const STAFF_STATUS_STYLE: Record<StaffStatus, string> = {
 export const starText = (stars: Stars) => '★'.repeat(stars) + '☆'.repeat(5 - stars);
 export const decimal = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 
+export const EQUIPMENT_ICON: Record<EquipmentId, string> = {
+  coffee: '☕', pantry: '🥪', tables: '🪑',
+  punching_bag: '🥊', weights: '🏋️', treadmill: '🏃',
+  workbench: '🔫', vests: '🦺', ammo_safe: '🗄️', research: '📘',
+  beds: '🛏️', medicine: '💊', diagnosis: '🩺',
+  radio_console: '🎙️', phone_lines: '☎️', city_map: '🗺️',
+  shelves: '🗄️', seal_desk: '🏷️', evidence_locker: '🔐',
+  clue_board: '📌', profiles: '📇', detective_desks: '🗒️',
+};
+/** Nome curto do equipamento, para o cartão de missão. */
+const EQUIPMENT_SHORT: Record<EquipmentId, string> = {
+  coffee: 'Café', pantry: 'Geladeiras', tables: 'Mesas', punching_bag: 'Sacos', weights: 'Musculação', treadmill: 'Esteiras',
+  workbench: 'Bancada', ammo_safe: 'Munição', vests: 'Coletes', research: 'Pesquisa', beds: 'Leitos', medicine: 'Remédios', diagnosis: 'Diagnóstico',
+  radio_console: 'Console', phone_lines: 'Linhas', city_map: 'Mapa', shelves: 'Prateleiras', seal_desk: 'Lacres', evidence_locker: 'Cofre',
+  clue_board: 'Quadro', profiles: 'Suspeitos', detective_desks: 'Mesas',
+};
+const PART_LABEL: Record<RoomPartId, { icon: string; text: string }> = {
+  reception_seats: { icon: '🪑', text: 'Cadeiras' }, reception_desks: { icon: '🛎️', text: 'Balcões' }, reception_equipment: { icon: '🖥️', text: 'Equip. Recepção' },
+  booking_desks: { icon: '🗂️', text: 'Mesas Fichamento' }, booking_officers: { icon: '👮', text: 'Policiais Fichamento' }, booking_equipment: { icon: '🖥️', text: 'Equip. Fichamento' },
+};
+
 /** Versão curta para o cartão do HUD. O título completo fica em `config/missions.ts`. */
-export function missionLabel({ type, target, title }: MissionConfig): { icon: string; text: string } {
+export function missionLabel({ type, target, title, part, equipment }: MissionConfig): { icon: string; text: string } {
   switch (type) {
     case 'serve_citizens': return { icon: '🧍', text: 'Civis' };
     case 'process_detainees': return { icon: '⛓️', text: 'Detentos' };
@@ -124,6 +146,8 @@ export function missionLabel({ type, target, title }: MissionConfig): { icon: st
     case 'build_support': return { icon: '🏗️', text: 'Sala de apoio' };
     case 'upgrade_reception': return { icon: '🛎️', text: `Recepção nv.\u00a0${target}` };
     case 'upgrade_booking': return { icon: '📸', text: `Fichamento nv.\u00a0${target}` };
+    case 'room_part': return PART_LABEL[part!];
+    case 'equipment_level': return { icon: EQUIPMENT_ICON[equipment!], text: `${EQUIPMENT_SHORT[equipment!]} nv.\u00a0${target}` };
     case 'unlock_zone': return { icon: '🏗️', text: title.replace(/^Construir (as|a|o) /, '') };
   }
 }

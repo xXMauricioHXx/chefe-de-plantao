@@ -1,6 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { useState } from 'react';
-import { caseConfig, newCases, phoneView, useCaseStore, type PhoneView } from '../../store/caseStore.ts';
+import { CASE_RULES } from '../../config/cases.ts';
+import { caseConfig, newCases, openCases, phoneView, useCaseStore, type PhoneView } from '../../store/caseStore.ts';
 import { CaseDecision } from './CaseDecision.tsx';
 import { Modal } from './Modal.tsx';
 import { CluePill, Gains, Pill } from './Pills.tsx';
@@ -34,7 +35,8 @@ function CaseCard({ view, now, onDecided, onDetails }: { view: PhoneView; now: n
 
 /** Todos os casos à espera de decisão, do mais antigo para o mais novo. */
 export function PhoneCaseModal({ onOpenComputer, onClose }: { onOpenComputer: (id?: string) => void; onClose: () => void }) {
-  const queue = newCases(useCaseStore((s) => s.records));
+  const records = useCaseStore((s) => s.records);
+  const queue = newCases(records);
   const now = useNow(queue.length > 0);
   const [last, setLast] = useState<{ id: string; status: 'accepted' | 'rejected' } | null>(null);
   const { count: pending, stuck } = usePending();
@@ -55,7 +57,7 @@ export function PhoneCaseModal({ onOpenComputer, onClose }: { onOpenComputer: (i
           </div>
         )}
         {queue.length === 0 && (
-          <div className="grid justify-items-center gap-1 py-6 text-center text-sm text-slate-600"><span aria-hidden className="text-3xl leading-10">📵</span>Nenhum caso novo aguardando decisão.</div>
+          <div className="grid justify-items-center gap-1 py-6 text-center text-sm text-slate-600"><span aria-hidden className="text-3xl leading-10">📵</span>{openCases(records).length >= CASE_RULES.maxOpen ? `Limite de ${CASE_RULES.maxOpen} casos abertos. Conclua um para receber outro.` : 'Nenhum caso novo aguardando decisão.'}</div>
         )}
         {queue.length > 0 && (
           <ul className="m-0 grid list-none grid-cols-1 gap-2.5 p-0">

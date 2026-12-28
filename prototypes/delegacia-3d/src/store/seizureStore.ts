@@ -62,11 +62,11 @@ export const useSeizureStore = create<SeizureState>()((set, get) => ({
 }));
 
 /**
- * Apreensão de um trabalho que pagou `money`. Devolve a frase para o aviso; vazia sem a sala ou sem apreensão.
+ * Apreensão de um trabalho que pagou `money`. Devolve o item e a frase para o aviso; vazia sem a sala ou sem apreensão.
  * Casos e Procurados sempre trazem algo; `chance` serve para os chamados e só é sorteada com a sala pronta.
  */
-export function seize(source: SeizureSource, money: number, from: string, chance: () => boolean = () => true): string {
-  if (!hasRoom('evidence') || !chance()) return '';
+export function seize(source: SeizureSource, money: number, from: string, chance: () => boolean = () => true): { item: SeizedItem | null; text: string } {
+  if (!hasRoom('evidence') || !chance()) return { item: null, text: '' };
   const item = useSeizureStore.getState().store(source, Math.round(money * SEIZURE_RULES.valueShare), from);
-  return item ? ` Apreensão guardada: ${SEIZED_ITEMS[item.kind].name}.` : ' As prateleiras de Provas estão cheias, e a apreensão se perdeu.';
+  return { item, text: item ? ` Apreensão guardada: ${SEIZED_ITEMS[item.kind].name}.` : ' As prateleiras de Provas estão cheias, e a apreensão se perdeu.' };
 }

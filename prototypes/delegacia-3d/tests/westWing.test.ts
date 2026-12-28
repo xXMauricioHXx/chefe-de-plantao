@@ -130,10 +130,10 @@ test('toda origem tem itens, e cada item tem uma origem conhecida', () => {
 });
 
 test('sem a sala nada é guardado; cheia, a próxima apreensão se perde e o aviso diz', () => {
-  assert.equal(seize(1, 1000, 'Caso'), '');
+  assert.equal(seize(1, 1000, 'Caso').text, '');
   open('evidence');
-  for (let i = 0; i < 6; i++) assert.match(seize(1, 1000, 'Caso'), /guardada/);
-  assert.match(seize(3, 1000, 'Caso'), /cheias/);
+  for (let i = 0; i < 6; i++) assert.match(seize(1, 1000, 'Caso').text, /guardada/);
+  assert.match(seize(3, 1000, 'Caso').text, /cheias/);
   assert.equal(seizures().items.length, 6);
   assert.ok(seizures().items.every((i) => i.value === 1000 * SEIZURE_RULES.valueShare));
 });

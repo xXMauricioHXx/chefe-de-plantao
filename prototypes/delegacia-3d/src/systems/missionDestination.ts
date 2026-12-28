@@ -1,9 +1,9 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-import type { MissionConfig } from '../config/missions.ts';
+import { ROOM_PARTS, type MissionConfig } from '../config/missions.ts';
 import type { TilePos, ZoneConfig, ZoneId } from '../config/zones.ts';
 import { missingRequirement, type GameState } from '../store/gameStore.ts';
 import { lowestPrice, nextUpgrade } from './construction.ts';
-import { equipmentIn } from '../config/equipment.ts';
+import { EQUIPMENT, equipmentIn } from '../config/equipment.ts';
 
 /** Painel em que a missão se cumpre. `zone` é uma sala de apoio, um espaço livre ou uma área à venda. */
 export type MissionDestination =
@@ -14,9 +14,14 @@ const zonePanel = ({ id, bounds: b }: ZoneConfig): MissionDestination =>
   ({ panel: 'zone', id, at: { x: (b.xStart + b.xEnd - 1) / 2, z: (b.zStart + b.zEnd - 1) / 2 } });
 
 /** Para onde a missão leva o jogador. */
-export function missionDestination({ type, zoneId }: MissionConfig, zones: readonly ZoneConfig[], game: Pick<GameState, 'reputation' | 'transferred'>): MissionDestination {
+export function missionDestination({ type, zoneId, part, equipment }: MissionConfig, zones: readonly ZoneConfig[], game: Pick<GameState, 'reputation' | 'transferred'>): MissionDestination {
   switch (type) {
     case 'upgrade_booking': return { panel: 'booking' };
+    case 'room_part': return { panel: ROOM_PARTS[part!].room };
+    case 'equipment_level': {
+      const zone = zones.find((z) => z.slot?.room === EQUIPMENT[equipment!].room);
+      return zone ? zonePanel(zone) : { panel: 'reception' };
+    }
     case 'process_detainees': case 'add_beds': return { panel: 'cells' };
     case 'complete_calls': return { panel: 'calls' };
     case 'complete_patrols': return { panel: 'patrol' };

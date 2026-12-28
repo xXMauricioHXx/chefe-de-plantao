@@ -302,16 +302,21 @@ test('caso só muda de estado pelos caminhos permitidos', () => {
   assert.equal(cases().acceptCase('missing_bikes', NOW).ok, false);
 });
 
-test('casos novos entram na fila sem substituir os que esperam, e a fila tem limite', () => {
+test('no máximo 3 casos abertos: aceitar não abre lugar, encerrar sim, e chega um de cada vez', () => {
   useGameStore.setState({ reputation: 600 });
   const arrive = (i: number) => cases().advanceCases(NOW + i * CASE_RULES.intervalMinutes * MIN, () => 0.5);
   const queue = () => newCases(cases().records).map((r) => r.id);
   const ids = CASES.map((c) => c.id);
   for (let i = 0; i < CASES.length; i++) arrive(i);
-  assert.deepEqual(queue(), ids.slice(0, CASE_RULES.maxNew));
+  assert.deepEqual(queue(), ids.slice(0, CASE_RULES.maxOpen));
   cases().acceptCase(ids[0], NOW);
   arrive(CASES.length);
-  assert.deepEqual(queue(), ids.slice(1, CASE_RULES.maxNew + 1), 'abriu lugar, chega o próximo');
+  assert.deepEqual(queue(), ids.slice(1, CASE_RULES.maxOpen), 'o aceito ainda ocupa lugar');
+  cases().rejectCase(ids[1], NOW);
+  cases().rejectCase(ids[2], NOW);
+  arrive(CASES.length);
+  arrive(CASES.length);
+  assert.deepEqual(queue(), [ids[3]], 'dois lugares livres, mas só chega um por intervalo');
   assert.equal(cases().receiveCase('missing_bikes', NOW).ok, false);
 });
 

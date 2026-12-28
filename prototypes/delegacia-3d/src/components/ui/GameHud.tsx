@@ -6,7 +6,7 @@ import { newCases, useCaseStore } from '../../store/caseStore.ts';
 import { useDispatchStore } from '../../store/dispatchStore.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { useMapStore } from '../../store/mapStore.ts';
-import { missionStatus, useMissionStore, type MissionStatus } from '../../store/missionStore.ts';
+import { hasRewardScreen, missionStatus, useMissionStore, type MissionStatus } from '../../store/missionStore.ts';
 import { readyToEvolve, useStaffStore } from '../../store/staffStore.ts';
 import { readyWanted, useWantedStore } from '../../store/wantedStore.ts';
 import { compactDollars, dollars, missionLabel } from './labels.ts';
@@ -64,7 +64,7 @@ function MissionCard({ slot, status: { mission, progress, done }, onOpen }: { sl
         {done
           ? (
             <button data-tutorial-id="mission-claim" className="h-4.5 min-h-0 rounded-md bg-[#3d7a2a] p-0 text-[11px] leading-none font-bold after:absolute after:inset-0"
-              aria-label={`Resgatar: ${mission.title}`} onClick={() => { setPaid(mission); claim(slot); }}>RESGATAR</button>
+              aria-label={`Resgatar: ${mission.title}`} onClick={() => { if (!hasRewardScreen(mission)) setPaid(mission); claim(slot); }}>RESGATAR</button>
           )
           : <span className="flex h-4.5 items-center gap-1"><Meter value={progress / mission.target} /><b className="text-[10px] whitespace-nowrap tabular-nums">{amount(progress)}/{amount(mission.target)}</b></span>}
         <span className="flex items-center justify-between gap-0.5 text-[10px] font-bold whitespace-nowrap">
@@ -77,7 +77,7 @@ function MissionCard({ slot, status: { mission, progress, done }, onOpen }: { sl
       {paid && (
         <span key={paid.id} className="popup pointer-events-none absolute inset-x-0 top-full z-10 mt-1 grid justify-items-center text-base leading-tight" onAnimationEnd={() => setPaid(null)}>
           <span>+{dollars(paid.reward.money)}</span>
-          <small className="text-xs text-[#ffd24a]">+{paid.reward.reputation} Rep{paid.reward.gems ? ` 💎${paid.reward.gems}` : ''}{paid.reward.wildcards ? ` 🃏${paid.reward.wildcards}` : ''}</small>
+          <small className="text-xs text-[#ffd24a]">+{paid.reward.reputation} Rep{paid.reward.gems ? ` 💎${paid.reward.gems}` : ''}</small>
         </span>
       )}
     </li>

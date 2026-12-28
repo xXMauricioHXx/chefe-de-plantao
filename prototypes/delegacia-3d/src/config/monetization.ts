@@ -6,6 +6,9 @@ export const AD_DAILY_LIMIT: Record<AdType, number> = {
   speed_operation: 5, speed_build: 5, extra_reward: 3, fast_heal: 3, offline_double: 2,
 };
 
+/** Duração do anúncio de teste, em segundos. */
+export const AD_SECONDS = 5;
+
 /** Parte do tempo restante que um anúncio corta. */
 export const AD_TIME_CUT = 0.5;
 

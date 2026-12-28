@@ -1,5 +1,8 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { BOOKING_LEVELS, moneyScale, RECEPTION_LEVELS, RECEPTION_MAX } from './economy.ts';
+import { EQUIPMENT, EQUIPMENT_IDS, type EquipmentId } from './equipment.ts';
+import { SUPPORT_ROOMS } from './rooms.ts';
+import { slotsAtLevel } from './waypoints.ts';
 import type { ZoneId } from './zones.ts';
 
 /** Uma categoria por espaço da faixa, sempre nesta ordem. */
@@ -11,8 +14,19 @@ export type CountedType =
   | 'serve_citizens' | 'earn_money' | 'process_detainees' | 'complete_calls' | 'complete_patrols'
   | 'hire_staff' | 'evolve_staff' | 'upgrade_equipment' | 'earn_reputation';
 /** Olham a situação de agora: o que já foi comprado antes vale na hora. */
-export type StateType = 'upgrade_reception' | 'upgrade_booking' | 'add_beds' | 'build_support' | 'unlock_zone';
+export type StateType = 'upgrade_reception' | 'upgrade_booking' | 'add_beds' | 'build_support' | 'unlock_zone' | 'room_part' | 'equipment_level';
 export type MissionType = CountedType | StateType;
+
+/** Itens da Recepção e do Fichamento. Eles crescem com o nível da sala: `count` diz quanto há em cada nível. */
+export const ROOM_PARTS = {
+  reception_seats: { room: 'reception', count: (level: number) => slotsAtLevel('seat', level) },
+  reception_desks: { room: 'reception', count: (level: number) => slotsAtLevel('service_desk', level) },
+  reception_equipment: { room: 'reception', count: (level: number) => level },
+  booking_desks: { room: 'booking', count: (level: number) => slotsAtLevel('booking', level) },
+  booking_officers: { room: 'booking', count: (level: number) => BOOKING_LEVELS[level].officers },
+  booking_equipment: { room: 'booking', count: (level: number) => level },
+} as const satisfies Record<string, { room: 'reception' | 'booking'; count: (level: number) => number }>;
+export type RoomPartId = keyof typeof ROOM_PARTS;
 
 export interface MissionReward {
   money: number;
@@ -33,6 +47,10 @@ export interface MissionConfig {
   reward: MissionReward;
   /** Só em `unlock_zone`. */
   zoneId?: ZoneId;
+  /** Só em `room_part`. */
+  part?: RoomPartId;
+  /** Só em `equipment_level`. */
+  equipment?: EquipmentId;
 }
 
 /** Máximo de gemas que todas as missões juntas podem dar. Só marcos dão gemas, o bastante para o jogador experimentar a aceleração. */
@@ -43,13 +61,37 @@ const queue = (category: MissionCategory) =>
     ({ id, title, category, type, target, reward: { money, reputation, ...extra }, zoneId });
 const [economy, policing, growth] = MISSION_CATEGORIES.map(queue);
 
-/** Do nível 12 ao último, de dois em dois, uma missão por sala. O prêmio é uma parte do preço do nível pedido. */
+/** Missão de um item da Recepção ou do Fichamento. */
+const roomPart = (part: RoomPartId, ...rest: [id: string, title: string, target: number, money: number, reputation: number]): MissionConfig => {
+  const [id, title, target, money, reputation] = rest;
+  return { ...growth(id, title, 'room_part', target, money, reputation), part };
+};
+
+/** Um equipamento por missão, nos níveis 2 e 3, do mais barato ao mais caro. O prêmio é uma parte do preço da melhoria. */
+const equipmentMissions = EQUIPMENT_IDS.flatMap((equipment) => {
+  const { name, room, costs } = EQUIPMENT[equipment];
+  return costs.map((cost, i) => ({
+    cost, mission: { ...growth(`${equipment}_${i + 2}`, `${SUPPORT_ROOMS[room].name}: ${name} no nível ${i + 2}`, 'equipment_level', i + 2, Math.round(cost * 0.3), 4 + 2 * i), equipment },
+  }));
+}).sort((a, b) => a.cost - b.cost);
+const equipmentBetween = (from: number, to: number) => equipmentMissions.filter(({ cost }) => cost > from && cost <= to).map(({ mission }) => mission);
+
+/** Do nível 12 ao último, de dois em dois, uma missão por sala, alternando a sala inteira e os itens dela. O prêmio é uma parte do preço do nível pedido. */
 function lateGrowth() {
   const share = (cost: number) => Math.round(cost * 0.15);
-  return Array.from({ length: (RECEPTION_MAX - 10) / 2 }, (_, i) => 12 + 2 * i).flatMap((level) => [
-    growth(`reception_${level}`, `Recepção no nível ${level}`, 'upgrade_reception', level, share(RECEPTION_LEVELS[level].upgradeCost), 30 + level),
-    growth(`booking_${level}`, `Fichamento no nível ${level}`, 'upgrade_booking', level, share(BOOKING_LEVELS[level].upgradeCost), 30 + level),
-  ]);
+  return Array.from({ length: (RECEPTION_MAX - 10) / 2 }, (_, i) => 12 + 2 * i).flatMap((level) => {
+    const [reception, booking] = [share(RECEPTION_LEVELS[level].upgradeCost), share(BOOKING_LEVELS[level].upgradeCost)];
+    const { count } = ROOM_PARTS.booking_officers;
+    const item = level % 4 === 2;
+    return [
+      item ? roomPart('reception_equipment', `reception_${level}`, `Recepção: equipamentos no nível ${level}`, level, reception, 30 + level)
+        : growth(`reception_${level}`, `Recepção no nível ${level}`, 'upgrade_reception', level, reception, 30 + level),
+      // Nos níveis que trazem mais gente, a missão é o policial novo.
+      count(level) > count(level - 1) ? roomPart('booking_officers', `booking_${level}`, `Fichamento: ter ${count(level)} policiais`, count(level), booking, 30 + level)
+        : item ? roomPart('booking_equipment', `booking_${level}`, `Fichamento: equipamentos no nível ${level}`, level, booking, 30 + level)
+          : growth(`booking_${level}`, `Fichamento no nível ${level}`, 'upgrade_booking', level, booking, 30 + level),
+    ];
+  });
 }
 
 /** Uma fila por categoria, em ordem. O save guarda os ids: dá para inserir em qualquer lugar, mas não para renomear. */
@@ -79,19 +121,24 @@ export const MISSIONS: readonly MissionConfig[] = [
   growth('booking_3', 'Fichamento no nível 3', 'upgrade_booking', 3, 600, 5),
   growth('beds_4', 'Pôr uma cama extra em uma cela', 'add_beds', 4, 1000, 8),
   growth('hire_1', 'Contratar um funcionário', 'hire_staff', 1, 500, 5),
-  growth('reception_5', 'Recepção no nível 5', 'upgrade_reception', 5, 800, 8),
+  roomPart('reception_seats', 'reception_seats_4', 'Recepção: ter 4 cadeiras', 4, 300, 5),
+  roomPart('booking_officers', 'booking_officers_3', 'Fichamento: ter 3 policiais', 3, 600, 5),
+  roomPart('reception_equipment', 'reception_5', 'Recepção: equipamentos no nível 5', 5, 800, 8),
   growth('build_1', 'Construir uma sala de apoio', 'build_support', 1, 800, 10),
-  growth('booking_5', 'Fichamento no nível 5', 'upgrade_booking', 5, 1800, 8),
+  roomPart('booking_equipment', 'booking_5', 'Fichamento: equipamentos no nível 5', 5, 1800, 8),
+  ...equipmentBetween(0, 1500),
   growth('interrogation', 'Construir o Interrogatório', 'unlock_zone', 1, 1500, 15, {}, 'interrogation'),
   growth('cells_4_5', 'Construir as Celas 4 e 5', 'unlock_zone', 1, 2500, 15, { gems: 5 }, 'cells_south'),
-  growth('reception_7', 'Recepção no nível 7', 'upgrade_reception', 7, 2500, 15),
-  growth('booking_7', 'Fichamento no nível 7', 'upgrade_booking', 7, 5000, 15),
+  roomPart('reception_desks', 'reception_7', 'Recepção: ter 2 balcões', 2, 2500, 15),
+  roomPart('booking_desks', 'booking_7', 'Fichamento: ter 2 mesas', 2, 5000, 15),
+  ...equipmentBetween(1500, 5000),
   // Depende de fichas, que demoram: mais cedo, segurava a fila por 25 min.
   growth('evolve_1', 'Evoluir um funcionário', 'evolve_staff', 1, 800, 10),
   growth('beds_8', 'Ter 8 camas nas celas', 'add_beds', 8, 10_000, 20),
   growth('build_3', 'Ter três salas de apoio', 'build_support', 3, 5000, 20),
-  growth('reception_10', 'Recepção no nível 10', 'upgrade_reception', 10, 10_000, 30),
-  growth('booking_10', 'Fichamento no nível 10', 'upgrade_booking', 10, 15_000, 30),
+  roomPart('reception_desks', 'reception_10', 'Recepção: ter 3 balcões', 3, 10_000, 30),
+  roomPart('booking_desks', 'booking_10', 'Fichamento: ter 3 mesas', 3, 15_000, 30),
+  ...equipmentBetween(5000, Infinity),
   growth('beds_10', 'Ter 10 camas nas celas', 'add_beds', 10, 60_000, 30),
   ...lateGrowth(),
   growth('beds_15', 'Ter 15 camas nas celas', 'add_beds', 15, 3_000_000, 100),

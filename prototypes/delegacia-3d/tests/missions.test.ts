@@ -2,12 +2,14 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { findMission, MISSION_CATEGORIES, MISSION_GEM_BUDGET, MISSIONS, REPEATABLES, repeatMission } from '../src/config/missions.ts';
-import { ZONES } from '../src/config/zones.ts';
+import { EQUIPMENT_IDS } from '../src/config/equipment.ts';
+import { ZONES, type SupportSlotId } from '../src/config/zones.ts';
 import { useDispatchStore } from '../src/store/dispatchStore.ts';
 import { useGameStore } from '../src/store/gameStore.ts';
 import { hasRoom, useMapStore } from '../src/store/mapStore.ts';
 import { missionStatus, useMissionStore, type ActiveMission } from '../src/store/missionStore.ts';
 import { useStaffStore } from '../src/store/staffStore.ts';
+import { demolishRoom, upgradeEquipment } from '../src/systems/construction.ts';
 import { applySave, snapshot } from '../src/systems/persistence.ts';
 import { parseSave } from '../src/systems/saveFormat.ts';
 
@@ -154,6 +156,8 @@ test('sempre há três: depois da fila vêm missões sem fim, e a meta cresce at
   const more = () => {
     const g = game();
     useGameStore.setState({ served: g.served + 1e4, transferred: g.transferred + 1e4, earned: g.earned + 1e7, calls: g.calls + 100, patrols: g.patrols + 100, reputation: g.reputation + 1000 });
+    const maxed = Object.fromEntries(EQUIPMENT_IDS.map((id) => [id, 3 as const]));
+    map().zones.forEach((z) => { if (z.slot?.room) map().setSlot(z.id as SupportSlotId, { ...z.slot, levels: maxed }); });
     // Equipe toda contratada e no máximo: sobra a missão que é sempre possível.
     useStaffStore.setState((s) => ({ members: Object.fromEntries(Object.entries(s.members).map(([id, m]) => [id, { ...m, owned: true, stars: 5 }])) }));
   };
@@ -166,4 +170,49 @@ test('sempre há três: depois da fila vêm missões sem fim, e a meta cresce at
   assert.equal(game().gems, MISSIONS.reduce((sum, m) => sum + (m.reward.gems ?? 0), 0));
   const [citizens] = REPEATABLES.economy;
   assert.equal(repeatMission('economy', citizens, 500).target, repeatMission('economy', citizens, 10).target);
+});
+
+test('todo equipamento tem missão nos níveis 2 e 3, e a Recepção e o Fichamento têm as dos seus itens', () => {
+  for (const id of EQUIPMENT_IDS) for (const level of [2, 3]) assert.equal(findMission(`${id}_${level}`)?.target, level);
+  const parts = new Set(MISSIONS.map((m) => m.part).filter(Boolean));
+  assert.equal(parts.size, 6);
+  useGameStore.setState({ receptionLevel: 6, bookingLevel: 6 });
+  for (const [id, change] of [['reception_7', { receptionLevel: 7 }], ['booking_7', { bookingLevel: 7 }]] as const) {
+    at(id);
+    assert.deepEqual([status(GROWTH).progress, status(GROWTH).done], [1, false]);
+    useGameStore.setState(change);
+    assert.equal(status(GROWTH).done, true, id);
+  }
+});
+
+test('missão de equipamento espera a sala, respeita a pesquisa e não vem duas vezes seguidas', () => {
+  const next = () => { useGameStore.setState({ bookingLevel: 5, money: 1e6 }); at('booking_5'); missions().claim(GROWTH); };
+  next();
+  assert.notEqual(status(GROWTH).mission.type, 'equipment_level', 'nenhuma sala pronta');
+  map().setSlot('slot_1', { owned: true, room: 'armory', readyAt: null });
+  next();
+  assert.equal(ids()[GROWTH], 'ammo_safe_2');
+  assert.ok(upgradeEquipment('ammo_safe').ok);
+  missions().claim(GROWTH);
+  assert.notEqual(status(GROWTH).mission.type, 'equipment_level');
+  // Bancada e coletes pedem a pesquisa no nível 2.
+  const queue = MISSIONS.filter((m) => m.category === 'growth').map((m) => m.id);
+  const offer = () => {
+    missions().restoreMissions({ activeMissions: [null, null, null], completed: queue.filter((id) => id !== 'workbench_2'), rounds: [0, 0, 0] });
+    return ids()[GROWTH];
+  };
+  assert.notEqual(offer(), 'workbench_2');
+  assert.ok(upgradeEquipment('research').ok);
+  assert.equal(offer(), 'workbench_2');
+});
+
+test('demolir a sala troca a missão do equipamento, e ela volta à fila', () => {
+  map().setSlot('slot_1', { owned: true, room: 'kitchen', readyAt: null });
+  at('coffee_2');
+  assert.equal(ids()[GROWTH], 'coffee_2');
+  assert.ok(demolishRoom('slot_1').ok);
+  assert.notEqual(status(GROWTH).mission.type, 'equipment_level');
+  assert.ok(!missions().completed.includes('coffee_2'));
+  at('coffee_2');
+  assert.notEqual(ids()[GROWTH], 'coffee_2', 'nem um save antigo a deixa parada');
 });

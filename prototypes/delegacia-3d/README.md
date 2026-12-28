@@ -48,6 +48,7 @@ Abrir em um ponto: `?x=11&z=8&largura=30`
 | `src/config/guide.ts` | Textos do guia dos setores (📖 e `?` dos painéis) |
 | `src/config/tutorialSteps.ts`, `src/store/tutorialStore.ts` | Falas da Secretária Clara e quais já foram vistas. Cada fala pode apontar um alvo e esperar a ação do jogador (`advance`). Gatilhos em `useTutorialTriggers.ts`; alvos marcados com `data-tutorial-id` |
 | `src/store/noticeStore.ts` | Avisos e mini-relatórios que aparecem sobre o mapa |
+| `src/store/rewardStore.ts` | Fila da tela de recompensa (caso, Procurado e missão que dá fichas; as outras missões mostram o ganho no cartão) e a dobra por anúncio |
 | `src/systems/saveFormat.ts` | Formato, leitura e conversão do save |
 | `src/components/scene/` | Câmera, mapa, áreas trancadas, móveis, veículos e NPCs |
 | `src/components/ui/` | `GameHud` (Tailwind), painéis de recepção e compra, controles de teste (botão de engrenagem) |
@@ -151,6 +152,7 @@ Três ao mesmo tempo, em uma faixa sob a barra superior, uma por categoria: Econ
 
 - **Resgatar** entrega dinheiro e reputação (às vezes gemas ou fichas coringa) e põe a próxima no mesmo espaço. Pronto, o cartão inteiro é o botão.
 - **A próxima** é a primeira da fila que dá para cumprir agora. Uma sala que ainda pede nível de chefe espera e volta depois.
+- **Itens das salas:** cada equipamento das salas de apoio tem uma missão para o nível 2 e outra para o 3 (`equipment_level`), só com a sala pronta e a pesquisa que ele pede; o prêmio é 30% do preço. Depois de uma dessas vem outro assunto, se houver. Na Recepção e no Fichamento as missões pedem cadeiras, balcões, mesas, policiais ou equipamentos (`ROOM_PARTS`), que crescem com o nível da sala. Demolir a sala troca a missão (`refreshMissions`).
 - **Sem fim:** acabada a fila, entram as `REPEATABLES`, com meta crescente até a 10ª rodada. Nunca faltam três.
 - Gemas são a moeda comprada com dinheiro real, para acelerar. Gastá-las em reparo, obra ou evolução pede um segundo toque. Só três marcos dão gemas (celas 2 e 3, celas 4 e 5, 30 detentos), 20 no total; `MISSION_GEM_BUDGET` é o teto e um teste acusa se passar.
 - Quantidades contam desde o início da missão. Melhorias e salas já compradas valem na hora. Prêmio de missão não conta como arrecadação.
@@ -175,7 +177,7 @@ Três ao mesmo tempo, em uma faixa sob a barra superior, uma por categoria: Econ
 - **Acesso:** aberta desde o início. Telefone e computador na mesa, o resto da sala ou o botão Casos.
 - **Chamados:** o telefone toca também por eles. O toque abre os casos novos, se houver; senão, os chamados. O computador tem um atalho para a mesma lista. A Central de Rádio só melhora: atendente, mais chamados e equipes mais rápidas.
 - **Casos:** chegam a partir do nível 2 de chefe (`CASE_RULES.minChiefLevel`), para não disputarem a atenção com o tutorial.
-- **Telefone:** folha clara com todos os casos novos. Recusar pede um segundo toque, porque o caso só volta depois de 90 min. A fila para em 3 casos (`maxNew`).
+- **Telefone:** folha clara com todos os casos novos. Recusar pede um segundo toque, porque o caso só volta depois de 90 min. No máximo 3 casos abertos (`maxOpen`), somando os que esperam resposta e os aceitos; cheio, o próximo só chega quando um acaba ou é recusado. Gerar Caso Teste ignora esse limite.
 - **Computador:** desenhado como um monitor (`computer` no `Modal`, estilos em `.pc`), com Novos, Ativos, Procurados e Histórico. Tudo vem de `phoneView` e `computerView`, no `caseStore`; as telas não guardam cópia. Antes de aceitar, o computador mostra o mesmo que o telefone.
 - **Ponto de interrogação:** o `?` sobre o computador, no botão Casos, no telefone, na aba e na linha do caso diz que um caso ou captura está parado até o jogador agir. Azul: já dá para escolher a equipe. Laranja: falta algo antes (sala, policiais livres ou viatura), e a linha do caso diz o quê. "Em andamento" só aparece com a equipe em campo, com o tempo que falta. Ver `usePending`.
 - **Etapas:** requisitos marcados um a um, equipe manual, chance e tempo antes de iniciar. O risco diz se a etapa pode falhar e se pode ferir.
@@ -185,7 +187,7 @@ Três ao mesmo tempo, em uma faixa sob a barra superior, uma por categoria: Econ
 
 ## Procurados
 
-- **Lista:** doze, quatro por tier (`config/wanted.ts`), cada um capturado uma vez só. A reputação que abre cada tier é a dos casos: 0, 250 e 600. Pedem 3, 4 e 5 pistas.
+- **Lista:** doze, quatro por tier (`config/wanted.ts`), cada um capturado uma vez só. A reputação que abre cada tier é a dos casos: 0, 250 e 600. Pedem 3, 4 e 5 pistas. Até a primeira pista, a aba mostra só uma interrogação no lugar da ficha (`isRevealed`).
 - **Pistas:** 10% por ciclo de patrulha, ou uma a cada 75 min de patrulha em média. Cada caso resolvido tem 50% de chance de dar uma (`CASE_RULES.clueChance`); se não der, o próximo resolvido dá com certeza (`clueDue`, no save). Vão para o primeiro da lista que ainda precisa; sem ninguém, ficam guardadas para o próximo.
 - **Situação:** `locked`, `tracking`, `ready`, `in_operation` e `captured` são calculadas por `wantedStatus`; o save guarda só pistas, operação, captura e relatório.
 - **Operação:** computador da Sala do Chefe, aba Procurados, ou a sirene na lateral, que aparece quando há alguém localizado. Pede viatura e 1 a 2, 2 a 3 ou 2 a 4 policiais. Três ou mais só cabem na tática.
@@ -334,7 +336,7 @@ Valores em `config/taskFit.ts`; contas em `store/team.ts`. O jogador pode mandar
 ## Falta concluir
 
 - Os policiais da cena ainda não são os funcionários das regras: quem sai em patrulha não some da delegacia.
-- Salários não são cobrados, então a passiva Economista ainda não faz nada. XP e ordem acumulam sem uso. Não há SDK de anúncios.
+- Salários não são cobrados, então a passiva Economista ainda não faz nada. XP e ordem acumulam sem uso. Não há SDK de anúncios: o da tela de recompensa é simulado (`AD_SECONDS`). Ele dobra só dinheiro e fichas, até 3 vezes por dia (`AD_DAILY_LIMIT.extra_reward`). O valor normal é pago antes da tela, então fechar o jogo nela não perde nada.
 - Loja e Boost 2x são só visuais.
 - NPCs se atravessam quando se cruzam.
 - Ângulo da câmera: 35,26°, ainda sem confirmação.

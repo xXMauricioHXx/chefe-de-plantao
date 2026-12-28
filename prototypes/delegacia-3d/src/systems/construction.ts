@@ -7,6 +7,7 @@ import type { SlotState, SupportSlotId, TilePos, ZoneConfig } from '../config/zo
 import { minutes } from '../store/debugStore.ts';
 import { missingRequirement, useGameStore } from '../store/gameStore.ts';
 import { equipmentLevel, roomFits, usedRooms, useMapStore } from '../store/mapStore.ts';
+import { useMissionStore } from '../store/missionStore.ts';
 import { useMonetizationStore } from '../store/monetizationStore.ts';
 import { useStaffStore } from '../store/staffStore.ts';
 import { fail, OK, type Result } from './result.ts';
@@ -106,6 +107,7 @@ export function demolishRoom(id: SupportSlotId): Result {
   if (roomInUse(slot.room)) return fail('Há policiais usando a sala. Espere eles terminarem.');
   useStaffStore.getState().removeLead(slot.room);
   useMapStore.getState().setSlot(id, { owned: true, room: null, readyAt: null });
+  useMissionStore.getState().refreshMissions();
   useGameStore.getState().credit({ money: refundOf(slot.room, slot.levels) });
   return OK;
 }

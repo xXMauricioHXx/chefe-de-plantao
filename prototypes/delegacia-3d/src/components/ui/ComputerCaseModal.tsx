@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { chiefLevel } from '../../config/economy.ts';
 import { CASE_RULES, CASE_TIERS, lockedTiers } from '../../config/cases.ts';
 import {
-  activeCases, caseOf, closedCases, computerView, newCases, stepBlock, stepMinutes, stepRisk, successChance, useCaseStore,
+  activeCases, caseOf, closedCases, computerView, newCases, openCases, stepBlock, stepMinutes, stepRisk, successChance, useCaseStore,
   type CaseRecord, type ComputerView,
 } from '../../store/caseStore.ts';
 import { useDispatchStore } from '../../store/dispatchStore.ts';
@@ -240,7 +240,7 @@ export function ComputerCaseModal({ focusId, startTab, onOpenCalls, onClose }: {
             ))}
           </div>
           {tab === 'wanted' ? <WantedList onStart={setWanted} /> : <><div className="files">
-            {list.length === 0 && <p className="note">{tab === 'new' && chiefLevel(reputation) < CASE_RULES.minChiefLevel ? `Os casos começam no nível ${CASE_RULES.minChiefLevel} de chefe. Até lá, atenda os chamados.` : TABS[tab].empty}</p>}
+            {list.length === 0 && <p className="note">{tab === 'new' && chiefLevel(reputation) < CASE_RULES.minChiefLevel ? `Os casos começam no nível ${CASE_RULES.minChiefLevel} de chefe. Até lá, atenda os chamados.` : tab === 'new' && openCases(records).length >= CASE_RULES.maxOpen ? `Limite de ${CASE_RULES.maxOpen} casos abertos. Conclua um para receber outro.` : TABS[tab].empty}</p>}
             <ul>
               {(tab === 'history' ? list.toReversed() : list).map((r) => <CaseRow key={r.id} record={r} onPick={() => setPicked(r.id)} />)}
             </ul>

@@ -171,6 +171,13 @@ button:focus-visible { outline: 2px solid #ffd24a; outline-offset: 2px; }
 .notice > span:first-child { font-size: 24px; }
 .notice small { display: block; font-size: 12px; }
 @keyframes notice { from { transform: translateY(12px); opacity: 0; } }
+/* Recompensa: tela cheia, na mesma moldura do jogo. */
+.reward { width: min(100vw, calc(100dvh * 9 / 16)); max-width: none; height: 100dvh; max-height: none; margin: auto; padding: 0; border: 0; overflow: hidden; background: radial-gradient(circle at 50% 12%, #2f5f9e, #0f1a2e 60%); color: #f3f5f8; outline: none; }
+.reward::backdrop { background: #000c; }
+.reward-item { animation: reward-item 0.35s cubic-bezier(.2, 1.4, .4, 1); }
+.reward-icon { animation: reward-item 0.5s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes reward-item { from { transform: scale(.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .reward-item, .reward-icon { animation: none; } }
 .radio { animation: radio 0.6s ease-in-out infinite alternate; }
 @keyframes radio { to { background-color: #a1382c; box-shadow: 0 0 0 3px #ff5a4a88; } }
 @media (prefers-reduced-motion: reduce) { .radio { animation: none; background: #a1382c; } }

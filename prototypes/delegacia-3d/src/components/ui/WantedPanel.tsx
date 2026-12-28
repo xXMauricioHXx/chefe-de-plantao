@@ -6,7 +6,7 @@ import { useGameStore } from '../../store/gameStore.ts';
 import { useMapStore } from '../../store/mapStore.ts';
 import { useStaffStore } from '../../store/staffStore.ts';
 import { teamRisk } from '../../store/team.ts';
-import { currentOdds, operationMinutes, trackedWanted, useWantedStore, wantedConfig, wantedReward, wantedStatus, type WantedStatus } from '../../store/wantedStore.ts';
+import { currentOdds, isRevealed, operationMinutes, trackedWanted, useWantedStore, wantedConfig, wantedReward, wantedStatus, type WantedStatus } from '../../store/wantedStore.ts';
 import { decimal, plural } from './labels.ts';
 import { Gains, Pill } from './Pills.tsx';
 import { TeamPicker } from './TeamPicker.tsx';
@@ -51,17 +51,49 @@ function Poster({ config, status, badge, children }: { config: WantedConfig; sta
   );
 }
 
-/** Aba Procurados: uma ficha por criminoso. */
+const TIERS = [1, 2, 3] as const;
+
+/** Quem ainda não tem pista: só interrogações, por tier. Em destaque, a que recebe a próxima pista. */
+function Unknown({ list, target, reputation }: { list: readonly WantedConfig[]; target: WantedConfig | undefined; reputation: number }) {
+  return TIERS.map((tier) => {
+    const hidden = list.filter((w) => w.tier === tier);
+    const { minReputation } = WANTED_TIERS[tier];
+    const locked = reputation < minReputation;
+    if (hidden.length === 0) return null;
+    return (
+      <section key={tier} className="mt-2 rounded border border-[#b9c4d0] bg-white p-2 text-left">
+        <div className="flex items-baseline justify-between gap-2 text-xs leading-4">
+          <strong>Tier {tier} · {plural(hidden.length, 'desconhecido', 'desconhecidos')}</strong>
+          {locked && <span className="font-bold text-[#a1382c]">🔒 Requer {minReputation} Rep ({reputation}/{minReputation})</span>}
+        </div>
+        <ul className="m-0 mt-1.5 grid list-none grid-cols-4 gap-2 p-0">
+          {hidden.map((w) => {
+            const hunting = w === target;
+            return (
+              <li key={w.id} data-tutorial-id={hunting ? 'wanted' : undefined} aria-label={hunting ? 'Procurado desconhecido, recebe a próxima pista' : 'Procurado desconhecido'}
+                className={`grid h-16 grid-rows-[1fr_auto] overflow-hidden rounded border-2 text-center ${hunting ? 'border-[#2f6fb5] bg-[#e3eefa] text-[#1f4f86]' : 'border-[#8d99a8] bg-[#e4e9ef] text-[#4a5768]'}`}>
+                <span aria-hidden className="self-center text-3xl leading-none font-extrabold">?</span>
+                <span aria-hidden className={`text-[9px] leading-3.5 font-bold text-white ${hunting ? 'bg-[#2f6fb5]' : 'bg-[#46505f]'}`}>{hunting ? 'Próximo' : 'Sem pistas'}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    );
+  });
+}
+
+/** Aba Procurados: uma ficha para cada criminoso com pista; os outros ficam em segredo. */
 export function WantedList({ onStart }: { onStart: (id: string) => void }) {
   const records = useWantedStore((s) => s.records);
   const reputation = useGameStore((s) => s.reputation);
   const target = trackedWanted(records, reputation);
-  const list = WANTED.map((config) => ({ config, record: records[config.id], status: wantedStatus(config, records[config.id], reputation) }))
+  const list = WANTED.filter((w) => isRevealed(records[w.id])).map((config) => ({ config, record: records[config.id], status: wantedStatus(config, records[config.id], reputation) }))
     .sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
   const now = useNow(list.some((w) => w.status === 'in_operation'));
   return (
     <>
-      <p className="note">Patrulhas e casos resolvidos podem dar pistas.</p>
+      <p className="note">Patrulhas e casos resolvidos podem dar pistas. A primeira pista revela quem é o procurado.</p>
       <ul className="m-0 grid list-none gap-2 p-0">
         {list.map(({ config, record, status }) => {
           const { clues, minReputation } = WANTED_TIERS[config.tier];
@@ -83,6 +115,7 @@ export function WantedList({ onStart }: { onStart: (id: string) => void }) {
           );
         })}
       </ul>
+      <Unknown list={WANTED.filter((w) => !isRevealed(records[w.id]))} target={target} reputation={reputation} />
     </>
   );
 }

@@ -4,7 +4,8 @@ import type { SupportRoomId } from '../../config/rooms.ts';
 import { equipmentLevel } from '../../store/mapStore.ts';
 import { nextUpgrade, upgradeEquipment } from '../../systems/construction.ts';
 import { RoomBottomSheet, type RoomBottomSheetProps, type RoomItem } from './RoomBottomSheet.tsx';
-import { EQUIPMENT_ICON, Remodel, type RoomModalProps } from './RoomSheet.tsx';
+import { EQUIPMENT_ICON } from './labels.ts';
+import { Remodel, type RoomModalProps } from './RoomSheet.tsx';
 
 /** Painel de uma sala de apoio: a grade traz os equipamentos. O nível da sala é o do equipamento mais atrasado, e o ↑ compra a melhoria mais barata. */
 export function EquipmentPanel({ zone, sector, note = '', ...panel }: RoomModalProps & {

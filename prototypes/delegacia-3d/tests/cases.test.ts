@@ -131,9 +131,9 @@ test('Tier 1 é simples; todo tier tem mais de um caso', () => {
 test('sem casos inéditos, o encerrado há mais tempo volta mais difícil e pagando mais', () => {
   useGameStore.setState({ reputation: CASE_TIERS[2].minReputation });
   const wait = CASE_RULES.repeatMinutes * MIN;
-  // Todos os outros em aberto: não sobra inédito.
+  // Todos os outros recusados um minuto depois: não sobra inédito, e a volta deles ainda não venceu.
   const others = CASES.filter((c) => c.tier <= 2 && c.id !== 'stolen_cars');
-  others.forEach((c) => accept(c.id));
+  others.forEach((c) => { cases().receiveCase(c.id, NOW); cases().rejectCase(c.id, NOW + 5 * MIN); });
   accept('stolen_cars');
   useCaseStore.setState({ records: cases().records.map((r) => (r.id === 'stolen_cars' ? { ...r, step: 1 } : r)) });
   const base = caseOf(record('stolen_cars'));
