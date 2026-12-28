@@ -1,6 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { Canvas } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { AccountModal } from './components/ui/AccountModal.tsx';
 import { BookingPanel } from './components/ui/BookingPanel.tsx';
 import { CallDispatchModal } from './components/ui/CallDispatchModal.tsx';
 import { CellsModal } from './components/ui/CellsModal.tsx';
@@ -33,6 +34,7 @@ import type { MissionConfig } from './config/missions.ts';
 import type { GuideId } from './config/guide.ts';
 import { tutorialStep } from './config/tutorialSteps.ts';
 import { CONFIG } from './config/game.ts';
+import { useAccountStore } from './store/accountStore.ts';
 import { newCases, useCaseStore } from './store/caseStore.ts';
 import { useDispatchStore } from './store/dispatchStore.ts';
 import { useGameStore } from './store/gameStore.ts';
@@ -59,6 +61,10 @@ export function App() {
   const [receptionOpen, setReceptionOpen] = useState(false);
   const [zoneChoice, setZoneChoice] = useState<ZoneChoice | null>(null);
   const [devOpen, setDevOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const account = useAccountStore((s) => s.phase);
+  // Dois progressos diferentes: a escolha se apresenta sozinha.
+  useEffect(() => { if (account === 'choice') setAccountOpen(true); }, [account]);
   const [highlight, setHighlight] = useState<ZoneChoice | null>(null);
   const zones = useMapStore((s) => s.zones);
   const [bookingOpen, setBookingOpen] = useState(false);
@@ -132,7 +138,7 @@ export function App() {
       </Canvas>
       <div ref={labels} className="labels" />
       <GameHud onOpenCalls={() => setCallsOpen(true)} onOpenFleet={openFleet} onOpenCases={openCases} onOpenWanted={() => setCaseView({ device: 'computer', tab: 'wanted' })} onOpenStaff={() => setStaffScreen('collection')} onOpenMission={openMission} onOpenGuide={() => setGuide('all')}
-        devOpen={devOpen} onToggleDev={TESTING ? () => setDevOpen(!devOpen) : undefined} />
+        onOpenAccount={account !== 'off' || TESTING ? () => setAccountOpen(true) : undefined} />
       {TESTING && devOpen && <DevControls />}
       {receptionOpen && <ReceptionPanel onClose={() => setReceptionOpen(false)} />}
       {bookingOpen && <BookingPanel onClose={() => setBookingOpen(false)} />}
@@ -144,6 +150,7 @@ export function App() {
       {caseView?.device === 'computer' && <ComputerCaseModal focusId={caseView.id} startTab={caseView.tab} onOpenCalls={() => { setCaseView(null); setCallsOpen(true); }} onClose={() => setCaseView(null)} />}
       {zoneChoice && <ExpansionModal choice={zoneChoice} onClose={() => setZoneChoice(null)} />}
       {guide === 'all' ? <GuideModal onClose={() => setGuide(null)} /> : guide && <SectorGuide id={guide} onClose={() => setGuide(null)} />}
+      {accountOpen && <AccountModal onClose={() => setAccountOpen(false)} onToggleDev={TESTING ? () => setDevOpen(!devOpen) : undefined} />}
       <OfflineModal />
       <RewardScreen />
       <SecretaryTutorialOverlay />

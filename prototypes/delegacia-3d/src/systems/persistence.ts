@@ -18,10 +18,12 @@ import { parseSave, SAVE_VERSION, type SaveData } from './saveFormat.ts';
 
 /** A chave não muda com o formato: `version`, dentro do save, diz qual é. */
 export const SAVE_KEY = 'police_department_tycoon_save_v1';
+/** Ligação com o save da nuvem (`accountStore`). Vale só junto do save do aparelho. */
+export const LINK_KEY = 'police_department_tycoon_cloud_link';
 /** Espera entre a mudança e a gravação (ms). Várias mudanças seguidas viram uma gravação só. */
 const SAVE_DELAY = 1000;
 
-type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+export type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 /** Fotografia do progresso. Pessoas e viatura da cena não são salvas: recomeçam ao abrir. */
 export function snapshot(): SaveData {
@@ -119,7 +121,7 @@ function attempt<T>(action: () => T): T | null {
 }
 
 /** `localStorage` pode lançar erro só de ser lido, quando o navegador bloqueia dados do site. */
-const browserStorage = () => attempt(() => window.localStorage);
+export const browserStorage = () => attempt(() => window.localStorage);
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -137,7 +139,10 @@ export function startPersistence(storage: Store | null = browserStorage()): () =
     applySave(saved);
     last = JSON.stringify(snapshot());
     if (saved.savedAt) useOfflineStore.getState().addAway(Date.now() - saved.savedAt);
-  } else last = JSON.stringify(snapshot());
+  } else {
+    last = JSON.stringify(snapshot());
+    attempt(() => storage.removeItem(LINK_KEY));
+  }
 
   const isHidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
   /** Desde quando a aba está escondida. O mapa para de rodar nela, então esse tempo também conta como ausência. */
@@ -177,5 +182,16 @@ export function startPersistence(storage: Store | null = browserStorage()): () =
 export function resetSave(storage: Store | null = browserStorage()) {
   applySave(null);
   cancelPending();
-  if (storage) attempt(() => storage.removeItem(SAVE_KEY));
+  if (storage) attempt(() => { storage.removeItem(SAVE_KEY); storage.removeItem(LINK_KEY); });
+}
+
+/** Troca o progresso pelo da nuvem e já o grava no aparelho. Falso, sem mudar nada, se não der para ler. */
+export function restoreSave(text: string, savedAt: number, storage: Store | null = browserStorage()): boolean {
+  const data = parseSave(text);
+  if (!data) return false;
+  applySave(data);
+  useOfflineStore.getState().addAway(Date.now() - savedAt);
+  cancelPending();
+  if (storage) attempt(() => storage.setItem(SAVE_KEY, JSON.stringify({ ...snapshot(), savedAt: Date.now() })));
+  return true;
 }

@@ -1,11 +1,12 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { createRoot } from 'react-dom/client';
-import { App } from './App.tsx';
+import { TitleScreen } from './components/ui/TitleScreen.tsx';
 import './style.css';
-import { startClock } from './systems/gameClock.ts';
+import { startAccount } from './store/accountStore.ts';
+import { firebaseCloud } from './systems/cloud.ts';
 import { startPersistence } from './systems/persistence.ts';
 
 startPersistence();
-startClock();
+startAccount(firebaseCloud(import.meta.env));
 
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(<TitleScreen />);

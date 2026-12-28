@@ -52,9 +52,10 @@ Abrir em um ponto: `?x=11&z=8&largura=30`
 | `src/config/tutorialSteps.ts`, `src/store/tutorialStore.ts` | Falas da Secretária Clara e quais já foram vistas. Cada fala pode apontar um alvo e esperar a ação do jogador (`advance`). Gatilhos em `useTutorialTriggers.ts`; alvos marcados com `data-tutorial-id` |
 | `src/store/noticeStore.ts` | Avisos e mini-relatórios que aparecem sobre o mapa |
 | `src/store/rewardStore.ts` | Fila da tela de recompensa (caso, Procurado e missão que dá fichas; as outras missões mostram o ganho no cartão) e a dobra por anúncio |
+| `src/systems/cloud.ts`, `src/store/accountStore.ts` | Login com Google e cópia do save no Firestore |
 | `src/systems/saveFormat.ts` | Formato, leitura e conversão do save |
 | `src/components/scene/` | Câmera, mapa, áreas trancadas, móveis, veículos e NPCs |
-| `src/components/ui/` | `GameHud` (Tailwind), painéis de recepção e compra, controles de teste (botão de engrenagem, só com `npm run dev`) |
+| `src/components/ui/` | `GameHud` (Tailwind), painéis de recepção e compra, controles de teste (engrenagem → Controles de teste, só com `npm run dev`) |
 
 ## HUD
 
@@ -153,7 +154,7 @@ Com o jogo fechado ou a aba escondida, Recepção e custódia rendem 20% do norm
 - **Só dinheiro:** sem reputação nem contagem de atendimentos e detentos. O valor conta para as missões de arrecadar.
 - **Limite:** vale para tudo o que não foi coletado. Fechar a janela pelo ✕ também coleta.
 - **Hora:** o save guarda `savedAt`. Relógio atrasado não rende, mas adiantar o do aparelho rende: impedir isso exige um servidor.
-- **Teste:** engrenagem → Fora 3 h.
+- **Teste:** engrenagem → Controles de teste → Fora 3 h.
 
 ## Recepção, medida na simulação (10 min por nível)
 
@@ -192,7 +193,7 @@ Três ao mesmo tempo, em uma faixa sob a barra superior, uma por categoria: Econ
 - **Energia:** abaixo de 25, quem termina uma tarefa descansa sozinho por 10 min (5 à mesa da Cozinha).
 - **Chamados:** o botão Telefone lista cada um com requisitos, recompensa e prazo (vermelho abaixo de 2 min); tocar abre o despacho. Escolha manual de viatura e policiais, com força e energia de cada um; quem não pode ir fica na seção Indisponíveis. Sem resposta, somem em 10 min.
 - **Ritmo dos chamados:** 14 tipos (`CALLS`), um a cada 5 a 8 min, no máximo 2 à espera. Um tipo só volta depois de 4 outros (`noRepeat`, salvo em `recentCalls`). Sem viatura livre no pátio, só tocam os que não usam viatura (`possibleCalls`). Os prêmios foram dobrados quando o intervalo passou de 3 para 5 a 8 min.
-- **Teste:** engrenagem → Tempo 10x ou 60x (vale também para o que já está correndo), Chamado, Enguiçar, Gerar Caso Teste, +5 Fichas (para cada um da equipe), Ferir Policial Teste (alterna leve e grave) e +1 Pista Procurado.
+- **Teste:** engrenagem → Controles de teste → Tempo 10x ou 60x (vale também para o que já está correndo), Chamado, Enguiçar, Gerar Caso Teste, +5 Fichas (para cada um da equipe), Ferir Policial Teste (alterna leve e grave) e +1 Pista Procurado.
 
 ## Sala do Chefe
 
@@ -346,7 +347,18 @@ Valores em `config/taskFit.ts`; contas em `store/team.ts`. O jogador pode mandar
 
 ## Save
 
-`src/systems/persistence.ts` grava em `localStorage`, na chave `police_department_tycoon_save_v1`, até 1 s depois de uma mudança e ao sair da aba. NPCs e viatura da cena recomeçam ao abrir. O campo `version` diz o formato: o atual é 3, e saves anteriores são convertidos. Uma parte nova quebrada recomeça sozinha; se a parte principal estiver quebrada, o save é ignorado. Para apagar: engrenagem → Resetar Save. Os botões de Etapa também entram no save.
+`src/systems/persistence.ts` grava em `localStorage`, na chave `police_department_tycoon_save_v1`, até 1 s depois de uma mudança e ao sair da aba. NPCs e viatura da cena recomeçam ao abrir. O campo `version` diz o formato: o atual é 3, e saves anteriores são convertidos. Uma parte nova quebrada recomeça sozinha; se a parte principal estiver quebrada, o save é ignorado. Para apagar: engrenagem → Controles de teste → Resetar Save. Os botões de Etapa também entram no save.
+
+## Conta e save na nuvem
+
+Login opcional com Google (engrenagem). O save do aparelho continua valendo; o Firestore guarda uma cópia, em `saves/{uid}`, sem nome nem e-mail.
+
+- **Abertura** (`TitleScreen.tsx`): mostra o título enquanto baixa o jogo (`App.tsx`, com a cena 3D) e o login. Quem já entrou neste navegador conecta sozinho e vai direto ao jogo; os outros tocam em Entrar com Google, porque o navegador bloqueia a janela de contas sem um toque, ou em Jogar sem conta. Sem resposta em 8 s, dá para jogar sem esperar.
+- **Configurar:** crie `.env` nesta pasta, que o Git ignora, com `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID` e `VITE_FIREBASE_APP_ID`. Sem ele, o jogo funciona sem login. O Vite grava esses valores no JavaScript do build, então quem abre o site publicado consegue lê-los: quem protege os dados são as regras.
+- **Regras:** `firestore.rules`, para colar em Firestore → Regras. Cada conta só acessa o próprio save.
+- **Envio:** a cada 2 min se algo mudou (`SYNC_MS`), ao sair da aba e em Salvar agora. Cada envio lê e grava uma vez.
+- **Dois progressos:** cada gravação sobe `rev` em 1. Um aparelho que não conhece a última revisão não grava: a tela pede a escolha. Recomeçar o jogo ou perder o save do aparelho também leva à escolha.
+- **Limite:** o jogo roda no navegador, então o jogador pode alterar o próprio save, inclusive as gemas. Vender gemas exige validar em servidor.
 
 ## Luz e animação
 

@@ -168,13 +168,12 @@ export interface GameHudProps {
   onOpenGuide: () => void;
   /** Painel em que a missão se cumpre. */
   onOpenMission: (mission: MissionConfig) => void;
-  devOpen: boolean;
-  /** Ausente = sem os controles de teste. */
-  onToggleDev?: () => void;
+  /** Ausente = sem login nesta versão. */
+  onOpenAccount?: () => void;
 }
 
 /** Interface do jogo nas bordas da tela. O centro fica livre para o mapa; Recepção, Fichamento e salas à venda abrem tocando nelas. */
-export function GameHud({ onOpenCalls, onOpenFleet, onOpenCases, onOpenWanted, onOpenStaff, onOpenGuide, onOpenMission, devOpen, onToggleDev }: GameHudProps) {
+export function GameHud({ onOpenCalls, onOpenFleet, onOpenCases, onOpenWanted, onOpenStaff, onOpenGuide, onOpenMission, onOpenAccount }: GameHudProps) {
   const money = useGameStore((s) => s.money);
   const gems = useGameStore((s) => s.gems);
   return (
@@ -186,8 +185,8 @@ export function GameHud({ onOpenCalls, onOpenFleet, onOpenCases, onOpenWanted, o
         </span>
         <span data-solid className={PILL}><span role="img" aria-label="Gemas">💎</span>{number(gems)}</span>
         {/* after: alvo de toque maior que o desenho. */}
-        {onToggleDev && <button data-solid className={`${SURFACE} relative ml-auto grid size-9 min-h-0 shrink-0 place-items-center rounded-full p-0 text-base leading-none after:absolute after:-inset-1 aria-pressed:bg-[#4274aa]`}
-          aria-label="Controles de teste" aria-pressed={devOpen} onClick={onToggleDev}>⚙️</button>}
+        {onOpenAccount && <button data-solid className={`${SURFACE} relative ml-auto grid size-9 min-h-0 shrink-0 place-items-center rounded-full p-0 text-base leading-none after:absolute after:-inset-1`}
+          aria-label="Conta" onClick={onOpenAccount}>⚙️</button>}
       </header>
       <MissionStrip onOpen={onOpenMission} />
       <SideRail onOpenWanted={onOpenWanted} onOpenGuide={onOpenGuide} />

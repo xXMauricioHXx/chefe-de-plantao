@@ -268,3 +268,11 @@ button:focus-visible { outline: 2px solid #ffd24a; outline-offset: 2px; }
 .pc .log time { opacity: 1; color: #4a5768; }
 .pc button:focus-visible { outline-color: #1f5fa3; }
 }
+
+/* Abertura */
+.title-screen { background: radial-gradient(120% 60% at 50% 100%, #2b5a94 0%, #14294a 55%, #0b1526 100%); }
+.siren { animation: siren 1.8s ease-in-out infinite; }
+circle.siren { filter: blur(18px); }
+.siren-blue { animation-delay: -0.9s; }
+@keyframes siren { 0%, 100% { opacity: 0.12; } 50% { opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) { .siren { animation: none; opacity: 0.4; } }

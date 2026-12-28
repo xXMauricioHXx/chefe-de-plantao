@@ -1,0 +1,22 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Um save por jogador, com o id da conta. Só o dono lê, grava e apaga.
+    match /saves/{uid} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function isSave(data) {
+        return data.keys().hasOnly(['save', 'savedAt', 'rev', 'updatedAt'])
+          && data.save is string && data.save.size() < 300000
+          && data.savedAt is number && data.rev is int
+          && data.updatedAt == request.time;
+      }
+      allow read, delete: if isOwner();
+      allow create: if isOwner() && isSave(request.resource.data) && request.resource.data.rev == 1;
+      // Cada gravação sobe a revisão em 1: um aparelho atrasado não grava por cima.
+      allow update: if isOwner() && isSave(request.resource.data) && request.resource.data.rev == resource.data.rev + 1;
+    }
+  }
+}
