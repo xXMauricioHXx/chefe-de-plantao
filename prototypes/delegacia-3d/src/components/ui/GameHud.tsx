@@ -169,7 +169,8 @@ export interface GameHudProps {
   /** Painel em que a missão se cumpre. */
   onOpenMission: (mission: MissionConfig) => void;
   devOpen: boolean;
-  onToggleDev: () => void;
+  /** Ausente = sem os controles de teste. */
+  onToggleDev?: () => void;
 }
 
 /** Interface do jogo nas bordas da tela. O centro fica livre para o mapa; Recepção, Fichamento e salas à venda abrem tocando nelas. */
@@ -185,8 +186,8 @@ export function GameHud({ onOpenCalls, onOpenFleet, onOpenCases, onOpenWanted, o
         </span>
         <span data-solid className={PILL}><span role="img" aria-label="Gemas">💎</span>{number(gems)}</span>
         {/* after: alvo de toque maior que o desenho. */}
-        <button data-solid className={`${SURFACE} relative ml-auto grid size-9 min-h-0 shrink-0 place-items-center rounded-full p-0 text-base leading-none after:absolute after:-inset-1 aria-pressed:bg-[#4274aa]`}
-          aria-label="Controles de teste" aria-pressed={devOpen} onClick={onToggleDev}>⚙️</button>
+        {onToggleDev && <button data-solid className={`${SURFACE} relative ml-auto grid size-9 min-h-0 shrink-0 place-items-center rounded-full p-0 text-base leading-none after:absolute after:-inset-1 aria-pressed:bg-[#4274aa]`}
+          aria-label="Controles de teste" aria-pressed={devOpen} onClick={onToggleDev}>⚙️</button>}
       </header>
       <MissionStrip onOpen={onOpenMission} />
       <SideRail onOpenWanted={onOpenWanted} onOpenGuide={onOpenGuide} />

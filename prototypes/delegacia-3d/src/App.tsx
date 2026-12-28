@@ -41,6 +41,8 @@ import { useTutorialStore } from './store/tutorialStore.ts';
 import { missionDestination } from './systems/missionDestination.ts';
 
 const CAM = CONFIG.camera;
+/** Controles de teste: só com `npm run dev`. A versão publicada não os mostra. */
+const TESTING = import.meta.env.DEV;
 /** Tempo em que a sala mostrada no mapa fica em destaque (ms). */
 const HIGHLIGHT_MS = 4000;
 const query = new URLSearchParams(location.search);
@@ -130,8 +132,8 @@ export function App() {
       </Canvas>
       <div ref={labels} className="labels" />
       <GameHud onOpenCalls={() => setCallsOpen(true)} onOpenFleet={openFleet} onOpenCases={openCases} onOpenWanted={() => setCaseView({ device: 'computer', tab: 'wanted' })} onOpenStaff={() => setStaffScreen('collection')} onOpenMission={openMission} onOpenGuide={() => setGuide('all')}
-        devOpen={devOpen} onToggleDev={() => setDevOpen(!devOpen)} />
-      {devOpen && <DevControls />}
+        devOpen={devOpen} onToggleDev={TESTING ? () => setDevOpen(!devOpen) : undefined} />
+      {TESTING && devOpen && <DevControls />}
       {receptionOpen && <ReceptionPanel onClose={() => setReceptionOpen(false)} />}
       {bookingOpen && <BookingPanel onClose={() => setBookingOpen(false)} />}
       {cellsOpen && <CellsModal onClose={() => setCellsOpen(false)} />}

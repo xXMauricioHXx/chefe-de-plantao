@@ -17,6 +17,8 @@ No PC, abra o endereço "Local". No celular, no mesmo Wi-Fi, abra o endereço "N
 - `npm test`: câmera, grade, expansões, A*, economia, cidadãos, custódia, missões, regras dos GDDs, frota, salas, equipe e save
 - `npm run build`: checagem de tipos e build em `dist/`
 
+**Publicado:** https://xxmauriciohxx.github.io/chefe-de-plantao/, servido pela branch `gh-pages`, que guarda só o conteúdo de `dist/` e não se atualiza sozinha. Sem os controles de teste.
+
 Abrir em um ponto: `?x=11&z=8&largura=30`
 
 ## Onde fica cada coisa
@@ -52,7 +54,7 @@ Abrir em um ponto: `?x=11&z=8&largura=30`
 | `src/store/rewardStore.ts` | Fila da tela de recompensa (caso, Procurado e missão que dá fichas; as outras missões mostram o ganho no cartão) e a dobra por anúncio |
 | `src/systems/saveFormat.ts` | Formato, leitura e conversão do save |
 | `src/components/scene/` | Câmera, mapa, áreas trancadas, móveis, veículos e NPCs |
-| `src/components/ui/` | `GameHud` (Tailwind), painéis de recepção e compra, controles de teste (botão de engrenagem) |
+| `src/components/ui/` | `GameHud` (Tailwind), painéis de recepção e compra, controles de teste (botão de engrenagem, só com `npm run dev`) |
 
 ## HUD
 
