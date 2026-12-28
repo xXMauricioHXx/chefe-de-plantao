@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { tutorialStep, type TutorialMessage, type TutorialStep } from '../../config/tutorialSteps.ts';
 import { useTutorialStore } from '../../store/tutorialStore.ts';
 import { useTopDialog } from './dialogStack.ts';
+import { GameIcon } from './GameIcon.tsx';
 import { SecretaryPortrait } from './SecretaryPortrait.tsx';
 import { useTutorialEvents } from './useTutorialTriggers.ts';
 
@@ -111,7 +112,7 @@ function Balloon({ step, dialog }: { step: TutorialStep; dialog: HTMLElement | n
       balloon.current.style.top = `${at.top}px`;
       if (!r) return;
       Object.assign(ring.current.style, { left: `${r.left - 4}px`, top: `${r.top - 4}px`, width: `${r.width + 8}px`, height: `${r.height + 8}px` });
-      hand.current.textContent = at.hand === 'up' ? '👆' : '👇';
+      (hand.current.firstElementChild as HTMLElement).style.transform = at.hand === 'up' ? '' : 'rotate(180deg)';
       hand.current.style.setProperty('--poke', at.hand === 'up' ? '-8px' : '8px');
       Object.assign(hand.current.style, { left: `${r.left + r.width / 2 - 20}px`, top: `${at.hand === 'up' ? r.bottom + 6 : r.top - HAND - 2}px` });
     };
@@ -132,7 +133,7 @@ function Balloon({ step, dialog }: { step: TutorialStep; dialog: HTMLElement | n
   return (
     <div ref={all} style={{ visibility: 'hidden' }} className="pointer-events-none fixed inset-0 z-50">
       <div ref={ring} hidden className="tutorial-ring fixed" />
-      <div ref={hand} hidden aria-hidden className="tutorial-hand fixed" />
+      <div ref={hand} hidden aria-hidden className="tutorial-hand fixed"><GameIcon name="point_up" className="size-10" /></div>
       <div ref={balloon} role="status" aria-label={step.speakerName}
         className="tutorial-balloon pointer-events-auto fixed left-1/2 flex w-[min(364px,calc(100vw-16px))] -translate-x-1/2 gap-2.5 rounded-2xl border-2 border-[#ffd24a] bg-[#1c2a40] p-2.5 text-left text-[#f3f5f8] shadow-[0_4px_16px_#000a]">
         <SecretaryPortrait className="size-14 shrink-0 rounded-xl border-2 border-white/80" />

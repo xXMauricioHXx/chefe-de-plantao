@@ -7,7 +7,9 @@ import { staffConfig, strengthOf, useStaffStore, type StaffMember } from '../../
 import { staffFit, strengthAt } from '../../store/team.ts';
 import { EnergyBar } from './EnergyBar.tsx';
 import { VehicleHelp } from './VehicleHelp.tsx';
-import { decimal, PROFESSION_NAME, RARITY_EDGE, RARITY_TAG, shortName, STAFF_AVATAR, statusText, VEHICLE_ICON, VEHICLE_KIND, VEHICLE_STATUS } from './labels.ts';
+import { GameIcon, InlineIcon } from './GameIcon.tsx';
+import { StaffPhoto } from './StaffPhoto.tsx';
+import { decimal, PROFESSION_NAME, RARITY_EDGE, RARITY_TAG, shortName, statusText, VEHICLE_ICON, VEHICLE_KIND, VEHICLE_STATUS } from './labels.ts';
 
 export interface TeamPickerProps {
   /** Define quem é da área. */
@@ -68,21 +70,21 @@ export function TeamPicker({ task, usesStrength, needsVehicle, minSeats, maxOffi
         className={`relative rounded-xl border-l-4 ${RARITY_EDGE[rarity]}`}>
         {fit !== 'ok' && (
           <span className={`absolute -top-1.5 right-1.5 rounded-full px-1.5 text-[9px] leading-[14px] font-extrabold ${fit === 'ideal' ? 'bg-green-700 text-white' : 'bg-amber-300 text-amber-950'}`}>
-            {fit === 'ideal' ? '★ Ideal' : `⚠ ${TASKS[task].warning}`}
+            {fit === 'ideal' ? '★ Ideal' : <><InlineIcon name="warning" />{TASKS[task].warning}</>}
           </span>
         )}
-        <Photo size="size-10 text-2xl max-[375px]:size-7 max-[375px]:text-lg" picked={picked} faded={reason !== null}>{STAFF_AVATAR[role]}</Photo>
+        <Photo size="size-10 text-2xl max-[375px]:size-7 max-[375px]:text-lg" picked={picked} faded={reason !== null}><StaffPhoto id={m.id} className="size-[38px] rounded-lg max-[375px]:size-[26px]" /></Photo>
         <span className="min-w-0 flex-1">
           <strong className="block leading-[14px]">{shortName(name)}</strong>
           <span className="mt-0.5 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[9px] leading-3 font-semibold whitespace-nowrap">
             <span className={`rounded px-1 ${RARITY_TAG[rarity]}`}>{RARITIES[rarity].name}</span>
             <span>{PROFESSION_NAME[PROFESSION[role]]}</span>
-            {!reason && m.boost > 0 && <span role="img" aria-label={`Café: ${Math.round(m.boost * 100)}% mais rápido`}>☕+{Math.round(m.boost * 100)}%</span>}
+            {!reason && m.boost > 0 && <span role="img" aria-label={`Café: ${Math.round(m.boost * 100)}% mais rápido`}><InlineIcon name="item_coffee" />+{Math.round(m.boost * 100)}%</span>}
           </span>
           {reason ? <span className="mt-0.5 block text-[10px] leading-3 text-slate-600">{reason}</span> : (
             <span className="mt-1 flex"><EnergyBar energy={m.energy} track="flex-1" /></span>
           )}
-          <span className="mt-1 flex items-center gap-1 text-[10px] leading-3"><span aria-hidden>💪</span>Força <b className={`tabular-nums whitespace-nowrap ${change?.color ?? 'text-slate-900'}`}>{decimal(now)}{change && <span role="img" aria-label={change.label}> {change.arrow}</span>}</b>
+          <span className="mt-1 flex items-center gap-1 text-[10px] leading-3"><GameIcon name="strength" className="size-3.5" />Força <b className={`tabular-nums whitespace-nowrap ${change?.color ?? 'text-slate-900'}`}>{decimal(now)}{change && <span role="img" aria-label={change.label}> {change.arrow}</span>}</b>
           </span>
         </span>
       </button>
@@ -101,7 +103,7 @@ export function TeamPicker({ task, usesStrength, needsVehicle, minSeats, maxOffi
             const reason = refusal(v);
             return (
               <button key={v.id} data-tutorial-id={mark(v.id)} aria-pressed={picked} disabled={reason !== null} data-blocked={reason ? '' : undefined} onClick={() => onChange(picked ? null : v.id, officerIds)} className="rounded-xl">
-                <Photo size="size-11 text-[26px]" picked={picked} faded={reason !== null}>{VEHICLE_ICON[v.category]}</Photo>
+                <Photo size="size-11 text-[26px]" picked={picked} faded={reason !== null}><GameIcon name={VEHICLE_ICON[v.category]} className="size-9" /></Photo>
                 <span className="min-w-0 flex-1">
                   {/* Só o número: o tipo vem logo abaixo, e o nome inteiro não caberia. */}
                   <strong className="block">Viatura {v.id.replace('vehicle_', '')}</strong>

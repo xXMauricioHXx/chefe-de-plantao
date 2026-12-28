@@ -237,7 +237,7 @@ export const useCaseStore = create<CaseState>()((set, get) => {
       staff.restTired(officerIds, endsAt);
       const reason = `Falhou em "${step.objective}": a equipe tinha ${Math.round(chance * 100)}% de chance e não conseguiu.${names && ` ${critical ? 'Falha crítica, feridos com gravidade' : 'Feridos'}: ${names}.`}`;
       update(record.id, { status: 'failed', running: null }, endsAt, reason);
-      notify({ icon: '❌', title: `Caso falhou: ${title}`, text: reason });
+      notify({ icon: 'fail', title: `Caso falhou: ${title}`, text: reason });
       return;
     }
     const hurt = hurtText(isRisky(step) ? injureTeam(officerIds, (m) => injuryRisk(m, step.kind, tier), endsAt, random).names : '');
@@ -245,7 +245,7 @@ export const useCaseStore = create<CaseState>()((set, get) => {
     const clues = [...record.clues, ...step.clues.map((c) => c.text).filter((c) => !record.clues.includes(c))];
     if (record.step + 1 < steps.length) {
       update(record.id, { step: record.step + 1, running: null, clues }, endsAt, `Etapa concluída: ${step.objective}.${hurt}`);
-      notify({ icon: '🖥️', title, text: `Etapa ${record.step + 1} de ${steps.length} concluída ✓${hurt} Escolha a equipe para a próxima: ${steps[record.step + 1].objective}.` });
+      notify({ icon: 'item_computer', title, text: `Etapa ${record.step + 1} de ${steps.length} concluída ✓${hurt} Escolha a equipe para a próxima: ${steps[record.step + 1].objective}.` });
       return;
     }
     useGameStore.getState().credit(reward);
@@ -260,7 +260,7 @@ export const useCaseStore = create<CaseState>()((set, get) => {
     const seized = seize(tier, reward.money, title);
     const miss = useful && !found ? ' Sem pista de Procurado: o próximo caso resolvido traz uma.' : '';
     useRewardStore.getState().showReward({
-      icon: '✅', title: 'CASO CONCLUÍDO', subtitle: title,
+      icon: 'success', title: 'CASO CONCLUÍDO', subtitle: title,
       items: [
         { kind: 'money', amount: reward.money }, { kind: 'reputation', amount: reward.reputation }, { kind: 'xp', amount: reward.xp },
         { kind: 'tokens', amount: tokens, officerIds }, ...(seized.item ? [{ kind: 'seized', item: seized.item.kind } as const] : []),
@@ -282,7 +282,7 @@ export const useCaseStore = create<CaseState>()((set, get) => {
         step: 0, running: null, clues: [], history: [{ at: now, text: 'Ligação recebida.' }],
       };
       set((s) => ({ records: [...s.records.filter((r) => r !== last), record] }));
-      notify({ icon: '🗂️', title: 'Chegou um caso novo', text: ringText(id) });
+      notify({ icon: 'room_chief', title: 'Chegou um caso novo', text: ringText(id) });
       return OK;
     },
     acceptCase: (id, now = Date.now()) => decide(id, 'accepted', now, 'Caso aceito.'),
@@ -318,7 +318,7 @@ export const useCaseStore = create<CaseState>()((set, get) => {
       const tier = unlockedTier(reputation);
       if (tier > get().tierSeen) {
         set({ tierSeen: tier });
-        notify({ icon: '⭐', title: `${CASE_TIERS[tier].minReputation} de reputação!`, text: `Novos casos mais complexos foram liberados na Sala do Chefe.` });
+        notify({ icon: 'reputation', title: `${CASE_TIERS[tier].minReputation} de reputação!`, text: `Novos casos mais complexos foram liberados na Sala do Chefe.` });
       }
       // Casos vêm da progressão: precisam de nível de chefe e de reputação. Primeiro os inéditos, na ordem da lista; depois voltam os encerrados há mais tempo.
       if (now < get().nextCaseAt || chiefLevel(reputation) < CASE_RULES.minChiefLevel || openCases(get().records).length >= CASE_RULES.maxOpen) return;

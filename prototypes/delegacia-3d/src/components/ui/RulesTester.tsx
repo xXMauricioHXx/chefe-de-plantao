@@ -41,7 +41,7 @@ function injureOfficer(): Result {
   if (!officer) return fail('Nenhum policial livre.');
   severe = !severe;
   useStaffStore.getState().injure(officer.id, Date.now(), severe ? 'severe' : 'light');
-  useNoticeStore.getState().notify({ icon: '🩹', title: 'Policial ferido', text: `${staffConfig(officer.id).name}: ferimento ${severe ? 'grave' : 'leve'}.` });
+  useNoticeStore.getState().notify({ icon: 'bandage', title: 'Policial ferido', text: `${staffConfig(officer.id).name}: ferimento ${severe ? 'grave' : 'leve'}.` });
   return OK;
 }
 

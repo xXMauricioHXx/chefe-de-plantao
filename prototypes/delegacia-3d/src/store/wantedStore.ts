@@ -140,7 +140,7 @@ export const useWantedStore = create<WantedState>()((set, get) => {
       staff.restTired(officerIds, endsAt);
       const report = `Escapou de ${team}: a chance era de ${Math.round(chance * 100)}%. ${names ? `${critical ? 'Feridos com gravidade' : 'Feridos'}: ${names}.` : 'Ninguém se feriu.'}${workshop} As pistas continuam valendo.`;
       patch(config.id, { running: null, report });
-      notify({ icon: '❌', title: `${config.alias} escapou`, text: report });
+      notify({ icon: 'fail', title: `${config.alias} escapou`, text: report });
       return;
     }
 
@@ -156,7 +156,7 @@ export const useWantedStore = create<WantedState>()((set, get) => {
     const report = `Capturado por ${team}. ${jailed ? 'Está a caminho das celas.' : 'Sem cela livre, foi direto para a penitenciária.'}${hurt}${workshop}`;
     patch(config.id, { running: null, capturedAt: endsAt, report: report + seized.text });
     useRewardStore.getState().showReward({
-      icon: '🚨', title: 'PROCURADO CAPTURADO', subtitle: config.alias,
+      icon: 'siren', title: 'PROCURADO CAPTURADO', subtitle: config.alias,
       items: [
         { kind: 'money', amount: money }, { kind: 'reputation', amount: reputation }, { kind: 'gems', amount: gems }, { kind: 'wildcards', amount: wildcards },
         { kind: 'tokens', amount: config.tokens, officerIds }, ...(seized.item ? [{ kind: 'seized', item: seized.item.kind } as const] : []),
@@ -177,17 +177,17 @@ export const useWantedStore = create<WantedState>()((set, get) => {
         const clues = get().records[target.id].clues + used;
         left -= used;
         patch(target.id, { clues });
-        if (clues < needed) notify({ icon: '🔎', title: `Pista: ${target.alias} (${clues}/${needed})`, text: `${source} revelou um rastro de ${target.name}.` });
+        if (clues < needed) notify({ icon: 'clue', title: `Pista: ${target.alias} (${clues}/${needed})`, text: `${source} revelou um rastro de ${target.name}.` });
         else {
           notify({
-            icon: '🚨', title: `${target.alias} foi localizado!`,
+            icon: 'siren', title: `${target.alias} foi localizado!`,
             text: hasRoom('chief_office') ? 'Toque na sirene ao lado para montar a operação.' : 'Construa a Sala do Chefe para montar a operação.',
           });
         }
       }
       if (left === 0) return;
       set((s) => ({ spareClues: s.spareClues + left }));
-      notify({ icon: '🔎', title: left > 1 ? `${left} pistas guardadas` : 'Pista guardada', text: 'Vai para o próximo procurado que aparecer.' });
+      notify({ icon: 'clue', title: left > 1 ? `${left} pistas guardadas` : 'Pista guardada', text: 'Vai para o próximo procurado que aparecer.' });
     },
     startOperation: (id, vehicleId, officerIds, now = Date.now()) => {
       const config = wantedConfig(id);

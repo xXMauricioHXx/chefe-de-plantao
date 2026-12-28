@@ -181,6 +181,12 @@ button:focus-visible { outline: 2px solid #ffd24a; outline-offset: 2px; }
 .radio { animation: radio 0.6s ease-in-out infinite alternate; }
 @keyframes radio { to { background-color: #a1382c; box-shadow: 0 0 0 3px #ff5a4a88; } }
 @media (prefers-reduced-motion: reduce) { .radio { animation: none; background: #a1382c; } }
+/* No botão de baixo o fundo é um degradê: o vermelho entra numa camada por cima dele. */
+.dock.radio { isolation: isolate; animation: none; }
+.dock.radio::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(#d9513f, #9c2f24); box-shadow: inset 0 0 0 1.5px #ff9d8f, 0 0 0 3px #ff5a4a88; animation: dock 0.6s ease-in-out infinite alternate; }
+.dock.radio.radio img { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #fff); }
+@keyframes dock { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dock.radio::before { animation: none; } }
 .modal header { padding: 10px 12px 6px 16px; display: flex; justify-content: space-between; align-items: center; }
 .modal h2 { margin: 0; font-size: 16px; font-weight: 700; }
 /* Desenho de 32 px, alvo de toque de 44. */
@@ -269,10 +275,21 @@ button:focus-visible { outline: 2px solid #ffd24a; outline-offset: 2px; }
 .pc button:focus-visible { outline-color: #1f5fa3; }
 }
 
+/* Cartões de missão e botões das bordas: vidro azul-escuro com aro claro. */
+.mission, .dock { border: 1.5px solid #0a1424; background: linear-gradient(#33445bd9, #1b2a40d9); box-shadow: inset 0 0 0 1.5px #6d85a3a6, 0 2px 4px #0006; text-shadow: 0 1px 2px #000a; }
+/* Aro claro: ícone escuro não some no fundo escuro. */
+.mission img, .dock img { filter: drop-shadow(0 0 0.8px #fffc) drop-shadow(0 0 0.8px #fff8); }
+.mission-bar { flex: 1; height: 8px; overflow: hidden; border-radius: 9px; background: #0d1828; box-shadow: inset 0 1px 2px #000a; }
+.mission-bar > span { display: block; height: 100%; border-radius: 9px; background: linear-gradient(#8fe07f, #43a845 55%, #338a3a); }
+.mission-rep { padding: 2px 4px; border: 1px solid #e0a63c; border-radius: 99px; background: linear-gradient(#a8752a, #7d5220); color: #ffe3a0; }
+
+/* Retrato e nível do chefe */
+.chief { display: block; border: 2.5px solid #dce8f5; box-shadow: 0 0 0 1px #0a1424, 0 2px 4px #0007; }
+.coin { border: 1.5px solid #a86a12; background: linear-gradient(#ffe27a, #f0a81f); box-shadow: inset 0 0 0 1px #fff3b8, 0 1px 2px #0008; color: #4a2c05; }
+
+/* Saldos de dinheiro e gemas */
+.wallet { border: 1.5px solid #0a1424; background: linear-gradient(#2b415f, #17263d); box-shadow: inset 0 0 0 1.5px #5b7596, inset 0 -3px 0 1px #0f1b2e80, 0 2px 4px #0006; text-shadow: 0 1px 2px #0009; }
+
 /* Abertura */
-.title-screen { background: radial-gradient(120% 60% at 50% 100%, #2b5a94 0%, #14294a 55%, #0b1526 100%); }
-.siren { animation: siren 1.8s ease-in-out infinite; }
-circle.siren { filter: blur(18px); }
-.siren-blue { animation-delay: -0.9s; }
-@keyframes siren { 0%, 100% { opacity: 0.12; } 50% { opacity: 0.6; } }
-@media (prefers-reduced-motion: reduce) { .siren { animation: none; opacity: 0.4; } }
+/* O escuro embaixo dá contraste aos botões e textos. */
+.title-screen { background: linear-gradient(transparent 58%, #0b1526e6 82%, #0b1526), url('./assets/capa.webp') center top / cover, #14294a; }

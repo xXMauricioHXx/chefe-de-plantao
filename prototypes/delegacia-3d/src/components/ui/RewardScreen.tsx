@@ -7,6 +7,7 @@ import { canDouble, useRewardStore, type PendingReward, type RewardItem } from '
 import { staffConfig, useStaffStore } from '../../store/staffStore.ts';
 import { useTutorialStore } from '../../store/tutorialStore.ts';
 import { useDialogEntry, useTopDialog } from './dialogStack.ts';
+import { GameIcon } from './GameIcon.tsx';
 import { dollars, plural, shortName } from './labels.ts';
 import { Portrait } from './LeadSlot.tsx';
 
@@ -37,18 +38,18 @@ function CountUp({ to, format }: { to: number; format: (n: number) => string }) 
 
 const plus = (n: number) => `+${n.toLocaleString('pt-BR')}`;
 const LOOK = {
-  money: { icon: '💵', label: 'Dinheiro', format: (n: number) => `+${dollars(n)}` },
-  reputation: { icon: '⭐', label: 'Reputação', format: plus },
-  xp: { icon: '✨', label: 'XP', format: plus },
-  gems: { icon: '💎', label: 'Gemas', format: plus },
-  wildcards: { icon: '🃏', label: 'Fichas coringa', format: plus },
+  money: { icon: 'cash', label: 'Dinheiro', format: (n: number) => `+${dollars(n)}` },
+  reputation: { icon: 'reputation', label: 'Reputação', format: plus },
+  xp: { icon: 'xp', label: 'XP', format: plus },
+  gems: { icon: 'gem', label: 'Gemas', format: plus },
+  wildcards: { icon: 'wildcard', label: 'Fichas coringa', format: plus },
 };
 
 function Row({ icon, label, value, boosted, children }: { icon: string; label: string; value?: ReactNode; boosted?: boolean; children?: ReactNode }) {
   return (
     <li className={`reward-item rounded-2xl border px-3 py-2.5 ${boosted ? 'border-[#ffd24a] bg-[#ffd24a]/20' : 'border-white/15 bg-white/10'}`}>
       <div className="flex items-center gap-3">
-        <span aria-hidden className="text-3xl leading-none">{icon}</span>
+        <GameIcon name={icon} className="size-10 text-3xl" />
         <span className="min-w-0 flex-1 text-left text-sm leading-5 font-semibold">{label}</span>
         {value && <strong className="text-2xl leading-8 font-extrabold whitespace-nowrap text-[#ffd24a] tabular-nums">{value}</strong>}
       </div>
@@ -59,13 +60,13 @@ function Row({ icon, label, value, boosted, children }: { icon: string; label: s
 
 function Item({ item, doubled }: { item: RewardItem; doubled: boolean }) {
   const members = useStaffStore((s) => s.members);
-  if (item.kind === 'clue') return <Row icon="🔎" label="Pista de Procurado" value="+1" />;
+  if (item.kind === 'clue') return <Row icon="clue" label="Pista de Procurado" value="+1" />;
   if (item.kind === 'seized') return <Row icon={SEIZED_ITEMS[item.item].icon} label={`Apreensão: ${SEIZED_ITEMS[item.item].name}`} />;
   const boosted = doubled && canDouble(item);
   const amount = item.amount * (boosted ? 2 : 1);
   if (item.kind !== 'tokens') return <Row {...LOOK[item.kind]} boosted={boosted} value={<CountUp to={amount} format={LOOK[item.kind].format} />} />;
   return (
-    <Row icon="🎫" label={item.officerIds.length > 1 ? 'Fichas para cada policial' : 'Fichas'} boosted={boosted} value={<CountUp to={amount} format={plus} />}>
+    <Row icon="officer_token" label={item.officerIds.length > 1 ? 'Fichas para cada policial' : 'Fichas'} boosted={boosted} value={<CountUp to={amount} format={plus} />}>
       <ul className="m-0 mt-2 flex list-none flex-wrap justify-center gap-x-4 gap-y-2 p-0">
         {item.officerIds.map((id) => (
           <li key={id} className="grid justify-items-center gap-1 text-[11px] leading-4 font-semibold">
@@ -89,7 +90,7 @@ function FakeAd({ onDone }: { onDone: (watched: boolean) => void }) {
     <div className="grid h-full grid-rows-[auto_1fr_auto] bg-black p-4 text-center">
       <p className="m-0 text-right text-sm leading-6 font-bold tabular-nums" role="timer">Recompensa em {left} s</p>
       <div className="grid content-center justify-items-center gap-3">
-        <span aria-hidden className="text-7xl leading-none">🎬</span>
+        <GameIcon name="ad" className="size-24" />
         <strong className="text-xl">Anúncio de teste</strong>
         <span className="text-sm text-slate-300">O anúncio de verdade entra aqui.</span>
       </div>
@@ -135,7 +136,7 @@ function RewardModal({ reward, onClose }: { reward: PendingReward; onClose: () =
       {ad ? <FakeAd onDone={finishAd} /> : (
         <div className="flex h-full flex-col px-4 pt-[max(20px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))]" onClick={() => setShown(items.length)}>
           <header className="shrink-0 text-center">
-            <span aria-hidden className="reward-icon block text-6xl leading-none [@media(max-height:640px)]:text-4xl">{icon}</span>
+            <GameIcon name={icon} className="reward-icon mx-auto block size-20 text-6xl [@media(max-height:640px)]:size-12 [@media(max-height:640px)]:text-4xl" />
             <h2 id={titleId} className="m-0 mt-2 text-2xl leading-8 font-extrabold text-[#ffd24a] max-[340px]:text-xl">{title}</h2>
             <p className="m-0 text-sm leading-5">{subtitle}</p>
           </header>
@@ -149,7 +150,7 @@ function RewardModal({ reward, onClose }: { reward: PendingReward; onClose: () =
           <footer className="grid min-h-29 shrink-0 content-end gap-2">
             {done && !doubled && left > 0 && items.some(canDouble) && (
               <button className="grid h-14 content-center px-1 bg-[#ffd24a] leading-5 text-slate-950" onClick={() => setAd(true)}>
-                <strong className="text-base font-extrabold whitespace-nowrap max-[340px]:text-sm">🎬 DOBRAR: {doubledText(items)}</strong>
+                <strong className="flex items-center justify-center gap-1.5 text-base font-extrabold whitespace-nowrap max-[340px]:text-sm"><GameIcon name="ad" className="size-6" />DOBRAR: {doubledText(items)}</strong>
                 <small className="text-[11px] leading-4 font-semibold">Ver um anúncio · {left === 1 ? 'resta 1' : `restam ${left}`} hoje</small>
               </button>
             )}

@@ -1,6 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { useAccountStore, type SaveSummary } from '../../store/accountStore.ts';
 import { useGameStore } from '../../store/gameStore.ts';
+import { InlineIcon } from './GameIcon.tsx';
 import { compactDollars } from './labels.ts';
 import { useNow } from './useNow.ts';
 
@@ -11,7 +12,7 @@ function Progress({ icon, name, save, onPick }: { icon: string; name: string; sa
   return (
     <section className="grid content-between gap-2 rounded-xl border border-slate-300 bg-white p-2.5 text-left text-xs leading-5 text-slate-700">
       <div>
-        <strong className="block text-sm text-slate-900"><span aria-hidden>{icon}</span> {name}</strong>
+        <strong className="block text-sm text-slate-900"><InlineIcon name={icon} />{name}</strong>
         {save ? (
           <>
             <span className="block text-lg leading-7 font-extrabold text-emerald-700">{compactDollars(save.money, 100_000)}</span>
@@ -37,8 +38,8 @@ export function SaveChoice() {
     <>
       <p className="m-0 text-left text-sm leading-5 text-slate-600">Há <strong>dois progressos</strong> diferentes. Escolha com qual continuar: o outro será substituído.</p>
       <div className="grid grid-cols-2 gap-2">
-        <Progress icon="📱" name="Aparelho" save={{ money, reputation, receptionLevel, bookingLevel, savedAt: now }} onPick={() => { void choose('device'); }} />
-        <Progress icon="☁️" name="Nuvem" save={remote} onPick={() => { void choose('cloud'); }} />
+        <Progress icon="seized_phones" name="Aparelho" save={{ money, reputation, receptionLevel, bookingLevel, savedAt: now }} onPick={() => { void choose('device'); }} />
+        <Progress icon="cloud" name="Nuvem" save={remote} onPick={() => { void choose('cloud'); }} />
       </div>
       <p className="m-0 text-left text-xs leading-4 text-slate-500">Enquanto você não escolher, nada é salvo na nuvem.</p>
     </>

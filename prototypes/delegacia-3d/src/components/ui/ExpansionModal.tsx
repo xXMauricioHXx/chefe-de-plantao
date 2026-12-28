@@ -20,7 +20,7 @@ export function ExpansionModal({ choice, onClose }: { choice: ZoneChoice; onClos
   if (zone.slot) return <SupportSlotModal zone={zone} at={choice.at} onClose={onClose} />;
   const cells = cellsIn(zone.id);
   return (
-    <Modal sheet="tall" theme="works" title={`🏗️ ${zone.name.toUpperCase()}`} detail={`Etapa ${zone.requiredStage}`} onClose={onClose}
+    <Modal sheet="tall" theme="works" icon="works" title={zone.name.toUpperCase()} detail={`Etapa ${zone.requiredStage}`} onClose={onClose}
       footer={<BuyButton zone={zone} cost={zone.unlockCost} onBuy={() => { buyZone(zone.id, choice.at); onClose(); }} />}>
       <div className="rounded-xl bg-slate-100 p-2.5 text-xs leading-4 text-slate-700">
         {cells > 0 ? (

@@ -8,6 +8,7 @@ import { FLEET_RULES, type VehicleCategory } from '../../config/vehicles.ts';
 import { FLEET_YARD, PATIO_MARKS, sideYard, ZONES, type Bounds, type TilePos } from '../../config/zones.ts';
 import { bus } from '../../store/bus.ts';
 import type { Car } from '../../store/custody.ts';
+import { GameIcon } from '../ui/GameIcon.tsx';
 import { RoomTap } from './RoomTap.tsx';
 import { useFleetStore } from '../../store/fleetStore.ts';
 import { useNpcStore } from '../../store/npcStore.ts';
@@ -190,7 +191,7 @@ function Fleet({ labels }: { labels: RefObject<HTMLElement> }) {
       <FleetCar category={vehicle.category as RoadCategory} spot={spot} isNew={started.current} />
       {vehicle.status === 'maintenance' && spot && (
         <Html portal={labels} position={[spot.x, 2.4, spot.z]} center pointerEvents="none" zIndexRange={[10, 1]}>
-          <span className="repair" role="img" aria-label="Em manutenção">🔧</span>
+          <span className="repair" role="img" aria-label="Em manutenção"><GameIcon name="workshop" className="size-5" /></span>
         </Html>
       )}
     </group>

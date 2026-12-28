@@ -168,7 +168,7 @@ export const useMissionStore = create<MissionState>()((set, get) => ({
     useGameStore.getState().credit({ money, reputation, gems });
     if (wildcards > 0) useStaffStore.getState().addWildcards(wildcards);
     if (hasRewardScreen(mission)) useRewardStore.getState().showReward({
-      icon: '🏆', title: 'MISSÃO CUMPRIDA', subtitle: mission.title, notes: '',
+      icon: 'trophy', title: 'MISSÃO CUMPRIDA', subtitle: mission.title, notes: '',
       items: [{ kind: 'money', amount: money }, { kind: 'reputation', amount: reputation }, { kind: 'gems', amount: gems }, { kind: 'wildcards', amount: wildcards }],
     });
     const history = MISSIONS.some((m) => m.id === mission.id)

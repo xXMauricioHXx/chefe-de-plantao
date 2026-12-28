@@ -13,6 +13,7 @@ import { EvidenceModal } from './EvidenceModal.tsx';
 import { GymModal } from './GymModal.tsx';
 import { InfirmaryModal } from './InfirmaryModal.tsx';
 import { KitchenModal } from './KitchenModal.tsx';
+import { GameIcon, InlineIcon } from './GameIcon.tsx';
 import { dollars, ROOM_ICON } from './labels.ts';
 import { Modal } from './Modal.tsx';
 import { GuideText } from './GuideModal.tsx';
@@ -30,7 +31,7 @@ function RoomPicker({ zone, at, onClose }: { zone: ZoneConfig; at: TilePos; onCl
   const [picked, setPicked] = useState<SupportRoomId>(rooms[0]);
   const room = SUPPORT_ROOMS[picked];
   return (
-    <Modal sheet="tall" theme="works" title={`${zone.fixedRoom ? ROOM_ICON[zone.fixedRoom] : '📐'} ${zone.name.toUpperCase()}`} detail={zone.fixedRoom ? '' : zone.slot?.owned ? 'Terreno seu' : `Terreno ${dollars(zone.unlockCost)}`} onClose={onClose}
+    <Modal sheet="tall" theme="works" icon={zone.fixedRoom ? ROOM_ICON[zone.fixedRoom] : 'room_empty'} title={zone.name.toUpperCase()} detail={zone.fixedRoom ? '' : zone.slot?.owned ? 'Terreno seu' : `Terreno ${dollars(zone.unlockCost)}`} onClose={onClose}
       footer={<BuyButton zone={zone} cost={buildCost(zone, picked)}
         onBuy={() => { if (buildRoom(zone.id as SupportSlotId, picked, at).ok) onClose(); }} />}>
       <div className="grid gap-2.5">
@@ -38,7 +39,7 @@ function RoomPicker({ zone, at, onClose }: { zone: ZoneConfig; at: TilePos; onCl
           {rooms.map((id) => (
             <button key={id} role="radio" aria-checked={id === picked} onClick={() => setPicked(id)}
               className={`flex items-center gap-2 rounded-xl border p-2.5 text-left text-slate-900 ${id === picked ? 'border-amber-500 bg-amber-50 shadow-[inset_0_0_0_1px_#f59e0b]' : 'border-slate-200 bg-white shadow-sm'}`}>
-              <span aria-hidden className="text-xl leading-none">{ROOM_ICON[id]}</span>
+              <GameIcon name={ROOM_ICON[id]} className="size-9" />
               <span className="grid min-w-0 gap-0.5">
                 <strong className="text-xs leading-4 font-bold">{SUPPORT_ROOMS[id].name}</strong>
                 <span className="text-[11px] leading-4 font-semibold text-emerald-700">+{dollars(SUPPORT_ROOMS[id].cost)}</span>
@@ -49,7 +50,7 @@ function RoomPicker({ zone, at, onClose }: { zone: ZoneConfig; at: TilePos; onCl
         <div className="rounded-xl bg-slate-100 p-2.5">
           {/* min-h: a sala de texto mais longo, para a folha não mudar de altura ao trocar. */}
           <div className="min-h-28"><GuideText id={picked} /></div>
-          <span className="mt-1.5 inline-block rounded-full bg-white px-2 text-[11px] leading-5 font-semibold text-slate-700">⏱ Obra: {room.buildMinutes} min</span>
+          <span className="mt-1.5 inline-block rounded-full bg-white px-2 text-[11px] leading-5 font-semibold text-slate-700"><InlineIcon name="time" />Obra: {room.buildMinutes} min</span>
         </div>
       </div>
     </Modal>
@@ -66,12 +67,12 @@ function BuildProgress({ zone, readyAt, onClose }: { zone: ZoneConfig; readyAt: 
   const done = Math.round(buildProgress(room, readyAt, now) * 100);
   const short = price - gems;
   return (
-    <Modal sheet="half" theme="works" title={`🏗️ ${SUPPORT_ROOMS[room].name}`} detail="Em obra" onClose={onClose}>
+    <Modal sheet="half" theme="works" icon="works" title={SUPPORT_ROOMS[room].name} detail="Em obra" onClose={onClose}>
       <div className="grid gap-3">
         <div>
           <div className="mb-1.5 flex items-center justify-between text-xs">
             <span className="font-semibold text-slate-600">Progresso da obra</span>
-            <span className="font-extrabold text-slate-800 tabular-nums">⏱ {countdown(readyAt, now)}</span>
+            <span className="font-extrabold text-slate-800 tabular-nums"><InlineIcon name="time" />{countdown(readyAt, now)}</span>
           </div>
           <div className="h-2.5 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label="Progresso da obra" aria-valuenow={done}>
             <div className="h-full rounded-full bg-amber-500 transition-all duration-1000 ease-linear motion-reduce:transition-none" style={{ width: `${done}%` }} />
@@ -79,7 +80,7 @@ function BuildProgress({ zone, readyAt, onClose }: { zone: ZoneConfig; readyAt: 
         </div>
         <button disabled={short > 0} onClick={onClick}
           className={`h-11 rounded-xl text-sm font-extrabold text-white shadow-sm disabled:cursor-default disabled:bg-slate-300 disabled:text-slate-600 ${sure ? 'bg-red-700' : 'bg-blue-600 hover:bg-blue-700'}`}>
-          {sure ? 'CONFIRMAR?' : 'TERMINAR AGORA'} • 💎 {price}
+          {sure ? 'CONFIRMAR?' : 'TERMINAR AGORA'} • <InlineIcon name="gem" label="gemas" />{price}
         </button>
         {short > 0 && <p className="m-0 text-center text-xs font-semibold text-amber-700">{short === 1 ? 'Falta 1 gema.' : `Faltam ${short} gemas.`}</p>}
       </div>

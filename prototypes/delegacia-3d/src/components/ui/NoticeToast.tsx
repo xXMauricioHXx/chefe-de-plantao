@@ -2,6 +2,7 @@
 import { useEffect } from 'react';
 import { useNoticeStore } from '../../store/noticeStore.ts';
 import { useTutorialStore } from '../../store/tutorialStore.ts';
+import { GameIcon } from './GameIcon.tsx';
 import { rewardText } from './labels.ts';
 
 const VISIBLE_SECONDS = 5;
@@ -25,7 +26,7 @@ export function NoticeToast() {
       {/* O lugar do aviso fica: é ele que empurra a barra inferior para o pé da tela. */}
       {notice && !waiting && (
         <button key={notice.id} className="notice" onClick={() => dismiss(notice.id)}>
-          <span aria-hidden>{notice.icon}</span>
+          <GameIcon name={notice.icon} className="size-9 text-2xl" />
           <span>
             <b>{notice.title}</b>
             <small>{notice.text}</small>

@@ -20,17 +20,17 @@ export function KitchenModal(props: RoomModalProps) {
   return (
     <EquipmentPanel {...props} title="COZINHA" sector="kitchen" theme="kitchen"
       metrics={[
-        ['🪑', 'Cadeiras', `${seated}/${seats}`],
-        ['⏳', 'Na fila', String(resting.length - seated)],
-        ['⏱️', 'Descanso', time(kitchenFactor())],
-        ['⚡', 'Gasto', `-${Math.round((1 - equipmentValue('coffee', 1)) * 100)}%`],
+        ['item_table', 'Cadeiras', `${seated}/${seats}`],
+        ['wait', 'Na fila', String(resting.length - seated)],
+        ['time', 'Descanso', time(kitchenFactor())],
+        ['bolt', 'Gasto', `-${Math.round((1 - equipmentValue('coffee', 1)) * 100)}%`],
       ]}
       extraTabs={[{
         id: 'rest',
         label: resting.length > 0 ? `Descanso (${resting.length})` : 'Descanso',
         content: (
           <div className="grid gap-3">
-            <Places title="Cadeiras" equipment="tables" icon="🪑" columns={2} now={now} members={resting} waitingTitle="Esperando cadeira" waitingNote="descansam mais devagar" />
+            <Places title="Cadeiras" equipment="tables" icon="item_table" columns={2} now={now} members={resting} waitingTitle="Esperando cadeira" waitingNote="descansam mais devagar" />
             <section>
               <h3 className={SHEET_HEADING}>Podem fazer uma pausa</h3>
               <StaffRows members={tired} empty="Todos os policiais livres estão com a energia cheia." action="Descansar" time={time(seated < seats ? kitchenFactor() : 1)} onAction={(m) => rest(m.id)} />

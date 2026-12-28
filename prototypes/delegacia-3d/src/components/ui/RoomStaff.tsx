@@ -6,6 +6,7 @@ import { equipmentValue } from '../../store/mapStore.ts';
 import { staffConfig, staffProgress, type StaffMember } from '../../store/staffStore.ts';
 import { ActionButton } from './ActionButton.tsx';
 import { EnergyBar } from './EnergyBar.tsx';
+import { GameIcon } from './GameIcon.tsx';
 import { PROFESSION_NAME, RARITY_TAG } from './labels.ts';
 import { Portrait } from './LeadSlot.tsx';
 import { SHEET_HEADING } from './RoomSheet.tsx';
@@ -62,7 +63,7 @@ export function Places({ title, equipment, icon, members, now, tag, columns, wai
             const locked = i >= open;
             return (
               <li key={i} className={`${SLOT} ${height} border border-dashed border-slate-300 text-slate-600 ${locked ? 'bg-slate-200/60' : 'bg-white/60'}`}>
-                <span aria-hidden className="text-xl leading-6">{locked ? '🔒' : icon}</span>
+                <GameIcon name={locked ? 'lock' : icon} className="mx-auto size-7" />
                 <span className="font-semibold">{locked ? `Nív. ${values.findIndex((v) => v > i) + 1}` : 'Livre'}</span>
               </li>
             );

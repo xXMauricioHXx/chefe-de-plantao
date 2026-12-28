@@ -19,20 +19,20 @@ export interface SectorConfig {
 }
 
 export const SECTORS: Record<SectorId, SectorConfig> = {
-  reception: { name: 'Recepção', icon: '🛎️', base: 0.1, effect: 'less', unit: 'atendimento', about: 'Reduz o tempo de atendimento' },
-  booking: { name: 'Fichamento', icon: '📋', base: 0.1, effect: 'less', unit: 'fichamento', about: 'Reduz o tempo de fichamento' },
-  cells: { name: 'Celas', icon: '⛓️', base: 0.1, effect: 'more', unit: 'transferência', about: 'Aumenta o ganho por transferência' },
-  patio: { name: 'Pátio', icon: '🔧', base: 0.12, effect: 'less', unit: 'manutenção', about: 'Reduz o tempo na oficina' },
-  kitchen: { name: 'Cozinha', icon: '☕', base: 0.12, effect: 'more', unit: 'energia', about: 'Acelera o descanso nas cadeiras' },
-  gym: { name: 'Academia', icon: '🏋️', base: 0.12, effect: 'more', unit: 'força', about: 'Aumenta a força ganha no treino' },
-  armory: { name: 'Arsenal', icon: '🛡️', base: 0.03, effect: 'more', unit: 'sucesso', about: 'Aumenta a chance nas operações' },
-  infirmary: { name: 'Enfermaria', icon: '🏥', base: 0.1, effect: 'less', unit: 'cura', about: 'Reduz o tempo de cura nos leitos' },
-  forensic_lab: { name: 'Laboratório', icon: '🔬', base: 0.08, effect: 'less', unit: 'investigação', about: 'Acelera as investigações dos casos' },
+  reception: { name: 'Recepção', icon: 'room_reception', base: 0.1, effect: 'less', unit: 'atendimento', about: 'Reduz o tempo de atendimento' },
+  booking: { name: 'Fichamento', icon: 'room_booking', base: 0.1, effect: 'less', unit: 'fichamento', about: 'Reduz o tempo de fichamento' },
+  cells: { name: 'Celas', icon: 'room_cells', base: 0.1, effect: 'more', unit: 'transferência', about: 'Aumenta o ganho por transferência' },
+  patio: { name: 'Pátio', icon: 'room_patio', base: 0.12, effect: 'less', unit: 'manutenção', about: 'Reduz o tempo na oficina' },
+  kitchen: { name: 'Cozinha', icon: 'room_kitchen', base: 0.12, effect: 'more', unit: 'energia', about: 'Acelera o descanso nas cadeiras' },
+  gym: { name: 'Academia', icon: 'room_gym', base: 0.12, effect: 'more', unit: 'força', about: 'Aumenta a força ganha no treino' },
+  armory: { name: 'Arsenal', icon: 'room_armory', base: 0.03, effect: 'more', unit: 'sucesso', about: 'Aumenta a chance nas operações' },
+  infirmary: { name: 'Enfermaria', icon: 'room_infirmary', base: 0.1, effect: 'less', unit: 'cura', about: 'Reduz o tempo de cura nos leitos' },
+  forensic_lab: { name: 'Laboratório', icon: 'room_lab', base: 0.08, effect: 'less', unit: 'investigação', about: 'Acelera as investigações dos casos' },
   // Base baixa: com o console no máximo e o melhor chefe, o atendente ainda rende menos que despachar.
-  radio_center: { name: 'Central de Rádio', icon: '📡', base: 0.05, effect: 'more', unit: 'atendente', about: 'Aumenta o que o atendente rende' },
-  evidence: { name: 'Provas', icon: '📦', base: 0.08, effect: 'more', unit: 'leilão', about: 'Aumenta o valor dos leilões' },
-  detectives: { name: 'Detetives', icon: '🔎', base: 0.05, effect: 'more', unit: 'prêmio dos casos', about: 'Aumenta o dinheiro dos casos' },
-  chief_office: { name: 'Sala do Chefe', icon: '🗂️', base: 0.08, effect: 'less', unit: 'investigação', about: 'Acelera as investigações dos casos' },
+  radio_center: { name: 'Central de Rádio', icon: 'room_radio', base: 0.05, effect: 'more', unit: 'atendente', about: 'Aumenta o que o atendente rende' },
+  evidence: { name: 'Provas', icon: 'room_evidence', base: 0.08, effect: 'more', unit: 'leilão', about: 'Aumenta o valor dos leilões' },
+  detectives: { name: 'Detetives', icon: 'room_detectives', base: 0.05, effect: 'more', unit: 'prêmio dos casos', about: 'Aumenta o dinheiro dos casos' },
+  chief_office: { name: 'Sala do Chefe', icon: 'room_chief', base: 0.08, effect: 'less', unit: 'investigação', about: 'Acelera as investigações dos casos' },
 };
 export const SECTOR_IDS = Object.keys(SECTORS) as SectorId[];
 

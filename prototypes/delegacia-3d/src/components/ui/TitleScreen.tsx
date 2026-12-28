@@ -24,30 +24,6 @@ const GoogleLogo = () => (
   </svg>
 );
 
-const WINDOWS = [40, 78, 202, 240];
-/** Fachada da delegacia à noite, com a viatura na porta. */
-const Station = () => (
-  <svg aria-hidden viewBox="0 0 320 190" className="w-full max-w-md">
-    <circle className="siren siren-red" cx="238" cy="140" r="60" fill="#ef4444" />
-    <circle className="siren siren-blue" cx="262" cy="140" r="60" fill="#3b82f6" />
-    <rect x="20" y="58" width="280" height="112" rx="4" fill="#d8c7a6" />
-    <rect x="20" y="58" width="280" height="12" fill="#a4532f" />
-    <rect x="112" y="34" width="96" height="136" rx="4" fill="#e9dcc0" />
-    <rect x="112" y="34" width="96" height="12" fill="#a4532f" />
-    <rect x="118" y="54" width="84" height="20" rx="4" fill="#1e4e8c" />
-    <text x="160" y="68" textAnchor="middle" fontSize="12" fontWeight="800" fill="#fff" letterSpacing="1">DELEGACIA</text>
-    <rect x="138" y="108" width="44" height="62" fill="#22375a" />
-    <rect x="142" y="112" width="17" height="58" fill="#ffd97a" /><rect x="161" y="112" width="17" height="58" fill="#ffd97a" />
-    {WINDOWS.map((x) => <g key={x}><rect x={x - 8} y="92" width="30" height="34" rx="2" fill="#22375a" /><rect x={x - 5} y="95" width="24" height="28" fill="#ffd97a" /></g>)}
-    <rect x="0" y="170" width="320" height="20" fill="#3b4250" />
-    <path d="M206 158 v-14 q0 -4 5 -4 h10 l10 -13 h32 l12 13 h10 q7 0 7 7 v11 z" fill="#f4f6f8" />
-    <path d="M225 140 l7 -9 h13 v9 z M249 140 v-9 h12 l8 9 z" fill="#22375a" />
-    <rect x="206" y="146" width="86" height="6" fill="#1e4e8c" />
-    <rect className="siren siren-red" x="240" y="121" width="8" height="6" rx="2" fill="#ef4444" /><rect className="siren siren-blue" x="248" y="121" width="8" height="6" rx="2" fill="#3b82f6" />
-    {[225, 273].map((x) => <g key={x}><circle cx={x} cy="160" r="9" fill="#15181d" /><circle cx={x} cy="160" r="4" fill="#9aa3ad" /></g>)}
-  </svg>
-);
-
 /** Abertura: título, carregamento do jogo e login. Quem já entrou antes conecta sozinho e vai direto para a delegacia. */
 export function TitleScreen() {
   const { phase, user, message, prepare, signIn } = useAccountStore();
@@ -73,13 +49,10 @@ export function TitleScreen() {
   const status = !game ? 'Carregando a delegacia…' : phase === 'syncing' && user ? `Entrando como ${user.name || user.email}…` : waiting ? 'Conectando com o Google…' : '';
   const progress = 0.1 + (game ? 0.5 : 0) + (waiting ? 0 : 0.4);
   return (
-    <main className="frame title-screen flex flex-col items-center justify-between gap-3 overflow-y-auto px-5 pt-[max(28px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))] text-center text-white">
-      <h1 className="m-0 mt-auto text-[clamp(40px,13vw,60px)] leading-[0.95] font-black tracking-tight uppercase">
-        <span className="block text-[0.5em] tracking-[0.18em] text-sky-200">Chefe de</span>
-        <span className="mt-[0.16em] block text-[#ffce4a]">Plantão</span>
-      </h1>
-      <Station />
-      <div className="mb-auto grid min-h-44 w-full max-w-sm content-start gap-2">
+    <main className="frame title-screen flex flex-col items-center overflow-y-auto px-5 pt-[max(28px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))] text-center text-white">
+      {/* O título e a delegacia estão na imagem de fundo (`.title-screen`). */}
+      <h1 className="sr-only">Chefe de Plantão</h1>
+      <div className="mt-auto grid w-full max-w-sm gap-2">
         {broken ? (
           <>
             <p className="m-0 text-sm leading-5" role="alert">Não foi possível carregar o jogo. Confira a conexão.</p>

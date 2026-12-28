@@ -3,10 +3,13 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { GUIDE, type GuideId } from '../../config/guide.ts';
 import { useDialogEntry } from './dialogStack.ts';
+import { InlineIcon } from './GameIcon.tsx';
 import { SectorGuide } from './GuideModal.tsx';
 
 export interface ModalProps {
   title: string;
+  /** Ícone antes do título, pelo nome em `GameIcon`. */
+  icon?: string;
   detail: string;
   onClose: () => void;
   /** Mostra o `?` no cabeçalho, com a explicação deste setor. */
@@ -33,7 +36,7 @@ export interface ModalProps {
 }
 
 /** Janela no pé da tela, ou tela cheia com `topBar`: cabeçalho e rodapé fixos, e só o meio rola, se precisar. Fecha no botão, tocando fora ou com Esc. */
-export function Modal({ title, detail, onClose, children, tabs, progress, action, toolbar, footer, topBar, theme = 'blue', sheet, computer, help }: ModalProps) {
+export function Modal({ title, icon, detail, onClose, children, tabs, progress, action, toolbar, footer, topBar, theme = 'blue', sheet, computer, help }: ModalProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useDialogEntry(dialog);
@@ -53,8 +56,8 @@ export function Modal({ title, detail, onClose, children, tabs, progress, action
         {topBar && <div className="top shrink-0 px-3 pt-2">{topBar}</div>}
         {tabs}
         <header className={`shrink-0 ${progress ? 'gap-2.5' : ''}`}>
-          {progress ? <div className="min-w-0 flex-1"><h2 id={titleId}>{title} <small className="whitespace-nowrap">{detail}</small></h2>{progress}</div>
-            : <h2 id={titleId}>{title} <small>{detail}</small></h2>}
+          {progress ? <div className="min-w-0 flex-1"><h2 id={titleId}>{icon && <InlineIcon name={icon} />}{title} <small className="whitespace-nowrap">{detail}</small></h2>{progress}</div>
+            : <h2 id={titleId}>{icon && <InlineIcon name={icon} />}{title} <small>{detail}</small></h2>}
           {action}
           {help && <button className="help" aria-label={`O que é: ${GUIDE[help].name}`} onClick={() => setHelping(true)}><span aria-hidden>?</span></button>}
           <button data-tutorial-id="close" aria-label="Fechar" onClick={() => dialog.current?.close()}>✕</button>

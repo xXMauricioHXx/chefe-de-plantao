@@ -4,6 +4,7 @@ import { equipmentValue } from '../../store/mapStore.ts';
 import { auctionQuote, shelfSpace, useSeizureStore } from '../../store/seizureStore.ts';
 import { useStaffStore } from '../../store/staffStore.ts';
 import { EquipmentPanel } from './EquipmentPanel.tsx';
+import { GameIcon } from './GameIcon.tsx';
 import { compactDollars, dollars, finePercent } from './labels.ts';
 import type { RoomModalProps } from './RoomSheet.tsx';
 
@@ -20,10 +21,10 @@ export function EvidenceModal(props: RoomModalProps) {
     <EquipmentPanel {...props} title="PROVAS" sector="evidence" theme="evidence"
       note="Casos resolvidos e Procurados capturados sempre trazem uma apreensão; chamados perigosos, às vezes."
       metrics={[
-        ['📦', 'Guardados', `${items.length}/${space}`],
-        ['💵', 'Leilão', compactDollars(total)],
-        ['🏷️', 'Bônus', `+${finePercent(bonus)}`],
-        ['🔐', 'Casos', `+${finePercent(equipmentValue('evidence_locker', 0))}`],
+        ['seizure', 'Guardados', `${items.length}/${space}`],
+        ['cash', 'Leilão', compactDollars(total)],
+        ['item_stamp', 'Bônus', `+${finePercent(bonus)}`],
+        ['item_vault', 'Casos', `+${finePercent(equipmentValue('evidence_locker', 0))}`],
       ]}
       extraTabs={[{
         id: 'seizures',
@@ -38,7 +39,7 @@ export function EvidenceModal(props: RoomModalProps) {
             <ul className="m-0 grid list-none grid-cols-1 gap-1.5 p-0">
               {items.map(({ id, kind, value, from }) => (
                 <li key={id} className="flex items-center gap-2.5 rounded-xl border border-(--line) bg-white px-2.5 py-1.5 text-left text-slate-900">
-                  <span aria-hidden className="text-xl leading-none">{SEIZED_ITEMS[kind].icon}</span>
+                  <GameIcon name={SEIZED_ITEMS[kind].icon} className="size-8 text-xl" />
                   <span className="min-w-0 flex-1">
                     <strong className="block truncate text-[13px] leading-4.5 font-bold">{SEIZED_ITEMS[kind].name}</strong>
                     <span className="block truncate text-[11px] leading-4 text-slate-600">{from}</span>

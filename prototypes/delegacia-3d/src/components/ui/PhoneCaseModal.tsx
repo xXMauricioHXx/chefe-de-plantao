@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { CASE_RULES } from '../../config/cases.ts';
 import { caseConfig, newCases, openCases, phoneView, useCaseStore, type PhoneView } from '../../store/caseStore.ts';
 import { CaseDecision } from './CaseDecision.tsx';
+import { GameIcon, InlineIcon } from './GameIcon.tsx';
 import { Modal } from './Modal.tsx';
 import { CluePill, Gains, Pill } from './Pills.tsx';
 import { usePending } from './usePending.ts';
@@ -18,7 +19,7 @@ function CaseCard({ view, now, onDecided, onDetails }: { view: PhoneView; now: n
       <div className="flex items-start justify-between gap-2">
         <h3 className="m-0 min-w-0 text-[15px] leading-5 font-extrabold">{view.title}</h3>
         {view.decideBy !== null && (
-          <span className="shrink-0 rounded-full bg-slate-100 px-2 text-xs leading-5 font-bold tabular-nums"><span role="img" aria-label="Prazo para decidir">⏳</span> {countdown(view.decideBy, now)}</span>
+          <span className="shrink-0 rounded-full bg-slate-100 px-2 text-xs leading-5 font-bold tabular-nums"><InlineIcon name="wait" label="Prazo para decidir" />{countdown(view.decideBy, now)}</span>
         )}
       </div>
       <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px] font-bold">
@@ -42,7 +43,7 @@ export function PhoneCaseModal({ onOpenComputer, onClose }: { onOpenComputer: (i
   const { count: pending, stuck } = usePending();
   const accepted = last?.status === 'accepted';
   return (
-    <Modal sheet="max" theme="phone" title="🗂️ CASOS NOVOS" detail={queue.length > 0 ? `${queue.length} na linha` : ''} onClose={onClose}>
+    <Modal sheet="max" theme="phone" icon="folder" title="CASOS NOVOS" detail={queue.length > 0 ? `${queue.length} na linha` : ''} onClose={onClose}>
       <div className="grid grid-cols-1 gap-2.5">
         {pending > 0 && (
           <button className="flex w-full items-center gap-2 rounded-xl border border-(--line) bg-white px-3 text-left text-xs font-bold text-slate-900 shadow-sm" onClick={() => onOpenComputer()}>
@@ -57,7 +58,7 @@ export function PhoneCaseModal({ onOpenComputer, onClose }: { onOpenComputer: (i
           </div>
         )}
         {queue.length === 0 && (
-          <div className="grid justify-items-center gap-1 py-6 text-center text-sm text-slate-600"><span aria-hidden className="text-3xl leading-10">📵</span>{openCases(records).length >= CASE_RULES.maxOpen ? `Limite de ${CASE_RULES.maxOpen} casos abertos. Conclua um para receber outro.` : 'Nenhum caso novo aguardando decisão.'}</div>
+          <div className="grid justify-items-center gap-1 py-6 text-center text-sm text-slate-600"><GameIcon name="item_phone" className="size-10 opacity-60 grayscale" />{openCases(records).length >= CASE_RULES.maxOpen ? `Limite de ${CASE_RULES.maxOpen} casos abertos. Conclua um para receber outro.` : 'Nenhum caso novo aguardando decisão.'}</div>
         )}
         {queue.length > 0 && (
           <ul className="m-0 grid list-none grid-cols-1 gap-2.5 p-0">

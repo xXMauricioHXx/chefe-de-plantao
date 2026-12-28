@@ -2,9 +2,11 @@
 import { useState, type ReactNode } from 'react';
 import { SECTORS, type SectorId } from '../../config/sectorBuffs.ts';
 import { useGameStore } from '../../store/gameStore.ts';
-import { leadOf, staffConfig, useStaffStore } from '../../store/staffStore.ts';
+import { leadOf, useStaffStore } from '../../store/staffStore.ts';
 import { ActionButton } from './ActionButton.tsx';
-import { compactDollars, dollars, STAFF_AVATAR } from './labels.ts';
+import { GameIcon, InlineIcon } from './GameIcon.tsx';
+import { staffIcon } from './StaffPhoto.tsx';
+import { compactDollars, dollars } from './labels.ts';
 import { LeadChoices, LeadSlot } from './LeadSlot.tsx';
 import { SECTOR_STEP } from '../../config/tutorialSteps.ts';
 import { useTutorialStep } from './useTutorialTriggers.ts';
@@ -28,7 +30,7 @@ export interface RoomItem {
   /** De 0 a 1. */
   progress: number;
   /** Valor de hoje e do próximo nível, em poucas palavras. */
-  effect: string;
+  effect: ReactNode;
   /** Texto do espaço na grade; ausente = o nível. */
   label?: string;
   /** Texto do cadeado ("LV. 4"); ausente = desbloqueado. */
@@ -98,9 +100,9 @@ function ItemCard({ item }: { item: RoomItem }) {
   const missing = upgrade ? upgrade.cost - money : 0;
   return (
     <div className="flex h-full items-center gap-3 rounded-xl border border-(--line) bg-white px-2.5 text-slate-900 shadow-sm">
-      <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-lg bg-(--tint) text-xl leading-none ${locked ? 'grayscale' : ''}`}>{icon}</span>
+      <GameIcon name={icon} className={`size-10 rounded-lg bg-(--tint) p-0.5 text-xl ${locked ? 'grayscale' : ''}`} />
       <div className="grid min-w-0 flex-1 gap-1">
-        <strong className="truncate text-sm leading-5 font-bold">{locked ? '🔒' : `LV. ${level}`} • {name}</strong>
+        <strong className="truncate text-sm leading-5 font-bold">{locked ? <InlineIcon name="lock" /> : `LV. ${level}`} • {name}</strong>
         <Bar value={progress} className="bg-slate-200 text-(--accent)" />
         <span className={`line-clamp-2 text-[11px] leading-3.5 font-semibold ${upgrade?.blockedBy ? 'text-amber-800' : 'text-(--badge)'}`}>{upgrade?.blockedBy ?? effect}</span>
       </div>
@@ -121,8 +123,8 @@ function Slot({ icon, name, label, selected, locked, empty, onClick }: {
   return (
     <button aria-pressed={selected} aria-label={`${name}, ${locked ? `bloqueado, ${label}` : label}`} title={name} onClick={onClick} className={`${SLOT} ${look}`}>
       <span aria-hidden className="relative justify-self-center text-2xl leading-7 tall:text-[34px] tall:leading-11">
-        <span className={locked ? 'opacity-40 grayscale' : ''}>{icon}</span>
-        {locked && <span className="absolute -right-2.5 -bottom-1 text-sm leading-none">🔒</span>}
+        <GameIcon name={icon} className={`size-7 tall:size-11 ${locked ? 'opacity-40 grayscale' : ''}`} />
+        {locked && <GameIcon name="lock" className="absolute -right-2.5 -bottom-1 size-4.5" />}
       </span>
       <span className="truncate">{label}</span>
     </button>
@@ -171,7 +173,7 @@ export function RoomBottomSheet({ title, theme, sector, level, badge, progress, 
           <dl className="m-0 grid grid-cols-2 gap-x-2 gap-y-1">
             {metrics.map(([icon, label, value]) => (
               <div key={label} className="items-center gap-1 rounded-lg border-0 bg-white/80 px-2 py-0 leading-7 tall:leading-9">
-                <dt className="truncate text-[11px] font-semibold text-slate-600"><span aria-hidden className="mr-1 text-sm">{icon}</span>{label}</dt>
+                <dt className="truncate text-[11px] font-semibold text-slate-600"><GameIcon name={icon} className="mr-1 inline-grid size-4.5 align-[-0.35em] text-sm" />{label}</dt>
                 <dd className="text-[13px] font-bold whitespace-nowrap">{value}</dd>
               </div>
             ))}
@@ -181,7 +183,7 @@ export function RoomBottomSheet({ title, theme, sector, level, badge, progress, 
           </div>
           <ul className={`m-0 grid min-h-0 flex-1 list-none gap-1.5 p-0 ${COLUMNS[items.length + Number(leadInGrid)]}`}>
             {items.filter((i) => !locked(i)).map(slot)}
-            {leadInGrid && <li><Slot icon={lead ? STAFF_AVATAR[staffConfig(lead.id).role] : '👤'} name={`Chefe do setor: ${SECTORS[sector].name}`} label={lead ? `Chefe ${lead.stars}★` : 'Vazio'}
+            {leadInGrid && <li><Slot icon={lead ? staffIcon(lead.id) : 'person_empty'} name={`Chefe do setor: ${SECTORS[sector].name}`} label={lead ? `Chefe ${lead.stars}★` : 'Vazio'}
               empty={!lead} selected={item === null} onClick={() => setPicked(LEAD)} /></li>}
             {items.filter(locked).map(slot)}
           </ul>

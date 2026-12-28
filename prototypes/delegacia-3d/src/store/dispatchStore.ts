@@ -140,7 +140,7 @@ export const useDispatchStore = create<DispatchState>()((set, get) => {
     const vehicle = vehicleName(useFleetStore.getState().vehicles.find((v) => v.id === patrol.vehicleId)!);
     const team = names(patrol.officerIds);
     const ending = { tired: `${team}: fim da patrulha por cansaço.`, broken: 'A viatura foi para a oficina e a patrulha terminou.', hurt: 'A patrulha terminou.' };
-    notify({ icon: end === 'broken' ? '🔧' : '🚓', title: vehicle, text: `${end ? ending[end] : 'Ciclo de patrulha concluído.'}${hurt} ${tokenText(tokens)}.`, reward: total });
+    notify({ icon: end === 'broken' ? 'workshop' : 'car_patrol', title: vehicle, text: `${end ? ending[end] : 'Ciclo de patrulha concluído.'}${hurt} ${tokenText(tokens)}.`, reward: total });
     if (clues > 0) useWantedStore.getState().addClues(clues, `Patrulha (${team})`);
     if (end) {
       endPatrol(patrol, patrol.endsAt, end === 'broken');
@@ -157,7 +157,7 @@ export const useDispatchStore = create<DispatchState>()((set, get) => {
     useGameStore.getState().tally({ calls: 1, earned: reward.money ?? 0 });
     const text = 'Resolvido pelo atendente da Central de Rádio.';
     addReport({ id, type, text, reward, tokens: 0, vehicleBroken: false });
-    notify({ icon: '📡', title: CALLS[type].title, text, reward });
+    notify({ icon: 'room_radio', title: CALLS[type].title, text, reward });
   };
 
   const finishCall = (call: Call, random: () => number) => {
@@ -173,7 +173,7 @@ export const useDispatchStore = create<DispatchState>()((set, get) => {
     const vehicleBroken = call.vehicleId !== null && useFleetStore.getState().returnVehicle(call.vehicleId, config.wearRisk, call.endsAt, random);
     const found = config.task === 'danger_call' ? seize('call', reward.money ?? 0, config.title, () => random() < CALL_RULES.seizureChance).text : '';
     addReport({ id: call.id, type: call.type, text: config.report + hurt + found, reward, tokens, vehicleBroken });
-    notify({ icon: '📞', title: config.title, text: config.report + hurt + found + (tokens > 0 ? ` ${tokenText(tokens)}.` : '') + (vehicleBroken ? ' A viatura foi para a oficina.' : ''), reward });
+    notify({ icon: 'item_phone', title: config.title, text: config.report + hurt + found + (tokens > 0 ? ` ${tokenText(tokens)}.` : '') + (vehicleBroken ? ' A viatura foi para a oficina.' : ''), reward });
   };
 
   return {

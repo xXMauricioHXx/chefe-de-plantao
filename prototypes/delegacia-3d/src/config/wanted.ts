@@ -32,8 +32,6 @@ export interface WantedConfig {
   name: string;
   alias: string;
   tier: CaseTier;
-  /** Retrato provisório. */
-  avatar: string;
   crime: string;
   /** Força da equipe que dá 50% de chance, sem bônus. */
   difficulty: number;
@@ -45,25 +43,25 @@ export interface WantedConfig {
 /** Máximo de gemas que todas as capturas juntas podem dar. Cada procurado só é capturado uma vez. */
 export const WANTED_GEM_BUDGET = 15;
 
-const wanted = (id: string, name: string, alias: string, tier: CaseTier, avatar: string, crime: string, difficulty: number, tokens: number, reward: WantedReward): WantedConfig =>
-  ({ id, name, alias, tier, avatar, crime, difficulty, tokens, reward });
+const wanted = (id: string, name: string, alias: string, tier: CaseTier, crime: string, difficulty: number, tokens: number, reward: WantedReward): WantedConfig =>
+  ({ id, name, alias, tier, crime, difficulty, tokens, reward });
 
 /** Doze procurados, quatro por tier. As pistas vão para o primeiro da lista que ainda precisa delas. */
 export const WANTED: readonly WantedConfig[] = [
-  wanted('nico_dedos', 'Nico Farias', 'Dedos Leves', 1, '🧢', 'Furta carteiras no metrô.', 14, 4, { money: 2500, reputation: 20 }),
-  wanted('duda_spray', 'Duda Rangel', 'Fumaça', 1, '🧣', 'Arromba lojas durante a madrugada.', 17, 4, { money: 3000, reputation: 22 }),
-  wanted('tito_moto', 'Tito Paiva', 'Duas Rodas', 1, '🪖', 'Rouba celulares de moto.', 20, 5, { money: 3500, reputation: 25 }),
-  wanted('lola_cartas', 'Lola Vidigal', 'Carta Marcada', 1, '👒', 'Aplica golpes em turistas.', 23, 5, { money: 4000, reputation: 28 }),
+  wanted('nico_dedos', 'Nico Farias', 'Dedos Leves', 1, 'Furta carteiras no metrô.', 14, 4, { money: 2500, reputation: 20 }),
+  wanted('duda_spray', 'Duda Rangel', 'Fumaça', 1, 'Arromba lojas durante a madrugada.', 17, 4, { money: 3000, reputation: 22 }),
+  wanted('tito_moto', 'Tito Paiva', 'Duas Rodas', 1, 'Rouba celulares de moto.', 20, 5, { money: 3500, reputation: 25 }),
+  wanted('lola_cartas', 'Lola Vidigal', 'Carta Marcada', 1, 'Aplica golpes em turistas.', 23, 5, { money: 4000, reputation: 28 }),
 
-  wanted('bruno_chave', 'Bruno Sá', 'Chave Mestra', 2, '🕶️', 'Lidera roubos de carros no centro.', 30, 7, { money: 8000, reputation: 45, wildcards: 1 }),
-  wanted('neide_cofre', 'Neide Lago', 'Cofre', 2, '👓', 'Abriu três cofres de joalherias.', 34, 7, { money: 9500, reputation: 50, wildcards: 1 }),
-  wanted('rui_faisca', 'Rui Mattos', 'Faísca', 2, '🥽', 'Explode caixas eletrônicos.', 38, 8, { money: 11_000, reputation: 55, wildcards: 2 }),
-  wanted('gil_sombra', 'Gil Peçanha', 'Sombra', 2, '🎭', 'Fugiu de duas prisões.', 42, 8, { money: 13_000, reputation: 60, wildcards: 2 }),
+  wanted('bruno_chave', 'Bruno Sá', 'Chave Mestra', 2, 'Lidera roubos de carros no centro.', 30, 7, { money: 8000, reputation: 45, wildcards: 1 }),
+  wanted('neide_cofre', 'Neide Lago', 'Cofre', 2, 'Abriu três cofres de joalherias.', 34, 7, { money: 9500, reputation: 50, wildcards: 1 }),
+  wanted('rui_faisca', 'Rui Mattos', 'Faísca', 2, 'Explode caixas eletrônicos.', 38, 8, { money: 11_000, reputation: 55, wildcards: 2 }),
+  wanted('gil_sombra', 'Gil Peçanha', 'Sombra', 2, 'Fugiu de duas prisões.', 42, 8, { money: 13_000, reputation: 60, wildcards: 2 }),
 
-  wanted('madame_x', 'Helena Prates', 'Madame X', 3, '👑', 'Comanda a venda de arte roubada.', 60, 12, { money: 22_000, reputation: 100, gems: 3, wildcards: 4 }),
-  wanted('capitao_mare', 'Otto Bastos', 'Capitão Maré', 3, '⚓', 'Controla o contrabando do porto.', 72, 12, { money: 27_000, reputation: 115, gems: 3, wildcards: 5 }),
-  wanted('doutor_zero', 'Igor Lemos', 'Doutor Zero', 3, '🧪', 'Desviou milhões de bancos.', 86, 15, { money: 33_000, reputation: 130, gems: 4, wildcards: 6 }),
-  wanted('o_barao', 'Augusto Leal', 'O Barão', 3, '🎩', 'Chefia o crime organizado da cidade.', 105, 15, { money: 45_000, reputation: 160, gems: 5, wildcards: 8 }),
+  wanted('madame_x', 'Helena Prates', 'Madame X', 3, 'Comanda a venda de arte roubada.', 60, 12, { money: 22_000, reputation: 100, gems: 3, wildcards: 4 }),
+  wanted('capitao_mare', 'Otto Bastos', 'Capitão Maré', 3, 'Controla o contrabando do porto.', 72, 12, { money: 27_000, reputation: 115, gems: 3, wildcards: 5 }),
+  wanted('doutor_zero', 'Igor Lemos', 'Doutor Zero', 3, 'Desviou milhões de bancos.', 86, 15, { money: 33_000, reputation: 130, gems: 4, wildcards: 6 }),
+  wanted('o_barao', 'Augusto Leal', 'O Barão', 3, 'Chefia o crime organizado da cidade.', 105, 15, { money: 45_000, reputation: 160, gems: 5, wildcards: 8 }),
 ];
 
 export const WANTED_RULES = {

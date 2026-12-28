@@ -220,11 +220,11 @@ export const useStaffStore = create<StaffState>()((set, get) => {
       const trainedStrength = Math.min(limit, m.trainedStrength + trainingGain(m.id));
       patch([m.id], () => ({ ...free, energy: tired(m, STAFF_RULES.trainingEnergy), trainedStrength }));
       useNoticeStore.getState().notify({
-        icon: '💪', title: 'Treino concluído', text: `${name}: +${(trainedStrength - m.trainedStrength).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} de força.`,
+        icon: 'strength', title: 'Treino concluído', text: `${name}: +${(trainedStrength - m.trainedStrength).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} de força.`,
       });
     } else {
       patch([m.id], () => free);
-      if (m.status === 'injured') useNoticeStore.getState().notify({ icon: '🩹', title: 'De volta ao serviço', text: `${name} se recuperou.` });
+      if (m.status === 'injured') useNoticeStore.getState().notify({ icon: 'bandage', title: 'De volta ao serviço', text: `${name} se recuperou.` });
     }
   };
   /** Motivo para o funcionário não poder começar algo agora. */

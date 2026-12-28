@@ -11,23 +11,23 @@ import { seconds } from './LevelRows.tsx';
 const rows = (level: ReceptionLevel, { reception_desks: desks, reception_seats: seats }: RoomItemSteps, buff: number) => {
   const s = RECEPTION_LEVELS[level];
   return [
-    ['⏱️', 'Atendimento', seconds(s.serviceDuration * (1 - buff))],
-    ['💵', 'Receita', compactDollars(s.payment, 10_000)],
-    ['🪑', 'Cadeiras', String(ROOM_ITEMS.reception_seats.count(seats))],
-    ['🛎️', 'Balcões', String(ROOM_ITEMS.reception_desks.count(desks))],
+    ['time', 'Atendimento', seconds(s.serviceDuration * (1 - buff))],
+    ['cash', 'Receita', compactDollars(s.payment, 10_000)],
+    ['item_chair', 'Cadeiras', String(ROOM_ITEMS.reception_seats.count(seats))],
+    ['item_counter', 'Balcões', String(ROOM_ITEMS.reception_desks.count(desks))],
   ] as const;
 };
 
 const PARTS: readonly RoomPart[] = [
-  { id: 'reception_desks', icon: '🛎️', name: 'Balcões', one: 'balcão', many: 'balcões' },
-  { id: 'reception_seats', icon: '🪑', name: 'Cadeiras', one: 'cadeira', many: 'cadeiras', extra: (step) => `chega 1 a cada ${spawnInterval(step).toLocaleString('pt-BR')} s`,
+  { id: 'reception_desks', icon: 'item_counter', name: 'Balcões', one: 'balcão', many: 'balcões' },
+  { id: 'reception_seats', icon: 'item_chair', name: 'Cadeiras', one: 'cadeira', many: 'cadeiras', extra: (step) => `chega 1 a cada ${spawnInterval(step).toLocaleString('pt-BR')} s`,
     notYet: (steps) => { const desks = desksBeforeSeats(steps); return desks === null ? null : `Espere ter ${desks} balcões: antes disso, só aumenta a fila`; } },
 ];
 
 /** Só na aba Info: quanto e por quanto tempo a delegacia rende com o jogo fechado. */
 const offlineRows = (level: ReceptionLevel) => [
-  ['🌙', 'Renda fechado', finePercent(offlineRate(level))],
-  ['⏳', 'Limite fechado', duration(offlineCapHours(level) * 3_600_000).replaceAll(' ', '\u00a0')],
+  ['night', 'Renda fechado', finePercent(offlineRate(level))],
+  ['wait', 'Limite fechado', duration(offlineCapHours(level) * 3_600_000).replaceAll(' ', '\u00a0')],
 ] as const;
 
 /** Painel da recepção. */

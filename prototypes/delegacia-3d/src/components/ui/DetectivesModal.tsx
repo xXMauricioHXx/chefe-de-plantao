@@ -13,10 +13,10 @@ export function DetectivesModal(props: RoomModalProps) {
     <EquipmentPanel {...props} title="DETETIVES" sector="detectives" theme="detectives"
       note="Se um caso resolvido não der pista, o próximo dá com certeza. O chefe do setor aumenta o dinheiro dos casos."
       metrics={[
-        ['📌', 'Pista', finePercent(clueChance())],
-        ['💬', 'Interrogar', `+${finePercent(equipmentValue('profiles', 0))}`],
-        ['⏱️', 'Investigação', `-${finePercent(equipmentValue('detective_desks', 0))}`],
-        ['💵', 'Prêmios', `+${finePercent(buff)}`],
+        ['clue', 'Pista', finePercent(clueChance())],
+        ['chat', 'Interrogar', `+${finePercent(equipmentValue('profiles', 0))}`],
+        ['time', 'Investigação', `-${finePercent(equipmentValue('detective_desks', 0))}`],
+        ['cash', 'Prêmios', `+${finePercent(buff)}`],
       ]} />
   );
 }

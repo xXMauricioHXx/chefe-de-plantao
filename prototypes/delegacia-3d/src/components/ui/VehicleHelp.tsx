@@ -6,12 +6,13 @@ import { hasFreeCar, useFleetStore, vehicleName } from '../../store/fleetStore.t
 import { useGameStore } from '../../store/gameStore.ts';
 import { vehicleShortcuts } from '../../systems/vehicleShortcuts.ts';
 import { ActionButton } from './ActionButton.tsx';
-import { compactDollars, dollars } from './labels.ts';
+import { GameIcon } from './GameIcon.tsx';
+import { compactDollars, dollars, VEHICLE_ICON } from './labels.ts';
 import { countdown, useNow } from './useNow.ts';
 
 const Row = ({ icon, title, note, children }: { icon: string; title: string; note: string; children?: ReactNode }) => (
   <li className="flex items-center gap-2.5 rounded-xl border border-slate-300 bg-white p-2 text-left text-slate-900 shadow-sm">
-    <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-xl leading-none">{icon}</span>
+    <GameIcon name={icon} className="size-9 rounded-lg bg-slate-100 p-0.5 text-xl" />
     <span className="min-w-0 flex-1">
       <strong className="block text-[13px] leading-4 font-bold">{title}</strong>
       <span className="block text-[11px] leading-4 text-slate-600">{note}</span>
@@ -38,19 +39,19 @@ export function VehicleHelp({ minSeats }: { minSeats: number }) {
         {recall.map((p) => {
           const name = vehicleName(vehicles.find((v) => v.id === p.vehicleId)!);
           return (
-            <Row key={p.id} icon="📣" title={name} note={`Em patrulha, ciclo acaba em ${countdown(p.endsAt, now)}`}>
+            <Row key={p.id} icon="megaphone" title={name} note={`Em patrulha, ciclo acaba em ${countdown(p.endsAt, now)}`}>
               <ActionButton top="Chamar de volta" bottom="Perde o ciclo" color="bg-blue-700 shadow-[0_2px_0_#1e3a8a]" onClick={() => stopPatrol(p.id)} label={`Chamar de volta ${name}; perde o ciclo atual`} />
             </Row>
           );
         })}
-        {repairedAt !== null && <Row icon="🔧" title="Na oficina" note={`Uma viatura volta em ${countdown(repairedAt, now)}`} />}
+        {repairedAt !== null && <Row icon="workshop" title="Na oficina" note={`Uma viatura volta em ${countdown(repairedAt, now)}`} />}
         {buy && (
-          <Row icon="🚓" title={VEHICLES[buy].name} note={`${VEHICLES[buy].capacity} lugares, chega na hora`}>
+          <Row icon={VEHICLE_ICON[buy]} title={VEHICLES[buy].name} note={`${VEHICLES[buy].capacity} lugares, chega na hora`}>
             <ActionButton top={price(VEHICLES[buy].price)} bottom={dollars(VEHICLES[buy].price)} disabled={money < VEHICLES[buy].price} onClick={() => buyVehicle(buy)} label={`Comprar ${VEHICLES[buy].name}, ${dollars(VEHICLES[buy].price)}`} />
           </Row>
         )}
         {bayCost !== null && (
-          <Row icon="🚧" title="Ampliar o pátio" note="As vagas estão ocupadas: abra mais uma para comprar">
+          <Row icon="call_accident" title="Ampliar o pátio" note="As vagas estão ocupadas: abra mais uma para comprar">
             <ActionButton top={money < bayCost ? 'Falta dinheiro' : '+1 vaga'} bottom={compactDollars(bayCost, 10_000)} disabled={money < bayCost} onClick={() => buyBay()} label={`Comprar mais uma vaga, ${dollars(bayCost)}`} />
           </Row>
         )}

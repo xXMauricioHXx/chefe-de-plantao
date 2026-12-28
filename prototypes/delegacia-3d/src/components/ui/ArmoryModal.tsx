@@ -13,10 +13,10 @@ export function ArmoryModal(props: RoomModalProps) {
     <EquipmentPanel {...props} title="ARSENAL" sector="armory" theme="armory"
       note="As melhorias valem para as operações dos casos. Uma falha crítica causa ferimento grave, que leva o dobro do tempo para curar."
       metrics={[
-        ['🎯', 'Sucesso', `+${decimal(Math.round((equipmentValue('workbench', 0) + buff) * 1000) / 10)}%`],
-        ['🦺', 'Ferimentos', `-${percent(1 - equipmentValue('vests', 1))}`],
-        ['💥', 'Falha crítica', percent(equipmentValue('ammo_safe', 0))],
-        ['📘', 'Pesquisa', `Nív. ${equipmentValue('research', 1)}`],
+        ['target', 'Sucesso', `+${decimal(Math.round((equipmentValue('workbench', 0) + buff) * 1000) / 10)}%`],
+        ['item_vest', 'Ferimentos', `-${percent(1 - equipmentValue('vests', 1))}`],
+        ['impact', 'Falha crítica', percent(equipmentValue('ammo_safe', 0))],
+        ['item_book', 'Pesquisa', `Nív. ${equipmentValue('research', 1)}`],
       ]} />
   );
 }

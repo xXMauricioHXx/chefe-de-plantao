@@ -11,17 +11,17 @@ import { seconds } from './LevelRows.tsx';
 const rows = (level: BookingLevel, { booking_desks: desks, booking_officers: officers }: RoomItemSteps, buff: number) => {
   const s = BOOKING_LEVELS[level];
   return [
-    ['⏱️', 'Fichamento', seconds(s.duration * (1 - buff))],
-    ['💵', 'Receita', compactDollars(s.reward, 10_000)],
-    ['👮', 'Policiais', String(ROOM_ITEMS.booking_officers.count(officers))],
-    ['🚓', 'Viaturas', `a cada ${s.carInterval} s`],
-    ['🗂️', 'Mesas', String(ROOM_ITEMS.booking_desks.count(desks))],
+    ['time', 'Fichamento', seconds(s.duration * (1 - buff))],
+    ['cash', 'Receita', compactDollars(s.reward, 10_000)],
+    ['officer', 'Policiais', String(ROOM_ITEMS.booking_officers.count(officers))],
+    ['car_patrol', 'Viaturas', `a cada ${s.carInterval} s`],
+    ['item_files', 'Mesas', String(ROOM_ITEMS.booking_desks.count(desks))],
   ] as const;
 };
 
 const PARTS: readonly RoomPart[] = [
-  { id: 'booking_desks', icon: '🗂️', name: 'Mesas', one: 'mesa', many: 'mesas' },
-  { id: 'booking_officers', icon: '👮', name: 'Policiais', one: 'policial', many: 'policiais' },
+  { id: 'booking_desks', icon: 'item_files', name: 'Mesas', one: 'mesa', many: 'mesas' },
+  { id: 'booking_officers', icon: 'officer', name: 'Policiais', one: 'policial', many: 'policiais' },
 ];
 
 /** Painel do fichamento. */

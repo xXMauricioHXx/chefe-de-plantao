@@ -4,6 +4,7 @@ import { CALLS, type CallConfig, type CallType } from '../../config/calls.ts';
 import { attendantTakes, callMinutes, callTokens, useDispatchStore, withBonus, type Call } from '../../store/dispatchStore.ts';
 import { hasFreeCar, useFleetStore, type FleetVehicle } from '../../store/fleetStore.ts';
 import { useStaffStore } from '../../store/staffStore.ts';
+import { GameIcon, InlineIcon } from './GameIcon.tsx';
 import { CALL_LOOK, plural } from './labels.ts';
 import { Modal } from './Modal.tsx';
 import { Gains, Pill } from './Pills.tsx';
@@ -20,8 +21,8 @@ function Needs({ vehicles, officers }: CallConfig) {
   const color = 'bg-slate-200 text-slate-800';
   return (
     <>
-      {vehicles > 0 && <Pill color={color} label={plural(vehicles, 'viatura', 'viaturas')}>🚓 {vehicles}</Pill>}
-      {officers > 0 && <Pill color={color} label={plural(officers, 'policial', 'policiais')}>👮 {officers}</Pill>}
+      {vehicles > 0 && <Pill color={color} label={plural(vehicles, 'viatura', 'viaturas')}><InlineIcon name="car_patrol" />{vehicles}</Pill>}
+      {officers > 0 && <Pill color={color} label={plural(officers, 'policial', 'policiais')}><InlineIcon name="officer" />{officers}</Pill>}
     </>
   );
 }
@@ -33,7 +34,7 @@ function CallSummary({ type, pills, aside }: { type: CallType; pills?: ReactNode
   const { icon, color } = CALL_LOOK[type];
   return (
     <>
-      <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-lg text-xl leading-none ${color}`}>{icon}</span>
+      <GameIcon name={icon} className={`size-10 rounded-lg p-0.5 text-xl ${color}`} />
       <span className="min-w-0 flex-1">
         <strong className="block truncate text-sm leading-5 font-bold">{CALLS[type].title}</strong>
         {pills && <span className="mt-1 flex flex-wrap gap-1 text-[10px] font-semibold">{pills}</span>}
@@ -44,7 +45,7 @@ function CallSummary({ type, pills, aside }: { type: CallType; pills?: ReactNode
 }
 
 const TimeLeft = ({ ms, color }: { ms: number; color: string }) => (
-  <span className={`rounded-md px-1.5 py-0.5 text-xs leading-4 font-bold tabular-nums ${color}`}>⏱ {countdown(ms, 0)}</span>
+  <span className={`rounded-md px-1.5 py-0.5 text-xs leading-4 font-bold tabular-nums ${color}`}><InlineIcon name="time" />{countdown(ms, 0)}</span>
 );
 
 function CallList({ onPick }: { onPick: (id: string) => void }) {
@@ -61,7 +62,7 @@ function CallList({ onPick }: { onPick: (id: string) => void }) {
         {open.map(({ id, type, endsAt }) => (
           <li key={id}>
             <button data-tutorial-id="call" className={CARD} onClick={() => onPick(id)}>
-              <CallSummary type={type} pills={<><Needs {...CALLS[type]} /><Gains reward={withBonus(CALLS[type].reward, null, 'on_call')} tokens={callTokens(type)} each={CALLS[type].officers > 1 ? ' cada' : ''} />{attendantTakes(type) && <Pill color="bg-cyan-100 text-cyan-900">📡 Atendente assume no fim</Pill>}</>}
+              <CallSummary type={type} pills={<><Needs {...CALLS[type]} /><Gains reward={withBonus(CALLS[type].reward, null, 'on_call')} tokens={callTokens(type)} each={CALLS[type].officers > 1 ? ' cada' : ''} />{attendantTakes(type) && <Pill color="bg-cyan-100 text-cyan-900"><InlineIcon name="room_radio" />Atendente assume no fim</Pill>}</>}
                 aside={<>
                   <TimeLeft ms={endsAt - now} color={endsAt - now < HURRY_MS && !attendantTakes(type) ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-700'} />
                   <span className="text-[10px] font-bold text-[#1E4E8C]">Despachar ›</span>
@@ -80,7 +81,7 @@ function CallList({ onPick }: { onPick: (id: string) => void }) {
           <li key={r.id} className={CARD}>
             <CallSummary type={r.type} pills={<>
               <Gains reward={r.reward} tokens={r.tokens} each={CALLS[r.type].officers > 1 ? ' cada' : ''} />
-              {r.vehicleBroken && <Pill color="bg-red-100 text-red-700">🔧 Viatura na oficina</Pill>}
+              {r.vehicleBroken && <Pill color="bg-red-100 text-red-700"><InlineIcon name="workshop" />Viatura na oficina</Pill>}
               <span className="w-full text-[11px] leading-4 font-normal text-slate-600">{r.text}</span>
             </>} />
           </li>
@@ -136,10 +137,10 @@ function CallDetail({ call, onBack, onClose }: { call: Call; onBack: () => void;
       <p className="m-0 text-left text-xs text-slate-600">{config.description}</p>
       <div className="mt-2 mb-2.5 flex flex-wrap gap-1.5 text-[11px] font-semibold tabular-nums">
         <Gains reward={withBonus(config.reward, vehicleId, 'on_call', rewardFactor(officerIds, config.task))} tokens={callTokens(call.type)} each={officers > 1 ? '/policial' : ''} />
-        <Pill color={plain}>⏱ {duration(callMinutes(call.type, vehicleId, officerIds))}</Pill>
-        {attendantTakes(call.type) ? <Pill color="bg-cyan-100 text-cyan-900">📡 Atendente assume em {countdown(call.endsAt, now)}</Pill>
+        <Pill color={plain}><InlineIcon name="time" />{duration(callMinutes(call.type, vehicleId, officerIds))}</Pill>
+        {attendantTakes(call.type) ? <Pill color="bg-cyan-100 text-cyan-900"><InlineIcon name="room_radio" />Atendente assume em {countdown(call.endsAt, now)}</Pill>
           : <Pill color={call.endsAt - now < HURRY_MS ? 'bg-red-100 text-red-700' : plain}>Expira {countdown(call.endsAt, now)}</Pill>}
-        {config.task === 'danger_call' ? <Pill color="bg-amber-200 text-amber-950">⚠ Perigoso{risk > 0 && `: ferimento até ${risk}%`}</Pill> : <Pill color={plain}>Sem risco</Pill>}
+        {config.task === 'danger_call' ? <Pill color="bg-amber-200 text-amber-950"><InlineIcon name="warning" />Perigoso{risk > 0 && `: ferimento até ${risk}%`}</Pill> : <Pill color={plain}>Sem risco</Pill>}
         {cars > 0 && <Pill color={plain}>{plural(cars, 'viatura', 'viaturas')}</Pill>}
         {officers > 0 && <Pill color={plain}>{plural(officers, 'policial', 'policiais')}</Pill>}
       </div>
@@ -158,5 +159,5 @@ export function CallDispatchModal({ onClose }: { onClose: () => void }) {
   const toList = () => setPicked(null);
   if (call) return <CallDetail key={call.id} call={call} onBack={toList} onClose={onClose} />;
   const waiting = calls.filter((c) => c.status === 'open').length;
-  return <Modal sheet="half" title="📞 CHAMADOS" detail={waiting > 0 ? `${waiting}` : ''} onClose={onClose}><CallList onPick={setPicked} /></Modal>;
+  return <Modal sheet="half" icon="item_phone" title="CHAMADOS" detail={waiting > 0 ? `${waiting}` : ''} onClose={onClose}><CallList onPick={setPicked} /></Modal>;
 }

@@ -30,7 +30,7 @@ const percent = (v: number) => `${Math.round(v * 100)}%`;
 export const finePercent = (v: number) => `${(v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-export const ROOM_ICON: Record<SupportRoomId, string> = { kitchen: '☕', armory: '🛡️', gym: '🏋️', infirmary: '🏥', forensic_lab: '🔬', radio_center: '📡', evidence: '📦', detectives: '🔎' };
+export const ROOM_ICON: Record<SupportRoomId, string> = { kitchen: 'room_kitchen', armory: 'room_armory', gym: 'room_gym', infirmary: 'room_infirmary', forensic_lab: 'room_lab', radio_center: 'room_radio', evidence: 'room_evidence', detectives: 'room_detectives' };
 
 export const VEHICLE_STATUS: Record<VehicleStatus, string> = {
   parked: 'No pátio', on_patrol: 'Em patrulha', on_call: 'Em chamado', in_operation: 'Em operação', maintenance: 'Manutenção',
@@ -39,7 +39,7 @@ export const VEHICLE_STATUS_STYLE: Record<VehicleStatus, string> = {
   parked: 'bg-green-100 text-green-800', on_call: 'bg-blue-100 text-blue-800', in_operation: 'bg-blue-100 text-blue-800',
   on_patrol: 'bg-amber-100 text-amber-900', maintenance: 'bg-red-100 text-red-700',
 };
-export const VEHICLE_ICON: Record<VehicleCategory, string> = { patrol: '🚓', rapid_response: '🚔', tactical: '🚙', transport_bus: '🚌' };
+export const VEHICLE_ICON: Record<VehicleCategory, string> = { patrol: 'car_patrol', rapid_response: 'car_rapid', tactical: 'car_tactical', transport_bus: 'car_bus' };
 /** Tipo da viatura em uma ou duas palavras. */
 export const VEHICLE_KIND: Record<VehicleCategory, string> = { patrol: 'Patrulha', rapid_response: 'Resposta rápida', tactical: 'Tática', transport_bus: 'Ônibus' };
 /** Onde o bônus da viatura vale. */
@@ -75,13 +75,13 @@ export const STAFF_STATUS_DOT: Record<StaffStatus, string> = {
 };
 /** Ícone e cor de cada tipo de chamado. */
 export const CALL_LOOK: Record<CallType, { icon: string; color: string }> = {
-  traffic_accident: { icon: '🚧', color: 'bg-orange-200' }, shoplifting: { icon: '🛍️', color: 'bg-rose-200' },
-  disturbance: { icon: '🔊', color: 'bg-violet-200' }, community_support: { icon: '🤝', color: 'bg-emerald-200' },
-  bar_fight: { icon: '🍺', color: 'bg-amber-200' }, burglar_alarm: { icon: '🚨', color: 'bg-red-200' },
-  street_race: { icon: '🏁', color: 'bg-slate-300' }, suspicious_person: { icon: '🔦', color: 'bg-indigo-200' },
-  loose_cow: { icon: '🐄', color: 'bg-lime-200' }, phone_scam: { icon: '☎️', color: 'bg-sky-200' },
-  parking_dispute: { icon: '🅿️', color: 'bg-blue-200' }, lost_child: { icon: '🧒', color: 'bg-teal-200' },
-  school_talk: { icon: '🏫', color: 'bg-yellow-200' }, roof_cat: { icon: '🐈', color: 'bg-pink-200' },
+  traffic_accident: { icon: 'call_accident', color: 'bg-orange-200' }, shoplifting: { icon: 'call_shoplifting', color: 'bg-rose-200' },
+  disturbance: { icon: 'call_disturbance', color: 'bg-violet-200' }, community_support: { icon: 'call_community', color: 'bg-emerald-200' },
+  bar_fight: { icon: 'call_bar_fight', color: 'bg-amber-200' }, burglar_alarm: { icon: 'call_alarm', color: 'bg-red-200' },
+  street_race: { icon: 'call_race', color: 'bg-slate-300' }, suspicious_person: { icon: 'call_suspicious', color: 'bg-indigo-200' },
+  loose_cow: { icon: 'call_cow', color: 'bg-lime-200' }, phone_scam: { icon: 'call_scam', color: 'bg-sky-200' },
+  parking_dispute: { icon: 'call_parking', color: 'bg-blue-200' }, lost_child: { icon: 'call_lost_child', color: 'bg-teal-200' },
+  school_talk: { icon: 'call_school', color: 'bg-yellow-200' }, roof_cat: { icon: 'call_cat', color: 'bg-pink-200' },
 };
 const PASSIVE_SHORT: Record<PassiveEffect, (value: number) => string> = {
   salary_discount: (v) => `-${percent(v)} salário`,
@@ -97,10 +97,6 @@ const PASSIVE_SHORT: Record<PassiveEffect, (value: number) => string> = {
 export const passiveLabel = (id: PassiveId) => `${PASSIVES[id].name}: ${PASSIVE_SHORT[PASSIVES[id].effect](PASSIVES[id].value)}`;
 /** O apelido, para quem tem; senão, o nome. */
 export const shortName = (name: string) => /"(.+)"/.exec(name)?.[1] ?? name;
-/** Avatar provisório, pela função. */
-export const STAFF_AVATAR: Record<StaffRole, string> = {
-  patrol: '👮', administrative: '🧑‍💼', investigator: '🕵️', field_specialist: '🧑‍🔧', commander: '🧑‍✈️', forensic_expert: '🧑‍🔬', hero: '🦸',
-};
 /** Cores da etiqueta de situação. */
 export const STAFF_STATUS_STYLE: Record<StaffStatus, string> = {
   idle: 'bg-green-700 text-white', patrolling: 'bg-blue-700 text-white', on_call: 'bg-blue-700 text-white', in_operation: 'bg-blue-700 text-white',
@@ -110,13 +106,13 @@ export const starText = (stars: Stars) => '★'.repeat(stars) + '☆'.repeat(5 -
 export const decimal = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 
 export const EQUIPMENT_ICON: Record<EquipmentId, string> = {
-  coffee: '☕', pantry: '🥪', tables: '🪑',
-  punching_bag: '🥊', weights: '🏋️', treadmill: '🏃',
-  workbench: '🔫', vests: '🦺', ammo_safe: '🗄️', research: '📘',
-  beds: '🛏️', medicine: '💊', diagnosis: '🩺',
-  radio_console: '🎙️', phone_lines: '☎️', city_map: '🗺️',
-  shelves: '🗄️', seal_desk: '🏷️', evidence_locker: '🔐',
-  clue_board: '📌', profiles: '📇', detective_desks: '🗒️',
+  coffee: 'item_coffee', pantry: 'item_fridge', tables: 'item_table',
+  punching_bag: 'item_punching_bag', weights: 'item_weights', treadmill: 'item_treadmill',
+  workbench: 'item_workbench', vests: 'item_vest', ammo_safe: 'item_safe', research: 'item_book',
+  beds: 'item_bed', medicine: 'item_medicine', diagnosis: 'item_monitor',
+  radio_console: 'item_radio', phone_lines: 'item_phone', city_map: 'item_map',
+  shelves: 'item_shelves', seal_desk: 'item_stamp', evidence_locker: 'item_vault',
+  clue_board: 'item_clue_board', profiles: 'item_profiles', detective_desks: 'item_detective_desk',
 };
 /** Nome curto do equipamento, para o cartão de missão. */
 const EQUIPMENT_SHORT: Record<EquipmentId, string> = {
@@ -126,29 +122,29 @@ const EQUIPMENT_SHORT: Record<EquipmentId, string> = {
   clue_board: 'Quadro', profiles: 'Suspeitos', detective_desks: 'Mesas',
 };
 const PART_LABEL: Record<RoomPartId, { icon: string; text: string }> = {
-  reception_seats: { icon: '🪑', text: 'Cadeiras' }, reception_desks: { icon: '🛎️', text: 'Balcões' }, reception_equipment: { icon: '🖥️', text: 'Equip. Recepção' },
-  booking_desks: { icon: '🗂️', text: 'Mesas Fichamento' }, booking_officers: { icon: '👮', text: 'Policiais Fichamento' }, booking_equipment: { icon: '🖥️', text: 'Equip. Fichamento' },
+  reception_seats: { icon: 'item_chair', text: 'Cadeiras' }, reception_desks: { icon: 'item_counter', text: 'Balcões' }, reception_equipment: { icon: 'item_computer', text: 'Equip. Recepção' },
+  booking_desks: { icon: 'item_files', text: 'Mesas Fichamento' }, booking_officers: { icon: 'officer', text: 'Policiais Fichamento' }, booking_equipment: { icon: 'item_computer', text: 'Equip. Fichamento' },
 };
 
-/** Versão curta para o cartão do HUD. O título completo fica em `config/missions.ts`. */
+/** Versão curta para o cartão do HUD, com o nome do ícone em `GameIcon`. O título completo fica em `config/missions.ts`. */
 export function missionLabel({ type, target, title, part, equipment }: MissionConfig): { icon: string; text: string } {
   switch (type) {
-    case 'serve_citizens': return { icon: '🧍', text: 'Civis' };
-    case 'process_detainees': return { icon: '⛓️', text: 'Detentos' };
-    case 'earn_money': return { icon: '💵', text: 'Arrecadar' };
-    case 'complete_calls': return { icon: '📞', text: 'Chamados' };
-    case 'complete_patrols': return { icon: '🚓', text: 'Patrulhas' };
-    case 'hire_staff': return { icon: '👮', text: 'Contratar' };
-    case 'evolve_staff': return { icon: '⭐', text: 'Evoluir' };
-    case 'upgrade_equipment': return { icon: '🔧', text: 'Melhorar' };
-    case 'earn_reputation': return { icon: '🎖️', text: 'Reputação' };
-    case 'add_beds': return { icon: '🛏️', text: 'Camas' };
-    case 'build_support': return { icon: '🏗️', text: 'Sala de apoio' };
-    case 'upgrade_reception': return { icon: '🛎️', text: `Recepção nv.\u00a0${target}` };
-    case 'upgrade_booking': return { icon: '📸', text: `Fichamento nv.\u00a0${target}` };
+    case 'serve_citizens': return { icon: 'citizen', text: 'Civis' };
+    case 'process_detainees': return { icon: 'detainee', text: 'Detentos' };
+    case 'earn_money': return { icon: 'cash', text: 'Arrecadar' };
+    case 'complete_calls': return { icon: 'item_phone', text: 'Chamados' };
+    case 'complete_patrols': return { icon: 'car_patrol', text: 'Patrulhas' };
+    case 'hire_staff': return { icon: 'hire', text: 'Contratar' };
+    case 'evolve_staff': return { icon: 'evolve', text: 'Evoluir' };
+    case 'upgrade_equipment': return { icon: 'workshop', text: 'Melhorar' };
+    case 'earn_reputation': return { icon: 'reputation', text: 'Reputação' };
+    case 'add_beds': return { icon: 'item_bunk', text: 'Camas' };
+    case 'build_support': return { icon: 'build', text: 'Sala de apoio' };
+    case 'upgrade_reception': return { icon: 'room_reception', text: `Recepção nv.\u00a0${target}` };
+    case 'upgrade_booking': return { icon: 'room_booking', text: `Fichamento nv.\u00a0${target}` };
     case 'room_part': return PART_LABEL[part!];
     case 'equipment_level': return { icon: EQUIPMENT_ICON[equipment!], text: `${EQUIPMENT_SHORT[equipment!]} nv.\u00a0${target}` };
-    case 'unlock_zone': return { icon: '🏗️', text: title.replace(/^Construir (as|a|o) /, '') };
+    case 'unlock_zone': return { icon: 'build', text: title.replace(/^Construir (as|a|o) /, '') };
   }
 }
 

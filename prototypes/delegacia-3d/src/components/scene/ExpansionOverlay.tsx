@@ -9,6 +9,7 @@ import { SUPPORT_ROOMS } from '../../config/rooms.ts';
 import { missingRequirement, useGameStore } from '../../store/gameStore.ts';
 import { useMapStore } from '../../store/mapStore.ts';
 import { lowestPrice } from '../../systems/construction.ts';
+import { InlineIcon } from '../ui/GameIcon.tsx';
 import { compactDollars } from '../ui/labels.ts';
 import { countdown, useNow } from '../ui/useNow.ts';
 import { Boxes, type Box } from './Boxes.tsx';
@@ -66,8 +67,8 @@ function LockedArea({ zone, area, highlighted, labels, onSelect }: LockedAreaPro
         <Html portal={labels} position={center} center pointerEvents="none" zIndexRange={[10, 1]}>
           <div data-tutorial-id={zone.id} className={highlighted ? 'lot highlighted' : 'lot'}>
             {readyAt !== null
-              ? <>🏗️ {SUPPORT_ROOMS[zone.slot!.room!].name} • {countdown(readyAt, now)}</>
-              : <>{zone.fixedRoom ? `🔒 ${zone.shortName} •` : zone.slot ? '🔒 Sala livre •' : `${zone.shortName ?? zone.name} •`} <span className={affordable ? 'affordable' : undefined}>{compactDollars(price ?? 0)}</span></>}
+              ? <><InlineIcon name="works" />{SUPPORT_ROOMS[zone.slot!.room!].name} • {countdown(readyAt, now)}</>
+              : <>{(zone.fixedRoom || zone.slot) && <InlineIcon name="lock" />}{zone.slot && !zone.fixedRoom ? 'Sala livre' : zone.shortName ?? zone.name} • <span className={affordable ? 'affordable' : undefined}>{compactDollars(price ?? 0)}</span></>}
           </div>
         </Html>
       )}

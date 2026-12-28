@@ -10,6 +10,7 @@ import { useGameStore } from '../../store/gameStore.ts';
 import { leadBuff, staffConfig, useStaffStore } from '../../store/staffStore.ts';
 import { trackedWanted, useWantedStore } from '../../store/wantedStore.ts';
 import { ActionButton } from './ActionButton.tsx';
+import { GameIcon, InlineIcon } from './GameIcon.tsx';
 import { compactDollars, dollars, plural, TASK_NAME, VEHICLE_ICON, VEHICLE_STATUS, VEHICLE_STATUS_STYLE } from './labels.ts';
 import { Gains, Pill } from './Pills.tsx';
 import { RoomBottomSheet, type CustomItem } from './RoomBottomSheet.tsx';
@@ -28,9 +29,9 @@ function Stats({ category, seats }: { category: VehicleCategory; seats: number }
   const bus = category === 'transport_bus';
   return (
     <>
-      <Pill color={PLAIN} label={`Velocidade ${speed.toLocaleString('pt-BR')} vezes`}>⚡ {speed.toLocaleString('pt-BR')}×</Pill>
-      <Pill color={PLAIN} label={bus ? plural(seats, 'detento', 'detentos') : plural(seats, 'policial', 'policiais')}>{bus ? '⛓️' : '👮'} {seats}</Pill>
-      <Pill color={PLAIN} label={`Resistência ${Math.round(durability * 100)}%`}>🛡️ {Math.round(durability * 100)}%</Pill>
+      <Pill color={PLAIN} label={`Velocidade ${speed.toLocaleString('pt-BR')} vezes`}><InlineIcon name="bolt" />{speed.toLocaleString('pt-BR')}×</Pill>
+      <Pill color={PLAIN} label={bus ? plural(seats, 'detento', 'detentos') : plural(seats, 'policial', 'policiais')}><InlineIcon name={bus ? 'detainee' : 'officer'} />{seats}</Pill>
+      <Pill color={PLAIN} label={`Resistência ${Math.round(durability * 100)}%`}><InlineIcon name="shield" />{Math.round(durability * 100)}%</Pill>
       {Object.entries(equipmentBonus).map(([task, bonus]) => (
         <Pill key={task} color="bg-green-100 text-green-800">+{Math.round(bonus * 100)}% {TASK_NAME[task as VehicleTask]}</Pill>
       ))}
@@ -42,7 +43,7 @@ function Stats({ category, seats }: { category: VehicleCategory; seats: number }
 function Card({ category, name, badge, children, action }: { category: VehicleCategory; name: string; badge?: ReactNode; children: ReactNode; action?: ReactNode }) {
   return (
     <li className="flex items-center gap-3 rounded-xl border border-slate-300 bg-white p-2.5 text-slate-900 shadow-sm">
-      <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-lg bg-slate-100 text-[28px] leading-none shadow-[inset_0_0_0_1px_#e2e8f0]">{VEHICLE_ICON[category]}</span>
+      <GameIcon name={VEHICLE_ICON[category]} className="size-12 rounded-lg bg-slate-100 p-1 shadow-[inset_0_0_0_1px_#e2e8f0]" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <strong className="max-w-full truncate text-sm leading-5 font-bold">{name}</strong>
@@ -59,7 +60,7 @@ function Card({ category, name, badge, children, action }: { category: VehicleCa
 function RepairButton({ name, price, short, onConfirm }: { name: string; price: number; short: boolean; onConfirm: () => void }) {
   const { sure, onClick } = useConfirm(onConfirm);
   return (
-    <ActionButton top={sure ? 'Confirmar?' : '🔧 Terminar'} bottom={`💎 ${price}`} disabled={short}
+    <ActionButton top={sure ? 'Confirmar?' : <><InlineIcon name="workshop" />Terminar</>} bottom={<><InlineIcon name="gem" />{price}</>} disabled={short}
       color={sure ? 'bg-red-700 shadow-[0_2px_0_#7f1d1d]' : 'bg-blue-600 shadow-[0_2px_0_#1e3a8a]'} onClick={onClick}
       label={`${short ? 'Faltam gemas para terminar' : sure ? 'Confirmar: gastar gemas e terminar' : 'Terminar'} agora o reparo: ${name}, ${plural(price, 'gema', 'gemas')}`} />
   );
@@ -83,7 +84,7 @@ function VehicleCard({ vehicle: v }: { vehicle: FleetVehicle }) {
         <div className="flex items-center gap-2">
           <strong className="truncate text-sm leading-5 font-bold">{vehicleName(v)}</strong>
           <span className={`shrink-0 rounded-full px-2 text-[10px] leading-4 font-bold whitespace-nowrap tabular-nums ${VEHICLE_STATUS_STYLE[v.status]}`}>
-            {v.busyUntil !== null ? `🔧 ${countdown(v.busyUntil, now)}` : VEHICLE_STATUS[v.status]}
+            {v.busyUntil !== null ? <><InlineIcon name="workshop" />{countdown(v.busyUntil, now)}</> : VEHICLE_STATUS[v.status]}
           </span>
         </div>
         <div className="mt-1 flex flex-wrap gap-1 text-[10px] font-semibold"><Stats category={v.category} seats={capacityOf(v)} /></div>
@@ -201,7 +202,7 @@ function PatrolSector({ draft }: { draft: ReturnType<typeof usePatrolDraft> }) {
   const heading = 'mt-3 mb-1.5 text-xs font-bold text-slate-600 uppercase';
   return (
     <>
-      <div className="flex justify-between gap-2 text-xs font-bold"><span>Ordem {orderPoints}</span><span className="text-right">🔎 {target ? `${target.alias}: ${records[target.id].clues}/${WANTED_TIERS[target.tier].clues} pistas` : `Pistas guardadas: ${spareClues}`}</span></div>
+      <div className="flex justify-between gap-2 text-xs font-bold"><span>Ordem {orderPoints}</span><span className="text-right"><InlineIcon name="clue" />{target ? `${target.alias}: ${records[target.id].clues}/${WANTED_TIERS[target.tier].clues} pistas` : `Pistas guardadas: ${spareClues}`}</span></div>
       {patrols.length > 0 && <h3 className={heading}>Na rua</h3>}
       <ul className={LIST}>
         {patrols.map((p) => {
@@ -211,7 +212,7 @@ function PatrolSector({ draft }: { draft: ReturnType<typeof usePatrolDraft> }) {
               action={<ActionButton top="Chamar de volta" bottom="Perde o ciclo" color="bg-slate-600 shadow-[0_2px_0_#1e293b]" onClick={() => stopPatrol(p.id)}
                 label={`Chamar de volta ${vehicleName(vehicle)}; perde o ciclo atual`} />}>
               <Pill color="bg-amber-100 text-amber-900">Ciclo {p.cycles + 1}</Pill>
-              <Pill color={PLAIN}>⏱ {countdown(p.endsAt, now)}</Pill>
+              <Pill color={PLAIN}><InlineIcon name="time" />{countdown(p.endsAt, now)}</Pill>
               <span className="w-full text-[11px] leading-4 font-normal text-slate-600">{p.officerIds.map((id) => staffConfig(id).name).join(', ')}</span>
             </Card>
           );
@@ -219,9 +220,9 @@ function PatrolSector({ draft }: { draft: ReturnType<typeof usePatrolDraft> }) {
       </ul>
       <h3 className={heading}>Nova patrulha</h3>
       <div className="mb-1 flex flex-wrap gap-1.5 text-[11px] font-semibold">
-        <Pill color="bg-white text-slate-800">⏱ {PATROL_RULES.minMinutes} a {PATROL_RULES.maxMinutes} min por ciclo</Pill>
+        <Pill color="bg-white text-slate-800"><InlineIcon name="time" />{PATROL_RULES.minMinutes} a {PATROL_RULES.maxMinutes} min por ciclo</Pill>
         <Gains reward={withBonus(PATROL_RULES.reward, draft.vehicleId, 'on_patrol', rewardFactor(draft.officerIds, 'patrol'))} tokens={PATROL_RULES.tokens} each="/policial" />
-        {risk > 0 && <Pill color={risk >= 10 ? 'bg-amber-200 text-amber-950' : 'bg-white text-slate-800'}>🩹 Até {risk}% por ciclo</Pill>}
+        {risk > 0 && <Pill color={risk >= 10 ? 'bg-amber-200 text-amber-950' : 'bg-white text-slate-800'}><InlineIcon name="bandage" />Até {risk}% por ciclo</Pill>}
       </div>
       <p className="m-0 mb-2 text-left text-xs text-slate-600">Repete até a equipe cansar.</p>
       <TeamPicker task="patrol" needsVehicle minSeats={1} maxOfficers={draft.seats} energy={PATROL_RULES.energyCost} vehicleId={draft.vehicleId} officerIds={draft.officerIds} onChange={draft.change} />
@@ -246,19 +247,19 @@ export function FleetModal({ startTab, onClose }: { startTab?: string; onClose: 
     const v = cars[i];
     return v
       ? spot(v)
-      : { id: `bay_${i}`, icon: '➕', name: 'Vaga livre', label: 'Livre', empty: true, card: (open) => <EmptyBay onBuy={() => open('shop')} /> };
+      : { id: `bay_${i}`, icon: 'room_empty', name: 'Vaga livre', label: 'Livre', empty: true, card: (open) => <EmptyBay onBuy={() => open('shop')} /> };
   });
   // Depois das vagas, porque não ocupa nenhuma.
   items.push(...vehicles.filter((v) => v.category === 'transport_bus').map((v) => ({ ...spot(v), label: 'Ônibus' })));
-  if (canGrow) items.push({ id: 'new_bay', icon: '🚧', name: 'Ampliar o pátio', label: '+ Vaga', empty: true, card: () => <NewBay key={bays} /> });
+  if (canGrow) items.push({ id: 'new_bay', icon: 'call_accident', name: 'Ampliar o pátio', label: '+ Vaga', empty: true, card: () => <NewBay key={bays} /> });
   return (
     <RoomBottomSheet title="PÁTIO & OFICINA" theme="garage" sector="patio" badge={`Vagas ${cars.length}/${bays}`} progress={cars.length / bays} upgrade={null} startTab={startTab} onClose={onClose}
       mainTab="Frota" items={items} leadInGrid={false}
       metrics={[
-        ['🅿️', 'No pátio', count((v) => v.status === 'parked')],
-        ['🚨', 'Em serviço', count((v) => v.status !== 'parked' && v.status !== 'maintenance')],
-        ['🔧', 'Na oficina', count((v) => v.status === 'maintenance')],
-        ['⏱️', 'Reparo', countdown(maintenanceMinutes * (1 - buff) * 60_000, 0)],
+        ['room_patio', 'No pátio', count((v) => v.status === 'parked')],
+        ['siren', 'Em serviço', count((v) => v.status !== 'parked' && v.status !== 'maintenance')],
+        ['workshop', 'Na oficina', count((v) => v.status === 'maintenance')],
+        ['time', 'Reparo', countdown(maintenanceMinutes * (1 - buff) * 60_000, 0)],
       ]}
       extraTabs={[
         {

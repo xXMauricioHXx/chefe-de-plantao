@@ -13,6 +13,7 @@ import { hasRoom, useMapStore } from '../../store/mapStore.ts';
 import { useStaffStore } from '../../store/staffStore.ts';
 import { readyWanted, useWantedStore, wantedConfig } from '../../store/wantedStore.ts';
 import { CaseDecision, CaseSummary } from './CaseDecision.tsx';
+import { GameIcon, InlineIcon } from './GameIcon.tsx';
 import { CASE_STATUS, CLUE_KIND, plural, RISK } from './labels.ts';
 import { LeadSlot } from './LeadSlot.tsx';
 import { Modal } from './Modal.tsx';
@@ -51,7 +52,7 @@ function CaseRow({ record, onPick }: { record: CaseRecord; onPick: () => void })
     <li>
       <button className="case" onClick={onPick}>
         <span className="flex items-start gap-2">
-          {waiting ? <span className={`ask flex-none ${block ? 'stuck' : ''}`} aria-hidden>?</span> : <span aria-hidden>📁</span>}
+          {waiting ? <span className={`ask flex-none ${block ? 'stuck' : ''}`} aria-hidden>?</span> : <GameIcon name="folder" className="size-5" />}
           <span className="min-w-0 flex-1">
             <b className="block text-[13px] leading-4">{title}</b>
             <span className="block text-[11px] text-[#4a5768]">{type}</span>
@@ -94,7 +95,7 @@ function StepStart({ record, blockedBy }: { record: CaseRecord; blockedBy: strin
       {!missing && (
         <div className="forecast">
           <span>Chance de sucesso <b>{chance}%</b></span><span>Tempo <b>{countdown(stepMinutes(step, officerIds, vehicleId) * 60_000, 0)}</b></span>
-          {risk > 0 && <span className={risk >= RISKY ? 'font-bold text-[#a1382c]' : ''}>🩹 Ferimento: até <b>{risk}%</b> por policial</span>}
+          {risk > 0 && <span className={risk >= RISKY ? 'font-bold text-[#a1382c]' : ''}><InlineIcon name="bandage" />Ferimento: até <b>{risk}%</b> por policial</span>}
           <progress max={100} value={chance} aria-label="Chance de sucesso" />
         </div>
       )}
@@ -176,7 +177,7 @@ function NextTiers() {
           const { name, minReputation } = CASE_TIERS[tier];
           return (
             <li key={tier}>
-              <span><b>🔒 {name}</b> <span className="whitespace-nowrap">(Tier {tier})</span></span><span className="whitespace-nowrap">Requer {minReputation} Rep</span>
+              <span><b><InlineIcon name="lock" />{name}</b> <span className="whitespace-nowrap">(Tier {tier})</span></span><span className="whitespace-nowrap">Requer {minReputation} Rep</span>
               <progress max={minReputation} value={reputation} aria-label={`Reputação para ${name}`} /><small>{reputation}/{minReputation}</small>
             </li>
           );
@@ -190,7 +191,7 @@ function NextTiers() {
 /** Barra de tarefas: só enfeite, com a hora do aparelho. */
 function Taskbar() {
   const now = useNow(true);
-  return <><span>🛡️ PoliciaOS</span><span className="app">🗂️ Casos</span><time>{new Date(now).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</time></>;
+  return <><span><InlineIcon name="shield" />PoliciaOS</span><span className="app"><InlineIcon name="folder" />Casos</span><time>{new Date(now).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</time></>;
 }
 
 /** Computador da Sala do Chefe, desenhado como a tela de um: todos os casos, por situação. `focusId` abre direto em um deles; `startTab`, em uma aba. */
@@ -220,7 +221,7 @@ export function ComputerCaseModal({ focusId, startTab, onOpenCalls, onClose }: {
     setWanted(null);
   };
   return (
-    <Modal computer help="chief_office" title="🗂️ Central de Casos" detail="" onClose={onClose} footer={<Taskbar />}>
+    <Modal computer help="chief_office" icon="room_chief" title="Central de Casos" detail="" onClose={onClose} footer={<Taskbar />}>
       <div className="path">
         {(record || wantedId) && <button onClick={back} aria-label="Voltar para a lista">‹</button>}
         <span>{wantedId ? 'Procurados' : 'Casos'} › <b>{record ? caseOf(record).title : wantedId ? wantedConfig(wantedId).alias : tab === 'wanted' ? 'Procurados' : TABS[tab].label}</b></span>
@@ -229,7 +230,7 @@ export function ComputerCaseModal({ focusId, startTab, onOpenCalls, onClose }: {
         <>
           <LeadSlot sector="chief_office" className="mt-2" />
           <button className="mt-2 flex w-full items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-left font-bold text-slate-900" onClick={onOpenCalls}>
-            <span aria-hidden>📞</span><span className="flex-1">Chamados da cidade ({calls})</span><span aria-hidden>›</span>
+            <GameIcon name="item_phone" className="size-6" /><span className="flex-1">Chamados da cidade ({calls})</span><span aria-hidden>›</span>
           </button>
           <div className="tabs">
             {ORDER.map((t) => (

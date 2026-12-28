@@ -3,6 +3,7 @@ import type { ModalProps } from './Modal.tsx';
 import { maxStep, nextStepCost, ROOM_ITEMS, type RoomItemId, type RoomItemSteps } from '../../config/roomItems.ts';
 import type { SectorId } from '../../config/sectorBuffs.ts';
 import { useGameStore } from '../../store/gameStore.ts';
+import { InlineIcon } from './GameIcon.tsx';
 import { plural } from './labels.ts';
 import { LevelRows, type LevelRow } from './LevelRows.tsx';
 import { RoomBottomSheet, type RoomItem, type RoomMetric } from './RoomBottomSheet.tsx';
@@ -54,12 +55,12 @@ export function LevelPanel({ title, sector, level, max, cost, metrics, parts, ef
     if (warning) later.add(id);
     return {
       id, icon, name, level: step, progress: step / maxStep(id), action: 'Comprar',
-      effect: warning ? `⚠ ${warning}` : `${price === null ? plural(count(step), one, many) : `${count(step)} → ${plural(count(step + 1), one, many)}`}${more}`,
+      effect: warning ? <><InlineIcon name="warning" />{warning}</> : `${price === null ? plural(count(step), one, many) : `${count(step)} → ${plural(count(step + 1), one, many)}`}${more}`,
       upgrade: price === null ? undefined : { cost: price, label: `Passar para ${plural(count(step + 1), one, many)}`, onClick: () => buy(id) },
     };
   });
   items.push({
-    id: 'equipment', icon: '🖥️', name: 'Equipamentos', level, progress: level / max, effect,
+    id: 'equipment', icon: 'item_computer', name: 'Equipamentos', level, progress: level / max, effect,
     upgrade: level < max ? { cost, label: `Melhorar para o nível ${level + 1}`, onClick: onUpgrade } : undefined,
   });
   const cheapest = items.filter((i) => i.upgrade && !later.has(i.id)).sort((a, b) => a.upgrade!.cost - b.upgrade!.cost)[0];

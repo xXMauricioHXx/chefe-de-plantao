@@ -7,6 +7,7 @@ import { useMapStore } from '../../store/mapStore.ts';
 import { useStaffStore } from '../../store/staffStore.ts';
 import { teamRisk } from '../../store/team.ts';
 import { currentOdds, isRevealed, operationMinutes, trackedWanted, useWantedStore, wantedConfig, wantedReward, wantedStatus, type WantedStatus } from '../../store/wantedStore.ts';
+import { GameIcon, InlineIcon } from './GameIcon.tsx';
 import { decimal, plural } from './labels.ts';
 import { Gains, Pill } from './Pills.tsx';
 import { TeamPicker } from './TeamPicker.tsx';
@@ -16,19 +17,19 @@ import { countdown, useNow } from './useNow.ts';
 const ORDER: readonly WantedStatus[] = ['ready', 'in_operation', 'tracking', 'locked', 'captured'];
 const LOOK: Record<WantedStatus, { label: string; badge: string }> = {
   ready: { label: 'Localizado', badge: 'bg-[#a1382c]' }, in_operation: { label: 'Em operação', badge: 'bg-[#2f6fb5]' },
-  tracking: { label: 'Na fila', badge: 'bg-[#46505f]' }, locked: { label: '🔒 Trancado', badge: 'bg-[#46505f]' }, captured: { label: 'Capturado', badge: 'bg-[#3d7a2a]' },
+  tracking: { label: 'Na fila', badge: 'bg-[#46505f]' }, locked: { label: 'Trancado', badge: 'bg-[#46505f]' }, captured: { label: 'Capturado', badge: 'bg-[#3d7a2a]' },
 };
 const percent = (n: number) => `${Math.round(n * 100)}%`;
 
 /** Topo da ficha: retrato, vulgo, crime e recompensa. Trancado, só a silhueta. */
 function Poster({ config, status, badge, children }: { config: WantedConfig; status: WantedStatus; badge: string; children?: ReactNode }) {
   const receptionLevel = useGameStore((s) => s.receptionLevel);
-  const { tier, name, alias, avatar, crime, tokens } = config;
+  const { id, tier, name, alias, crime, tokens } = config;
   const reward = wantedReward(config, receptionLevel);
   return (
     <div className="flex gap-2.5 text-left">
       <span aria-hidden className={`grid h-18 w-14 shrink-0 grid-rows-[1fr_auto] overflow-hidden rounded border-2 text-center ${status === 'ready' ? 'border-[#a1382c]' : 'border-[#8d99a8]'} bg-[#e4e9ef]`}>
-        <span className={`self-center text-3xl leading-none ${status === 'locked' ? 'opacity-60 brightness-0' : status === 'captured' ? 'grayscale' : ''}`}>{status === 'locked' ? '👤' : avatar}</span>
+        <GameIcon name={status === 'locked' ? 'person_empty' : `wanted_${id}`} className={`size-13 self-end justify-self-center ${status === 'captured' ? 'grayscale' : ''}`} />
         <span className={`text-[8px] leading-3 font-extrabold text-white ${LOOK[status].badge}`}>{status === 'captured' ? 'PRESO' : 'PROCURADO'}</span>
       </span>
       <div className="min-w-0 flex-1">
@@ -41,8 +42,8 @@ function Poster({ config, status, badge, children }: { config: WantedConfig; sta
         {status !== 'captured' && (
           <span className="mt-1 flex flex-wrap gap-1 text-[10px] font-semibold">
             <Gains reward={{ money: reward.money, reputation: reward.reputation }} tokens={tokens} each="/policial" />
-            {!!reward.wildcards && <Pill color="bg-amber-100 text-amber-900" label={plural(reward.wildcards, 'ficha coringa', 'fichas coringa')}>🃏 {reward.wildcards}</Pill>}
-            {!!reward.gems && <Pill color="bg-cyan-100 text-cyan-800" label={plural(reward.gems, 'gema', 'gemas')}>💎 {reward.gems}</Pill>}
+            {!!reward.wildcards && <Pill color="bg-amber-100 text-amber-900" label={plural(reward.wildcards, 'ficha coringa', 'fichas coringa')}><InlineIcon name="wildcard" />{reward.wildcards}</Pill>}
+            {!!reward.gems && <Pill color="bg-cyan-100 text-cyan-800" label={plural(reward.gems, 'gema', 'gemas')}><InlineIcon name="gem" />{reward.gems}</Pill>}
           </span>
         )}
         {children}
@@ -64,7 +65,7 @@ function Unknown({ list, target, reputation }: { list: readonly WantedConfig[]; 
       <section key={tier} className="mt-2 rounded border border-[#b9c4d0] bg-white p-2 text-left">
         <div className="flex items-baseline justify-between gap-2 text-xs leading-4">
           <strong>Tier {tier} · {plural(hidden.length, 'desconhecido', 'desconhecidos')}</strong>
-          {locked && <span className="font-bold text-[#a1382c]">🔒 Requer {minReputation} Rep ({reputation}/{minReputation})</span>}
+          {locked && <span className="font-bold text-[#a1382c]"><InlineIcon name="lock" />Requer {minReputation} Rep ({reputation}/{minReputation})</span>}
         </div>
         <ul className="m-0 mt-1.5 grid list-none grid-cols-4 gap-2 p-0">
           {hidden.map((w) => {
@@ -160,14 +161,14 @@ export function WantedOperation({ id, onSent }: { id: string; onSent: () => void
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1 text-xs">
             <span className="flex items-baseline justify-between gap-1"><span>Chance <b className="text-base tabular-nums" role="status">{chance}%</b></span>
-              <span>⏱ <b className="tabular-nums">{countdown(operationMinutes(config, vehicle, officerIds) * 60_000, 0)}</b></span></span>
+              <span><InlineIcon name="time" /><b className="tabular-nums">{countdown(operationMinutes(config, vehicle, officerIds) * 60_000, 0)}</b></span></span>
             <progress max={100} value={chance} aria-label="Chance de sucesso" />
           </div>
           <button className="upgrade w-auto! shrink-0 px-4 text-xs" disabled={missing !== null} onClick={send}>INICIAR OPERAÇÃO</button>
         </div>
         <p className="m-0! mt-1! text-left! text-[11px] leading-4 text-[#4a5768]">{parts}</p>
         <p className={`m-0! text-left! text-[11px] leading-4 ${warning ? 'font-bold text-[#8f4a00]' : 'text-[#4a5768]'}`} role="status">
-          {warning ?? `🩹 Ferimento: até ${percent(teamRisk(officerIds, 'operation', config.tier, { success: odds.chance, injury: injuryChance }))} por policial.`}
+          {warning ?? <><InlineIcon name="bandage" />Ferimento: até {percent(teamRisk(officerIds, 'operation', config.tier, { success: odds.chance, injury: injuryChance }))} por policial.</>}
         </p>
       </div>
     </>

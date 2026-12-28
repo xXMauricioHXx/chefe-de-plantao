@@ -7,6 +7,7 @@ import { CONFIG } from '../../config/game.ts';
 import { ZONES } from '../../config/zones.ts';
 import { newCases, useCaseStore } from '../../store/caseStore.ts';
 import { useDispatchStore } from '../../store/dispatchStore.ts';
+import { GameIcon } from '../ui/GameIcon.tsx';
 import { usePending } from '../ui/usePending.ts';
 import { Boxes, type Box } from './Boxes.tsx';
 import { RoomTap } from './RoomTap.tsx';
@@ -110,7 +111,7 @@ export function ChiefOfficeProps({ labels, onOpenPhone, onOpenComputer }: ChiefO
       <RoomTap zoneId="chief_office" onSelect={onOpenComputer} />
       {waiting > 0 && (
         <Html portal={labels} position={[PHONE.x, 2.6, PHONE.z]} center pointerEvents="none" zIndexRange={[10, 1]}>
-          <span className={`ringing relative ${count > 0 ? 'right-3' : ''}`} role="img" aria-label="Telefone tocando">📞</span>
+          <span className={`ringing relative ${count > 0 ? 'right-3' : ''}`} role="img" aria-label="Telefone tocando"><GameIcon name="item_phone" className="size-7" /></span>
         </Html>
       )}
       {count > 0 && (

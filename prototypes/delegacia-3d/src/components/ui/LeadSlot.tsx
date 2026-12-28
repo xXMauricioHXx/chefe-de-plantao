@@ -4,18 +4,20 @@ import { createPortal } from 'react-dom';
 import { buffText, getSectorLeadBuff, SECTORS, type SectorId } from '../../config/sectorBuffs.ts';
 import { RARITIES } from '../../config/staff.ts';
 import { leadOf, staffConfig, strengthOf, useStaffStore, type StaffMember } from '../../store/staffStore.ts';
-import { plural, STAFF_AVATAR, STAFF_ROLE } from './labels.ts';
+import { InlineIcon } from './GameIcon.tsx';
+import { plural, STAFF_ROLE } from './labels.ts';
+import { StaffPhoto } from './StaffPhoto.tsx';
 import { Modal } from './Modal.tsx';
 
 const BUTTON = 'h-11 min-h-0 min-w-18 shrink-0 rounded-lg px-3 text-xs font-bold whitespace-nowrap';
 
 /** Foto compacta com as estrelas. */
 export function Portrait({ member }: { member: StaffMember }) {
-  const { role, rarity } = staffConfig(member.id);
+  const { rarity } = staffConfig(member.id);
   const { color } = RARITIES[rarity];
   return (
     <span className="relative grid h-11 w-10 shrink-0 place-items-center overflow-hidden rounded-lg pb-3" style={{ background: `linear-gradient(${color}44, ${color}aa)` }}>
-      <span aria-hidden className="text-2xl leading-none">{STAFF_AVATAR[role]}</span>
+      <StaffPhoto id={member.id} className="absolute bottom-3.5 size-8 text-2xl" />
       <span role="img" aria-label={plural(member.stars, 'estrela', 'estrelas')} className="absolute inset-x-0 bottom-0 bg-amber-400 text-center text-[10px] leading-3.5 font-extrabold text-slate-950">{member.stars}★</span>
     </span>
   );
@@ -25,7 +27,7 @@ export function Portrait({ member }: { member: StaffMember }) {
 function Buff({ sector, member }: { sector: SectorId; member: StaffMember }) {
   return (
     <span className="justify-self-start rounded-full bg-emerald-100 px-2 text-[11px] leading-5 font-bold whitespace-nowrap text-emerald-800">
-      {SECTORS[sector].effect === 'less' ? '⏱' : '▲'} {buffText(sector, getSectorLeadBuff(sector, member))}
+      {SECTORS[sector].effect === 'less' ? <InlineIcon name="time" /> : '▲ '}{buffText(sector, getSectorLeadBuff(sector, member))}
     </span>
   );
 }
@@ -62,7 +64,7 @@ export function LeadChoices({ sector, current, onChosen }: { sector: SectorId; c
                 <strong className="truncate text-sm leading-5 font-bold">{name}</strong>
                 <span className="truncate text-[11px] leading-4 text-slate-600">{RARITIES[rarity].name}, {STAFF_ROLE[role]}</span>
                 <Buff sector={sector} member={m} />
-                {m.assignedSectorId && <span className="text-[11px] leading-4 font-semibold text-amber-800">⚠ Deixa sem chefe: {SECTORS[m.assignedSectorId].name}</span>}
+                {m.assignedSectorId && <span className="text-[11px] leading-4 font-semibold text-amber-800"><InlineIcon name="warning" />Deixa sem chefe: {SECTORS[m.assignedSectorId].name}</span>}
               </div>
               <button data-tutorial-id="lead-choose" className={`${BUTTON} bg-emerald-700 text-white shadow-[0_2px_0_#064e3b]`} aria-label={`Alocar ${name}`} onClick={() => choose(m.id)}>Alocar</button>
             </li>
@@ -87,7 +89,7 @@ function LeadPicker({ sector, onClose }: { sector: SectorId; onClose: () => void
   const lead = useStaffStore((s) => leadOf(sector, s.members));
   const { name, icon } = SECTORS[sector];
   return (
-    <Modal sheet="tall" title={`${icon} CHEFE DO SETOR`} detail={name} onClose={onClose} footer={lead && <RemoveLead sector={sector} lead={lead} onRemoved={onClose} />}>
+    <Modal sheet="tall" icon={icon} title="CHEFE DO SETOR" detail={name} onClose={onClose} footer={lead && <RemoveLead sector={sector} lead={lead} onRemoved={onClose} />}>
       <LeadChoices sector={sector} onChosen={onClose} />
     </Modal>
   );

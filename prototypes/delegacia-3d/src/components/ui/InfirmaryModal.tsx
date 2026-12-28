@@ -21,17 +21,17 @@ export function InfirmaryModal({ zone, onClose }: RoomModalProps) {
   return (
     <EquipmentPanel zone={zone} title="ENFERMARIA" sector="infirmary" theme="clinic" onClose={onClose}
       metrics={[
-        ['🛏️', 'Leitos', `${treated}/${equipmentValue('beds', 0)}`],
-        ['⏳', 'Na fila', String(patients.length - treated)],
-        ['🩹', 'Cura leve', time('light')],
-        ['🚑', 'Cura grave', time('severe')],
+        ['item_bed', 'Leitos', `${treated}/${equipmentValue('beds', 0)}`],
+        ['wait', 'Na fila', String(patients.length - treated)],
+        ['bandage', 'Cura leve', time('light')],
+        ['ambulance', 'Cura grave', time('severe')],
       ]}
       extraTabs={[{
         id: 'patients',
         label: patients.length > 0 ? `Pacientes (${patients.length})` : 'Pacientes',
         content: (
           <div className="grid gap-3">
-            <Places title="Leitos" equipment="beds" icon="🛏️" columns={3} now={now} tag={severity} members={patients} waitingTitle="Esperando leito" waitingNote="curam mais devagar" />
+            <Places title="Leitos" equipment="beds" icon="item_bed" columns={3} now={now} tag={severity} members={patients} waitingTitle="Esperando leito" waitingNote="curam mais devagar" />
           </div>
         ),
       }]} />

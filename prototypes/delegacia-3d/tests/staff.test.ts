@@ -1,6 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { CALL_RULES, CALL_TYPES, CALLS, PATROL_RULES } from '../src/config/calls.ts';
 import { chiefLevel, reputationForChief } from '../src/config/economy.ts';
 import { GEMS_PER_TOKEN } from '../src/config/monetization.ts';
@@ -120,4 +121,8 @@ test('nível do chefe: cada um pede 50 de reputação a mais que o anterior', ()
     assert.equal(chiefLevel(reputationForChief(level)), level);
     assert.equal(chiefLevel(reputationForChief(level + 1) - 1), level);
   }
+});
+
+test('todo funcionário tem retrato', () => {
+  for (const { id } of STAFF) assert.ok(existsSync(new URL(`../src/assets/icons/staff_${id}.webp`, import.meta.url)), id);
 });

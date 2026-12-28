@@ -5,6 +5,7 @@ import { GUIDE, GUIDE_IDS, type GuideId } from '../../config/guide.ts';
 import { useMapStore } from '../../store/mapStore.ts';
 import { shelfSpace, useSeizureStore } from '../../store/seizureStore.ts';
 import { sectorSpot, zoneOf } from '../../store/sectors.ts';
+import { InlineIcon } from '../ui/GameIcon.tsx';
 import { RoomTap } from './RoomTap.tsx';
 
 /** Salas sem painel próprio: tocar nelas abre a explicação. */
@@ -22,7 +23,7 @@ export function SectorLabels({ labels, onExplain }: { labels: RefObject<HTMLElem
         return (
           <Html key={id} portal={labels} position={[spot.x, 0.3, spot.z]} center pointerEvents="none" zIndexRange={[9, 1]}>
             <div data-tutorial-id={`sector-${id}`} className={`lot sector ${id === 'evidence' && stored >= shelfSpace() ? 'full' : ''}`}>
-              <span aria-hidden>{GUIDE[id].icon}</span> {GUIDE[id].name}{id === 'evidence' && ` ${stored}/${shelfSpace()}`}
+              <InlineIcon name={GUIDE[id].icon} />{GUIDE[id].name}{id === 'evidence' && ` ${stored}/${shelfSpace()}`}
             </div>
           </Html>
         );

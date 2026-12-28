@@ -1,6 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { FIT_RULES } from '../src/config/taskFit.ts';
 import { WANTED, WANTED_GEM_BUDGET, WANTED_TIERS } from '../src/config/wanted.ts';
 import { casesToStart, stepBlock, useCaseStore, waitingCases } from '../src/store/caseStore.ts';
@@ -291,4 +292,8 @@ test('caso parado é apontado sempre, com o que falta; pronto para começar, só
   assert.deepEqual(marks(), [['night_graffiti'], [FIRST.id]], 'próxima etapa pede equipe de novo');
   ['vehicle_1', 'vehicle_2'].forEach((id) => useFleetStore.getState().dispatchVehicle(id, 'on_call'));
   assert.deepEqual(marks(), [['night_graffiti'], []], 'a captura precisa de viatura; esta etapa, não');
+});
+
+test('todo procurado tem retrato', () => {
+  for (const { id } of WANTED) assert.ok(existsSync(new URL(`../src/assets/icons/wanted_${id}.webp`, import.meta.url)), id);
 });

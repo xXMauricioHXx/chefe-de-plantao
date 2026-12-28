@@ -43,7 +43,7 @@ export function RoomSheet({ zone, onClose, children }: RoomModalProps & { childr
   useTutorialStep(SECTOR_STEP[room]);
   useTutorialStep('first_lead');
   return (
-    <Modal sheet="max" help={room} theme="lab" title={`${ROOM_ICON[room]} LABORATÓRIO`} detail="Apoio" onClose={onClose} footer={<Remodel zone={zone} />}>
+    <Modal sheet="max" help={room} theme="lab" icon={ROOM_ICON[room]} title="LABORATÓRIO" detail="Apoio" onClose={onClose} footer={<Remodel zone={zone} />}>
       <div className="grid grid-cols-1 gap-3">
         <LeadSlot sector={room} />
         <p className="m-0 text-left text-xs text-slate-600">{zone.description}</p>

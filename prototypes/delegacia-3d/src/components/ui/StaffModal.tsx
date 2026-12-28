@@ -12,10 +12,12 @@ import {
 import { ActionButton } from './ActionButton.tsx';
 import { Balances } from './Balances.tsx';
 import { EnergyBar } from './EnergyBar.tsx';
+import { InlineIcon } from './GameIcon.tsx';
 import {
-  decimal, dollars, idealTasks, passiveLabel, plural, PROFESSION_NAME, RARITY_TAG, shortName, STAFF_AVATAR, STAFF_ROLE, STAFF_STATUS_DOT, STAFF_STATUS_STYLE, starText, statusText,
+  decimal, dollars, idealTasks, passiveLabel, plural, PROFESSION_NAME, RARITY_TAG, shortName, STAFF_ROLE, STAFF_STATUS_DOT, STAFF_STATUS_STYLE, starText, statusText,
 } from './labels.ts';
 import { useTutorialStep } from './useTutorialTriggers.ts';
+import { StaffPhoto } from './StaffPhoto.tsx';
 import { Modal } from './Modal.tsx';
 import { countdown, useNow } from './useNow.ts';
 
@@ -66,7 +68,7 @@ function TokenBar({ member: m, wildcardTokens }: { member: StaffMember; wildcard
 }
 
 function StaffCard({ member: m, wildcardTokens, onPick }: { member: StaffMember; wildcardTokens: number; onPick: () => void }) {
-  const { name, rarity, role } = staffConfig(m.id);
+  const { name, rarity } = staffConfig(m.id);
   const { color } = RARITIES[rarity];
   return (
     <button data-tutorial-id="staff-card" onClick={onPick} style={{ borderColor: hasSpecialLook(m) ? '#ffd24a' : m.owned ? color : '#94a3b8' }}
@@ -74,7 +76,7 @@ function StaffCard({ member: m, wildcardTokens, onPick }: { member: StaffMember;
       <span className={`block w-full py-0.5 text-center text-[10px] leading-3 font-bold ${RARITY_TAG[rarity]}`}>{RARITIES[rarity].name}</span>
       <span className={`relative grid aspect-[3/4] w-full place-items-center pb-5 ${m.owned ? '' : 'opacity-75 grayscale'}`}
         style={{ background: `radial-gradient(circle at 50% 40%, ${color}99, ${color}22 75%)` }}>
-        <span aria-hidden className="text-[56px] leading-none">{STAFF_AVATAR[role]}</span>
+        <StaffPhoto id={m.id} className="absolute bottom-6 aspect-square w-full text-[56px]" />
         {m.owned && <span role="img" aria-label={statusText(m)} className={`absolute top-1.5 right-1.5 size-3 rounded-full border-2 border-white shadow-[0_1px_2px_#0008] ${STAFF_STATUS_DOT[m.status]}`} />}
         {m.assignedSectorId && <span aria-hidden className="absolute top-1 left-1 rounded bg-amber-800 px-1 text-[9px] leading-4 font-bold whitespace-nowrap">{SECTORS[m.assignedSectorId].name}</span>}
         <span className="absolute inset-x-0 bottom-0 flex items-center gap-0.5 bg-[#1e3a5f] px-0.5 py-1">
@@ -126,7 +128,6 @@ function Evolution({ member }: { member: StaffMember }) {
   const parts = [
     quote.tokens > 0 && plural(quote.tokens, 'ficha', 'fichas'),
     quote.wildcards > 0 && plural(quote.wildcards, 'coringa', 'coringas'),
-    quote.gems > 0 && `💎 ${quote.gems}`,
   ].filter(Boolean).join(' + ');
   const onClick = () => {
     if (quote.gems > 0 && !sure) { setSure(true); return; }
@@ -146,7 +147,7 @@ function Evolution({ member }: { member: StaffMember }) {
       </dl>
       {(error ?? blocked) && <p role="status">{error ?? blocked}</p>}
       <button className="upgrade" disabled={blocked !== null} onClick={onClick}>
-        {blocked ? 'EVOLUIR' : `${sure ? 'CONFIRMAR' : 'EVOLUIR'} · ${parts}`}
+        {blocked ? 'EVOLUIR' : <>{sure ? 'CONFIRMAR' : 'EVOLUIR'} · {parts}{quote.gems > 0 && <>{parts && ' + '}<InlineIcon name="gem" label="gemas" />{quote.gems}</>}</>}
       </button>
       <p className="note top">Chamados, ciclos de patrulha e casos dão fichas a quem participou. Gemas cobrem no máximo metade do custo.</p>
     </>
@@ -168,8 +169,8 @@ function Profile({ id }: { id: string }) {
         </div>
         <small><StarRow stars={member.stars} /> {RARITIES[rarity].name}, {STAFF_ROLE[role]}</small>
         <div className="my-1"><EnergyBar energy={member.energy} /></div>
-        <small>💪 Força {decimal(strengthOf(member))} (treino {decimal(member.trainedStrength)}/{RARITIES[rarity].maxTrainedStrength})</small>
-        <small className="block">🎯 Ideal em: {idealTasks(role)}</small>
+        <small><InlineIcon name="strength" />Força {decimal(strengthOf(member))} (treino {decimal(member.trainedStrength)}/{RARITIES[rarity].maxTrainedStrength})</small>
+        <small className="block"><InlineIcon name="target" />Ideal em: {idealTasks(role)}</small>
         {passives.length > 0 && <Passives id={id} />}
       </div>
       <Evolution key={member.stars} member={member} />
@@ -192,7 +193,7 @@ function Candidate({ id, onHire }: { id: string; onHire: (id: string) => void })
       <span className="flex h-16 w-14 shrink-0 flex-col overflow-hidden rounded-lg border-2 border-white shadow-[0_0_0_1px_#a8a29e]"
         style={{ background: `linear-gradient(${color}55, ${color}bb)` }}>
         <span className={`py-px text-center text-[8px] leading-[11px] font-extrabold uppercase ${RARITY_TAG[rarity]}`}>{rarityName}</span>
-        <span aria-hidden className="grid flex-1 place-items-center text-4xl leading-none">{STAFF_AVATAR[role]}</span>
+        <StaffPhoto id={id} className="mx-auto mt-auto size-[47px] text-4xl" />
       </span>
       <div className="grid min-w-0 flex-1 justify-items-start gap-1">
         <strong className="max-w-full truncate text-sm leading-4 font-extrabold">{name}</strong>
@@ -200,7 +201,7 @@ function Candidate({ id, onHire }: { id: string; onHire: (id: string) => void })
           {STAFF_ROLE[role]}
           <span className="rounded bg-stone-800 px-1.5 text-[10px] font-bold whitespace-nowrap text-white">Força {decimal(strengthOf(newMember(staffConfig(id))))}</span>
         </span>
-        <span className="text-[10px] leading-3 text-stone-700">🎯 Ideal em: {idealTasks(role)}</span>
+        <span className="text-[10px] leading-3 text-stone-700"><InlineIcon name="target" />Ideal em: {idealTasks(role)}</span>
         {passives.map((p) => (
           <span key={p} className="rounded bg-amber-200 px-1.5 py-0.5 text-[10px] leading-3 font-semibold text-amber-950">{passiveLabel(p)}</span>
         ))}
@@ -208,7 +209,7 @@ function Candidate({ id, onHire }: { id: string; onHire: (id: string) => void })
       {owned ? (
         <span className="shrink-0 -rotate-12 rounded border-2 border-red-700 px-1 py-0.5 text-[10px] font-black tracking-wide text-red-700">CONTRATADO</span>
       ) : (
-        <ActionButton id="hire" disabled={locked || short} onClick={() => onHire(id)} top={locked ? `🔒 Nível ${needed}` : 'Contratar'} bottom={dollars(cost)}
+        <ActionButton id="hire" disabled={locked || short} onClick={() => onHire(id)} top={locked ? <><InlineIcon name="lock" />Nível {needed}</> : 'Contratar'} bottom={dollars(cost)}
           label={`${locked ? `Requer chefe no nível ${needed}` : short ? `Faltam ${dollars(cost - money)} para contratar` : 'Contratar'} ${name}, ${dollars(cost)}`} />
       )}
     </div>
