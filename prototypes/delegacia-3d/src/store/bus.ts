@@ -2,6 +2,7 @@
 /** Ônibus prisional: parte a cada `CUSTODY.busSeats` embarques e volta vazio. Só atrasa o embarque de quem chega com ele fora; o prêmio é pago ao embarcar. */
 import { CUSTODY } from '../config/economy.ts';
 import { BUS_ROUTE } from '../config/waypoints.ts';
+import { waitsForPeople } from '../systems/street.ts';
 import { SOUTH, walk, type Mover } from './npc.ts';
 
 export interface Bus extends Mover {
@@ -33,7 +34,7 @@ export function boardBus() {
 }
 
 export function updateBus(dt: number) {
-  if (bus.phase === 'parked') return;
+  if (bus.phase === 'parked' || waitsForPeople(bus)) return;
   const arrived = walk(bus, CUSTODY.busSpeed * dt);
   // Entra na vaga de ré, com a frente para a rua.
   if (bus.phase === 'returning' && bus.path.length === 1) bus.angle = SOUTH;

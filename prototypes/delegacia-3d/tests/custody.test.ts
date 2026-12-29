@@ -8,8 +8,10 @@ import { tileIndex } from '../src/store/grid.ts';
 import { useGameStore } from '../src/store/gameStore.ts';
 import { useMapStore } from '../src/store/mapStore.ts';
 import { bus } from '../src/store/bus.ts';
-import { distance } from '../src/store/npc.ts';
+import { distance, isCuffed } from '../src/store/npc.ts';
 import { useNpcStore } from '../src/store/npcStore.ts';
+import { cellDoor, CELLS } from '../src/components/scene/cellDecor.ts';
+import { CELL_DOOR_TIME, isCellOpen } from '../src/systems/cellDoors.ts';
 import { findPath } from '../src/systems/pathfinding.ts';
 
 const game = () => useGameStore.getState();
@@ -65,7 +67,7 @@ test('o primeiro detento passa por todos os estados e paga $30 e $120', () => {
     const state = npcs().find((n) => n.id === first)?.state;
     if (state && seen.at(-1) !== state) { seen.push(state); money[state] = game().money; }
   });
-  assert.deepEqual(seen, ['arriving', 'escorted_to_booking', 'being_booked', 'escorted_to_cell', 'jailed',
+  assert.deepEqual(seen, ['led_to_bench', 'on_bench', 'escorted_to_booking', 'being_booked', 'escorted_to_cell', 'jailed',
     'ready_for_transfer', 'escorted_to_bus']);
   assert.equal(money.being_booked, ECONOMY.startMoney);
   assert.equal(money.escorted_to_cell, ECONOMY.startMoney + BOOKING_LEVELS[1].reward);
@@ -93,7 +95,9 @@ test('10 minutos com 1, 3 e 5 celas, de 1 a 3 camas e até o fichamento 40: ning
   for (const [stage, level, beds] of [[0, 1, 1], [0, 1, 3], [1, 1, 1], [3, 1, 1], [3, 7, 2], [3, 10, 1], [3, 40, 3]] as const) {
     map().unlockStage(stage);
     upgradeBookingTo(level);
-    useGameStore.setState({ beds: Object.fromEntries(CELL_IDS.map((id) => [id, beds])) });
+    // Delegacia vazia: aqui as camas podem diminuir de um caso para o outro, o que não acontece no jogo.
+    useGameStore.setState({ slots: SLOTS, beds: Object.fromEntries(CELL_IDS.map((id) => [id, beds])) });
+    useNpcStore.getState().resetNpcs();
     const open = beds * (1 + (stage >= 1 ? cellsIn('cells') : 0) + (stage >= 3 ? cellsIn('cells_south') : 0));
     const since = new Map<string, { state: string; t: number }>();
     const before = game().transferred;
@@ -106,16 +110,58 @@ test('10 minutos com 1, 3 e 5 celas, de 1 a 3 camas e até o fichamento 40: ning
       const booked = detainees().filter((d) => d.state === 'being_booked');
       assert.ok(booked.length <= ROOM_ITEMS.booking_desks.count(game().roomItems.booking_desks));
       assert.equal(new Set(booked.map((d) => `${d.x},${d.z}`)).size, booked.length);
-      assert.ok(detainees().filter((d) => d.state === 'arriving').length <= HOLDING);
+      assert.ok(detainees().filter((d) => d.state === 'led_to_bench' || d.state === 'on_bench').length <= HOLDING);
       for (const n of npcs().filter((n) => n.kind !== 'citizen')) {
         const last = since.get(n.id);
         if (last?.state !== n.state) since.set(n.id, { state: n.state, t });
-        // No pátio há fila de verdade: com uma cama só, três esperam a vez.
-        else assert.ok(t - last.t < (n.state === 'arriving' ? 240 : 120), `${n.id} travou em ${n.state}`);
+        // No banco há fila de verdade: com uma cama só, três esperam a vez.
+        else assert.ok(t - last.t < (n.state === 'on_bench' ? 240 : 120), `${n.id} travou em ${n.state}`);
       }
     });
     assert.ok(game().transferred - before >= 7, `${open} camas: ${game().transferred - before}`);
   }
+});
+
+test('a porta da cela já está aberta quando o detento passa, e fechada no resto do tempo', () => {
+  map().unlockStage(3);
+  upgradeBookingTo(BOOKING_MAX);
+  useGameStore.setState({ beds: Object.fromEntries(CELL_IDS.map((id) => [id, 3])) });
+  const openFor = new Map(CELLS.map((c) => [c.id, 0]));
+  const used = new Set<string>();
+  let [opened, total] = [0, 0];
+  run(400, () => {
+    for (const c of CELLS) {
+      const door = cellDoor(c);
+      const isOpen = isCellOpen(c.id, door, npcs(), game().slots);
+      openFor.set(c.id, isOpen ? openFor.get(c.id)! + DT : 0);
+      total++;
+      if (isOpen) opened++;
+      // Meio tile antes ou depois da grade.
+      if (!npcs().some((n) => Math.abs(n.x - door.x) < 0.5 && Math.abs(n.z - door.z) < 0.3)) continue;
+      used.add(c.id);
+      assert.ok(openFor.get(c.id)! >= CELL_DOOR_TIME, `${c.id} aberta há ${openFor.get(c.id)} s`);
+    }
+  });
+  assert.equal(used.size, CELLS.length, 'todas as celas foram usadas');
+  assert.ok(opened > 0 && opened / total < 0.4, `aberta ${opened / total} do tempo`);
+});
+
+test('fora da cela, o detento está sempre algemado e nunca sozinho no pátio', () => {
+  map().unlockStage(3);
+  upgradeBookingTo(BOOKING_MAX);
+  useGameStore.setState({ beds: Object.fromEntries(CELL_IDS.map((id) => [id, 3])) });
+  const seen = new Set<string>();
+  run(300, () => {
+    for (const d of detainees()) {
+      seen.add(d.state);
+      const inside = d.state === 'jailed' || d.state === 'ready_for_transfer';
+      assert.equal(isCuffed(d), !inside, d.state);
+      if (inside || map().tiles[tileIndex(Math.round(d.x), Math.round(d.z))].zoneId !== 'patio') continue;
+      const guard = d.partner ?? npcs().find((n) => n.charges?.includes(d));
+      assert.ok(guard, `${d.id} sozinho no pátio em ${d.state}`);
+    }
+  });
+  assert.equal(seen.size, 8, [...seen].join());
 });
 
 test('os fluxos não se cruzam: detento fora da Recepção, cidadão fora da custódia', () => {
@@ -124,7 +170,7 @@ test('os fluxos não se cruzam: detento fora da Recepção, cidadão fora da cus
     map().unlockStage(stage);
     upgradeBookingTo(level);
     const seen = { detainee: new Set<string>(), citizen: new Set<string>() };
-    run(300, () => { for (const n of npcs()) if (n.kind !== 'officer') seen[n.kind].add(zoneAt(n)); });
+    run(300, () => { for (const n of npcs()) if (n.kind === 'citizen' || n.kind === 'detainee') seen[n.kind].add(zoneAt(n)); });
     assert.deepEqual([...seen.citizen].sort(), ['patio', 'reception']);
     assert.deepEqual([...seen.detainee].filter((z) => !['patio', 'booking', 'cells', 'cells_south'].includes(z)), []);
     assert.ok(seen.detainee.has('cells'));

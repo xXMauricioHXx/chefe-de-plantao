@@ -1,22 +1,18 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { useMemo } from 'react';
 import { CONFIG } from '../../config/game.ts';
-import { COUNTERS, SLOTS } from '../../config/waypoints.ts';
+import { COUNTERS } from '../../config/waypoints.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { Boxes, type Box } from './Boxes.tsx';
-import { getCharacterAppearance } from './characterPresets.ts';
+import { personOf } from './cast.ts';
 import { LowPolyPerson } from './LowPolyPerson.tsx';
 import { Pop } from './Pop.tsx';
+import { counterDetails, RECEPTION_SIGN, receptionDecor, waitingChairs } from './receptionDecor.ts';
 import { RoomTap } from './RoomTap.tsx';
+import { Props, WallSign } from './SceneProps.tsx';
 
 const C = CONFIG.colors;
 const FLOOR: number = CONFIG.floorHeight;
-
-/** Assento virado para o norte, com encosto ao sul. */
-const chair = (x: number, z: number): Box[] => [
-  { x: x + 0.5, z: z + 0.5, y: FLOOR, w: 0.6, d: 0.55, h: 0.42, color: C.chair },
-  { x: x + 0.5, z: z + 0.82, y: FLOOR, w: 0.6, d: 0.1, h: 0.85, color: C.chair },
-];
 
 /** Balcão de três tiles com tampo claro e um monitor. */
 const counter = ({ tiles, clerk }: (typeof COUNTERS)[number]): Box[] => {
@@ -34,14 +30,20 @@ export function ReceptionFurniture({ onSelect }: { onSelect: () => void }) {
   const level = useGameStore((s) => s.receptionLevel);
   const { reception_desks: desks, reception_seats: seats } = useGameStore((s) => s.roomItems);
   const counters = COUNTERS.filter((c) => c.step <= desks);
-  const boxes = useMemo(() => [
-    ...COUNTERS.filter((c) => c.step <= desks).flatMap(counter),
-    ...SLOTS.filter((s) => s.type === 'seat' && s.step <= seats).flatMap((s) => chair(s.x, s.z)),
-  ], [desks, seats]);
+  const boxes = useMemo(() => COUNTERS.filter((c) => c.step <= desks).flatMap(counter), [desks]);
+  const decor = useMemo(receptionDecor, []);
+  const details = useMemo(() => counterDetails(desks), [desks]);
+  const chairs = useMemo(() => waitingChairs(seats), [seats]);
   return (
     <>
-      <Pop x={5} z={31} trigger={level + desks + seats}><Boxes boxes={boxes} roughness={0.7} /></Pop>
-      {counters.map((c) => <LowPolyPerson key={c.id} appearance={getCharacterAppearance('admin', c.id)} position={[c.clerk.x + 0.5, FLOOR, c.clerk.z + 0.5]} />)}
+      <Pop x={5} z={31} trigger={level + desks + seats}>
+        <Boxes boxes={boxes} roughness={0.7} />
+        <Props geometry={details} />
+        <Props geometry={chairs} />
+      </Pop>
+      <Props geometry={decor} />
+      <WallSign text="RECEPÇÃO" {...RECEPTION_SIGN} />
+      {counters.map((c) => <LowPolyPerson key={c.id} isWorking person={personOf('atendente', c.id)} position={[c.clerk.x + 0.5, FLOOR, c.clerk.z + 0.5]} />)}
       <RoomTap zoneId="reception" onSelect={onSelect} />
     </>
   );

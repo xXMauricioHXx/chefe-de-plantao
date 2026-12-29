@@ -5,6 +5,7 @@ import { MathUtils } from 'three';
 import { cameraOffset, clamp, clampToBounds, screenToGround, zoomTarget, type Ground } from '../../cameraMath.ts';
 import { CONFIG } from '../../config/game.ts';
 import { cameraBounds } from '../../store/grid.ts';
+import { view } from '../../systems/view.ts';
 import { useMapStore } from '../../store/mapStore.ts';
 
 const CAM = CONFIG.camera;
@@ -133,6 +134,8 @@ export function IsometricCamera({ start = CAM.start, startWidth = CAM.viewWidth.
     camera.zoom = size.width / rig.viewWidth;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    Object.assign(view, { known: true, ...rig.target, halfWidth: rig.viewWidth / 2, halfHeight: size.height / camera.zoom / 2 });
   });
+  useEffect(() => () => { view.known = false; }, []);
   return null;
 }

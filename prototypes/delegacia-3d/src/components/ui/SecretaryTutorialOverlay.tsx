@@ -122,7 +122,7 @@ function Balloon({ step, dialog }: { step: TutorialStep; dialog: HTMLElement | n
       const target = message.advance === 'ready' ? null : find(index);
       if (!target?.enabled || balloon.current?.contains(e.target as Node)) return;
       const { left, right, top, bottom } = target.rect;
-      // Pela posição também: a placa de uma sala não recebe o toque, quem recebe é o mapa embaixo dela.
+      // Pela posição também: a marca de uma sala não recebe o toque, quem recebe é o mapa embaixo dela.
       const inside = e.clientX >= left && e.clientX <= right && e.clientY >= top && e.clientY <= bottom;
       if (inside || target.element.contains(e.target as Node)) nextMessage();
     };

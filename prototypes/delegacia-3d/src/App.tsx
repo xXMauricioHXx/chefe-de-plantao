@@ -26,8 +26,10 @@ import { MapGrid } from './components/scene/MapGrid.tsx';
 import { NpcManager } from './components/scene/NpcManager.tsx';
 import { ReceptionFurniture } from './components/scene/ReceptionFurniture.tsx';
 import { SceneLighting } from './components/scene/SceneLighting.tsx';
+import { City } from './components/scene/City.tsx';
+import { CorridorProps } from './components/scene/CorridorProps.tsx';
 import { InterrogationProps } from './components/scene/InterrogationProps.tsx';
-import { SectorLabels } from './components/scene/SectorLabels.tsx';
+import { SectorTaps } from './components/scene/SectorTaps.tsx';
 import { SupportRoomProps } from './components/scene/SupportRoomProps.tsx';
 import { VehicleManager } from './components/scene/VehicleManager.tsx';
 import type { MissionConfig } from './config/missions.ts';
@@ -124,13 +126,15 @@ export function App() {
         <color attach="background" args={[CONFIG.colors.ground]} />
         <SceneLighting />
         <IsometricCamera start={START} startWidth={START_WIDTH} focus={highlight?.at ?? stepSpot} />
+        <City />
         <MapGrid />
         <ExpansionOverlay labels={labels} highlighted={highlight?.id} onSelect={(id, at) => setZoneChoice({ id, at })} />
-        <SectorLabels labels={labels} onExplain={setGuide} />
+        <SectorTaps labels={labels} onExplain={setGuide} />
         <ReceptionFurniture onSelect={openReception} />
         <CustodyFurniture onSelect={openBooking} onSelectCells={() => setCellsOpen(true)} />
         <SupportRoomProps />
         <InterrogationProps />
+        <CorridorProps />
         <ChiefOfficeProps labels={labels} onOpenPhone={answerPhone} onOpenComputer={() => openComputer()} />
         <VehicleManager labels={labels} onSelect={openFleet} />
         <NpcManager />

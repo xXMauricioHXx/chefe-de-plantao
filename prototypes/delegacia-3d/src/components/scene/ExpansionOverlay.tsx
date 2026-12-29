@@ -1,7 +1,8 @@
 // PROTOTYPE - NOT FOR PRODUCTION
+import { view } from '../../systems/view.ts';
 import { Html } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
-import { useMemo, type RefObject } from 'react';
+import { useMemo, useRef, type RefObject } from 'react';
 import { CONFIG } from '../../config/game.ts';
 import type { Bounds, TilePos, ZoneArea, ZoneConfig, ZoneId } from '../../config/zones.ts';
 import { currentReach, isAreaOpen, zoneAreas } from '../../store/grid.ts';
@@ -77,14 +78,21 @@ function LockedArea({ zone, area, highlighted, labels, onSelect }: LockedAreaPro
 }
 
 const EDGE = 4;
+/** Com a câmera parada, quantos quadros entre uma medida e outra. */
+const STILL_FRAMES = 15;
 
 /**
  * Mantém os rótulos legíveis: perto da borda da tela, encosta por dentro dela; debaixo de um botão ou cartão do HUD, some.
  * Também some quando o meio do terreno está fora da tela.
  */
 function useReadableLabels(labels: Labels) {
+  const last = useRef({ key: '', skipped: 0 }).current;
   useFrame(() => {
     if (!labels.current) return;
+    // Medir a página é caro: com a câmera parada, só de vez em quando, para acompanhar mudanças de texto e de botões.
+    const key = `${view.x},${view.z},${view.halfWidth},${view.halfHeight}`;
+    if (key === last.key && ++last.skipped < STILL_FRAMES) return;
+    Object.assign(last, { key, skipped: 0 });
     const frame = labels.current.getBoundingClientRect();
     const solid = [...document.querySelectorAll('.hud [data-solid], .hud .notice')].map((e) => e.getBoundingClientRect());
     const lots = [...labels.current.querySelectorAll<HTMLElement>('.lot')].map((e) => ({ e, r: e.getBoundingClientRect() }));

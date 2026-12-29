@@ -1,16 +1,19 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 /** Regras da custódia: viatura, detentos e policiais. Quem chama a cada quadro é o npcStore. */
+import { waitsForPeople } from '../systems/street.ts';
 import { BOOKING_LEVELS, CUSTODY, NPC } from '../config/economy.ts';
-import { BUS_QUEUE, CAR_ROUTE, PATROL, WAYPOINTS, TRANSFER_BUS_BAY, type InteractionSlot, type Stop } from '../config/waypoints.ts';
+import { BUS_QUEUE, CAR_ROUTE, DROP_OFF, PATROL, WAYPOINTS, TRANSFER_BUS_BAY, type InteractionSlot, type Stop } from '../config/waypoints.ts';
 import { boardBus, reserveSeat } from './bus.ts';
 import { totalBeds, useGameStore } from './gameStore.ts';
 import { useMapStore } from './mapStore.ts';
 import { leadBuff } from './staffStore.ts';
-import { distance, enter, faceTo, goTo, NORTH, SOUTH, tileOf, walk, type Mover, type Npc } from './npc.ts';
+import { distance, EAST, enter, faceTo, goTo, NORTH, SOUTH, tileOf, walk, type Mover, type Npc } from './npc.ts';
 
 export interface Car extends Mover {
   phase: 'arriving' | 'unloading' | 'leaving';
   timer: number;
+  /** Quem levou os detentos ao banco: a viatura espera por ele. */
+  crew: Npc | null;
 }
 
 const stopOf = (slot: InteractionSlot): Stop => ({ x: slot.x, z: slot.z, guard: slot.guard ?? slot });
@@ -45,21 +48,21 @@ function startEscort(officer: Npc, detainee: Npc, state: Npc['state']) {
 
 /**
  * Reserva o próximo trabalho para um policial livre. Saídas têm prioridade, porque liberam cela.
- * Quem está no pátio só é buscado com mesa e cela já garantidas: assim nenhuma escolta para no meio.
+ * Quem está no banco só é buscado com mesa e cela já garantidas: assim nenhuma escolta para no meio.
  */
 function claimTask(officer: Npc, npcs: readonly Npc[]): boolean {
   const waiting = (state: Npc['state']) => npcs.find((n) => n.state === state && !n.partner);
   const game = useGameStore.getState();
   let detainee = waiting('ready_for_transfer');
   if (!detainee) {
-    detainee = waiting('arriving');
+    detainee = waiting('on_bench');
     if (!detainee || !game.hasFreeSlot('booking') || !game.hasFreeSlot('cell')) return false;
     game.reserveSlot('booking', detainee.id);
     game.reserveSlot('cell', detainee.id);
   }
   detainee.partner = officer;
   officer.partner = detainee;
-  goTo(officer, slotOf(detainee, detainee.state === 'arriving' ? 'holding' : 'cell').guard);
+  goTo(officer, slotOf(detainee, detainee.state === 'on_bench' ? 'holding' : 'cell').guard);
   enter(officer, 'fetching');
   return true;
 }
@@ -82,7 +85,7 @@ export function updateOfficer(npc: Npc, dt: number, random: () => number, npcs: 
     }
     case 'fetching':
       if (!detainee || !walk(npc, CUSTODY.escortSpeed * dt)) return;
-      if (detainee.state === 'arriving') {
+      if (detainee.state === 'on_bench') {
         useGameStore.getState().releaseSlots(detainee.id, 'holding');
         startEscort(npc, detainee, 'escorted_to_booking');
       } else {
@@ -123,6 +126,11 @@ function dismiss(detainee: Npc) {
 export function updateDetainee(npc: Npc, dt: number) {
   const game = useGameStore.getState();
   switch (npc.state) {
+    case 'led_to_bench':
+      if (!walk(npc, CUSTODY.escortSpeed * dt)) return;
+      npc.angle = EAST;
+      enter(npc, 'on_bench');
+      return;
     case 'escorted_to_booking':
     case 'escorted_to_cell':
     case 'escorted_to_bus': {
@@ -178,32 +186,50 @@ export const isFollowing = (npc: Npc) => npc.kind === 'detainee' && npc.partner?
 let detaineeId = 0;
 
 export const createCar = (): Car => ({
-  phase: 'arriving', timer: 0, angle: NORTH, x: CAR_ROUTE.enter[0].x, z: CAR_ROUTE.enter[0].z, path: CAR_ROUTE.enter.slice(1),
+  phase: 'arriving', timer: 0, crew: null, angle: NORTH, x: CAR_ROUTE.enter[0].x, z: CAR_ROUTE.enter[0].z, path: CAR_ROUTE.enter.slice(1),
 });
 
-/** Põe um detento no pátio, à espera da escolta. Null = sem lugar de espera. */
-export function bringDetainee(color?: string): Npc | null {
-  const id = `detainee_${detaineeId++}`;
-  const spot = useGameStore.getState().reserveSlot('holding', id);
-  return spot && {
-    id, kind: 'detainee', color, state: 'arriving',
-    x: spot.x, z: spot.z, angle: SOUTH, path: [], timer: 0, progress: 0, partner: null,
-  };
+/** Desce até `count` detentos algemados e o policial que os leva ao banco. Vazio = banco cheio. */
+export function bringDetainees(count: number, color?: string): Npc[] {
+  const charges: Npc[] = [];
+  for (const from of DROP_OFF.detainees.slice(0, count)) {
+    const id = `detainee_${detaineeId}`;
+    const spot = useGameStore.getState().reserveSlot('holding', id);
+    if (!spot) break;
+    detaineeId++;
+    const npc: Npc = { id, kind: 'detainee', color, state: 'led_to_bench', ...from, angle: NORTH, path: [], timer: 0, progress: 0, partner: null };
+    goTo(npc, spot);
+    charges.push(npc);
+  }
+  if (charges.length === 0) return [];
+  const crew: Npc = { id: `crew_${charges[0].id}`, kind: 'crew', state: 'delivering', ...DROP_OFF.officer, angle: NORTH, path: [], timer: 0, progress: 0, partner: null, charges };
+  goTo(crew, slotOf(charges[0], 'holding').guard);
+  return [crew, ...charges];
+}
+
+/** Policial da viatura: vai na frente, espera todos sentarem e volta. */
+export function updateCrew(npc: Npc, dt: number) {
+  if (!walk(npc, CUSTODY.escortSpeed * dt)) return;
+  if (npc.state === 'returning') return enter(npc, 'despawned');
+  if (npc.charges!.some((d) => d.state === 'led_to_bench')) return faceTo(npc, npc.charges!.at(-1)!);
+  goTo(npc, DROP_OFF.officer);
+  enter(npc, 'returning');
 }
 
 /** Camas para cada detento a mais que a viatura traz. */
 const BEDS_PER_DETAINEE = 5;
 
-/** Move a viatura. Devolve os detentos no instante em que descem: com mais camas na delegacia, vêm mais por viagem. */
+/** Move a viatura. Devolve quem desce dela, no instante em que desce: com mais camas na delegacia, vêm mais por viagem. */
 export function updateCar(car: Car, dt: number): Npc[] {
   if (car.phase === 'unloading') {
     car.timer += dt;
-    if (car.timer >= CUSTODY.carUnload) {
+    if (car.timer >= CUSTODY.carUnload && (!car.crew || car.crew.state === 'despawned')) {
       car.phase = 'leaving';
       car.path = [...CAR_ROUTE.exit];
     }
     return [];
   }
+  if (car.phase === 'leaving' && waitsForPeople(car, 0.5)) return [];
   const arrived = walk(car, CUSTODY.carSpeed * dt);
   // Sai da vaga de ré, com a frente ainda para o norte.
   if (car.phase === 'leaving' && car.path.length === CAR_ROUTE.exit.length) car.angle = NORTH;
@@ -211,5 +237,7 @@ export function updateCar(car: Car, dt: number): Npc[] {
   car.phase = 'unloading';
   const { beds } = useGameStore.getState();
   const load = Math.ceil(totalBeds(beds, useMapStore.getState().zones) / BEDS_PER_DETAINEE);
-  return Array.from({ length: load }, () => bringDetainee()).filter((npc) => npc !== null);
+  const arrivals = bringDetainees(load);
+  car.crew = arrivals[0] ?? null;
+  return arrivals;
 }

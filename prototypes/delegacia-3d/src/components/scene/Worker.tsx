@@ -3,7 +3,8 @@ import { useFrame } from '@react-three/fiber';
 import { useRef, type ReactNode } from 'react';
 import type { Group } from 'three';
 import { CONFIG } from '../../config/game.ts';
-import type { CharacterAppearance } from './characterPresets.ts';
+import { isSeen } from '../../systems/view.ts';
+import type { PersonSpec } from './personGenerator.ts';
 import { LowPolyPerson } from './LowPolyPerson.tsx';
 
 const Y: number = CONFIG.floorHeight;
@@ -20,18 +21,18 @@ export interface WorkStop { x: number; z: number; angle?: number }
  * Funcionário da sala: anda entre os pontos e trabalha um pouco em cada um. Só visual: não ocupa a grade nem entra nas regras.
  * Troca de ponto pela faixa livre `lane`, na frente dos móveis, para não atravessá-los.
  */
-export function Worker({ stops, lane, appearance, start = 0 }: { stops: readonly WorkStop[]; lane: number; appearance: CharacterAppearance; start?: number }) {
+export function Worker({ stops, lane, person, start = 0 }: { stops: readonly WorkStop[]; lane: number; person: PersonSpec; start?: number }) {
   const group = useRef<Group>(null);
   const first = stops[start % stops.length];
-  const s = useRef({ x: first.x, z: first.z, angle: first.angle ?? Math.PI, at: start % stops.length, path: [] as { x: number; z: number }[], wait: 1 + start * 1.7, time: 0 }).current;
-  const pace = useRef({ speed: 0 }).current;
+  const s = useRef({ x: first.x, z: first.z, angle: first.angle ?? Math.PI, at: start % stops.length, path: [] as { x: number; z: number }[], wait: 1 + start * 1.7 }).current;
+  const pace = useRef({ speed: 0, working: true }).current;
   useFrame((_, delta) => {
     const g = group.current;
-    if (!g) return;
+    if (!g || !isSeen(g)) return;
     const dt = Math.min(delta, 0.1);
-    s.time += dt;
     const moving = s.path.length > 0;
     pace.speed = moving ? SPEED : 0;
+    pace.working = !moving;
     if (moving) {
       const [next] = s.path;
       const gap = Math.hypot(next.x - s.x, next.z - s.z);
@@ -59,10 +60,8 @@ export function Worker({ stops, lane, appearance, start = 0 }: { stops: readonly
     g.position.set(s.x, Y, s.z);
     const turn = s.angle - g.rotation.y;
     g.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-TURN_SPEED * dt));
-    // Inclina e volta enquanto mexe no equipamento.
-    g.children[0].rotation.x = moving ? 0 : 0.08 + Math.sin(s.time * 4) * 0.08;
   });
-  return <group ref={group} position={[first.x, Y, first.z]}><LowPolyPerson appearance={appearance} pace={pace} position={ORIGIN} /></group>;
+  return <group ref={group} position={[first.x, Y, first.z]}><LowPolyPerson person={person} pace={pace} position={ORIGIN} /></group>;
 }
 
 const MOVES = { exercise: { rate: 7, height: 0.16 }, breathe: { rate: 1.6, height: 0.03 } } as const;
@@ -71,6 +70,6 @@ const MOVES = { exercise: { rate: 7, height: 0.16 }, breathe: { rate: 1.6, heigh
 export function Moving({ kind, offset, children }: { kind: keyof typeof MOVES; offset: number; children: ReactNode }) {
   const group = useRef<Group>(null);
   const { rate, height } = MOVES[kind];
-  useFrame(({ clock }) => { if (group.current) group.current.position.y = Math.abs(Math.sin(clock.elapsedTime * rate + offset)) * height; });
+  useFrame(({ clock }) => { if (group.current && isSeen(group.current)) group.current.position.y = Math.abs(Math.sin(clock.elapsedTime * rate + offset)) * height; });
   return <group ref={group}>{children}</group>;
 }

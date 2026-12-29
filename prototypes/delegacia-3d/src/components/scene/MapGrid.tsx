@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Color } from 'three';
 import { CONFIG } from '../../config/game.ts';
-import { FLEET_YARD, GRID, PATIO_MARKS, sideYard, ZONES, type Bounds, type ZoneArea, type ZoneConfig } from '../../config/zones.ts';
+import { FLEET_YARD, PATIO_MARKS, sideYard, ZONES, type Bounds, type ZoneArea, type ZoneConfig } from '../../config/zones.ts';
 import { currentReach, inBounds, isAreaOpen, isDoor, zoneAreas } from '../../store/grid.ts';
 import { useMapStore } from '../../store/mapStore.ts';
 import { Boxes, type Box } from './Boxes.tsx';
@@ -45,11 +45,11 @@ function floorBoxes({ floorColor, floorPattern }: ZoneConfig, a: Bounds): Box[] 
 const SKIRTING = { height: 0.14, depth: 0.05 };
 
 /** Parede com moldura clara no topo e rodapé escuro dos dois lados. */
-function wallBoxes(run: { x: number; z: number; w: number; d: number }, color: string): Box[] {
+function wallBoxes(run: { x: number; z: number; w: number; d: number }, color: string, height: number): Box[] {
   const alongX = run.w > run.d;
   return [
-    { ...run, y: FLOOR, h: WALL.height - WALL.cap, color },
-    { ...run, y: FLOOR + WALL.height - WALL.cap, h: WALL.cap, color: C.wallCap },
+    { ...run, y: FLOOR, h: height - WALL.cap, color },
+    { ...run, y: FLOOR + height - WALL.cap, h: WALL.cap, color: C.wallCap },
     {
       ...run, y: FLOOR, h: SKIRTING.height, color: shade(color, 0.55),
       w: run.w + (alongX ? -0.01 : SKIRTING.depth), d: run.d + (alongX ? SKIRTING.depth : -0.01),
@@ -88,7 +88,7 @@ function areaBoxes(zone: ZoneConfig, { bounds: a }: ZoneArea) {
       // Pontas 1 cm recuadas: rentes, elas disputariam o mesmo plano com a parede que cruza e piscariam.
       const len = e - s - 0.02;
       const run = { x: alongX ? mid : line, z: alongX ? line : mid, w: alongX ? len : t, d: alongX ? t : len };
-      boxes.push(...wallBoxes(run, zone.sideColors?.[side] ?? zone.wallColor ?? C.wallCap));
+      boxes.push(...wallBoxes(run, zone.sideColors?.[side] ?? zone.wallColor ?? C.wallCap, behind ? WALL.back : WALL.height));
     }
   }
 
@@ -98,13 +98,13 @@ function areaBoxes(zone: ZoneConfig, { bounds: a }: ZoneArea) {
         if (isDoor(zone, x, z)) continue;
         if (kind === 'solid') {
           const run = { x: x + 0.5, z: z + 0.5, w: t, d: 1 };
-          boxes.push(...wallBoxes(run, zone.wallColor ?? C.wallCap));
+          boxes.push(...wallBoxes(run, zone.wallColor ?? C.wallCap, WALL.inner));
         } else {
           for (const o of [0.1, 0.3, 0.5, 0.7, 0.9]) {
-            bars.push({ x: x + o, z: z + 0.5, y: FLOOR, h: WALL.height, w: 0.07, d: 0.07, color: C.bars });
+            bars.push({ x: x + o, z: z + 0.5, y: FLOOR, h: WALL.inner, w: 0.07, d: 0.07, color: C.bars });
           }
-          boxes.push({ x: x + 0.5, z: z + 0.5, y: FLOOR + WALL.height * 0.5, h: 0.05, w: 1, d: 0.09, color: C.bars });
-          boxes.push({ x: x + 0.5, z: z + 0.5, y: FLOOR + WALL.height, h: 0.08, w: 1, d: 0.1, color: C.bars });
+          boxes.push({ x: x + 0.5, z: z + 0.5, y: FLOOR + WALL.inner * 0.5, h: 0.05, w: 1, d: 0.09, color: C.bars });
+          boxes.push({ x: x + 0.5, z: z + 0.5, y: FLOOR + WALL.inner, h: 0.08, w: 1, d: 0.1, color: C.bars });
         }
       }
     }
@@ -129,7 +129,7 @@ function OpenArea({ zone, area, isNew }: { zone: ZoneConfig; area: ZoneArea; isN
   );
 }
 
-/** Terreno em volta e pinturas do pátio. */
+/** Chão de base e pinturas do pátio. Ruas, calçadas e gramado ficam em cityDecor.ts. */
 const SURROUNDINGS: Box[] = (() => {
   const outline = (b: Bounds) => {
     const w = 0.1;
@@ -137,23 +137,17 @@ const SURROUNDINGS: Box[] = (() => {
       { ...b, xEnd: b.xStart + w }, { ...b, xStart: b.xEnd - w }, { ...b, zEnd: b.zStart + w }, { ...b, zStart: b.zEnd - w },
     ].map((r) => slab(r, FLOOR, 0.02, C.line));
   };
-  const { xStart: X, xEnd: W, zStart: N, zEnd: D } = GRID;
   const patio = ZONES.find((z) => z.id === 'patio');
-  const patioStart = patio?.bounds.zStart ?? D;
   const YARD = patio?.floorColor ?? C.ground;
   return [
-    slab({ xStart: -150, xEnd: 170, zStart: -150, zEnd: 190 }, -0.1, 0.1, C.ground),
-    slab({ xStart: X - 5, xEnd: W + 12, zStart: N - 5, zEnd: patioStart }, 0, 0.03, C.grass),
-    slab({ xStart: X - 5, xEnd: 0, zStart: patioStart, zEnd: D }, 0, 0.03, C.grass),
-    slab({ xStart: X - 4, xEnd: FLEET_YARD.bounds.xEnd + 1.5, zStart: D, zEnd: D + 2.5 }, 0, 0.04, C.sidewalk),
-    ...Array.from({ length: 18 }, (_, i) =>
-      slab({ xStart: -36 + i * 5, xEnd: -33.5 + i * 5, zStart: D + 7, zEnd: D + 7.25 }, 0, 0.02, C.line)),
+    slab({ xStart: -150, xEnd: 170, zStart: -150, zEnd: 190 }, -0.12, 0.1, C.ground),
     slab(PATIO_MARKS.walkway, FLOOR, 0.02, C.sidewalk),
     ...PATIO_MARKS.bays.flatMap(outline),
     ...outline(PATIO_MARKS.bus),
     slab(FLEET_YARD.bounds, 0, FLOOR, YARD),
     slab(sideYard(0), 0, FLOOR, YARD),
-    slab(FLEET_YARD.workshop, FLOOR, 0.02, shade(YARD, 0.7)),
+    // Mais fino que as pinturas das vagas: na mesma altura, os dois piscariam.
+    slab(FLEET_YARD.workshop, FLOOR, 0.008, shade(YARD, 0.7)),
     ...[...FLEET_YARD.bays, ...FLEET_YARD.workshopSpots].flatMap(outline),
   ];
 })();

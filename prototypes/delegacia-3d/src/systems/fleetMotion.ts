@@ -39,6 +39,8 @@ export function parkingSpots(vehicles: readonly FleetVehicle[], workshop: Readon
 }
 
 export const createMover = (spot: TilePos | null): Mover => ({ ...(spot ?? { x: EXIT_X, z: LANE_Z }), angle: spot && spot.z < SIDE_Z ? WEST : NORTH, path: [] });
+/** Os veículos da frota que estão na cena agora: o trânsito e os pedestres dão passagem a eles. */
+export const fleetMovers = new Set<Mover>();
 /** Fora de cena: já saiu e ainda não começou a voltar. */
 export const isGone = (m: Mover) => m.path.length === 0 && m.z === LANE_Z;
 

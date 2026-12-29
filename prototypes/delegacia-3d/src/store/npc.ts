@@ -6,11 +6,15 @@ import { slotOwned, useGameStore } from './gameStore.ts';
 import { useMapStore } from './mapStore.ts';
 
 export type CitizenState =
-  | 'spawning' | 'walking_to_seat' | 'waiting' | 'walking_to_desk' | 'being_served' | 'leaving' | 'despawned';
+  /** `strolling` = na calçada, só visual (street.ts). */
+  | 'strolling' | 'spawning' | 'walking_to_seat' | 'waiting' | 'walking_to_desk' | 'being_served' | 'leaving' | 'despawned';
 /** `fetching` = indo buscar; `escorting` = andando à frente do detento; `guarding` = parado até ele terminar. */
 export type OfficerState = 'patrolling' | 'pausing' | 'fetching' | 'escorting' | 'guarding';
+/** Policial da viatura: leva os detentos ao banco e volta. */
+export type CrewState = 'delivering' | 'returning' | 'despawned';
+/** `led_to_bench` = da viatura ao banco; `on_bench` = sentado, à espera da escolta. */
 export type DetaineeState =
-  | 'arriving' | 'escorted_to_booking' | 'being_booked' | 'escorted_to_cell' | 'jailed'
+  | 'led_to_bench' | 'on_bench' | 'escorted_to_booking' | 'being_booked' | 'escorted_to_cell' | 'jailed'
   | 'ready_for_transfer' | 'escorted_to_bus' | 'despawned';
 
 /** Qualquer coisa que anda por uma lista de pontos: pessoa ou viatura. */
@@ -29,26 +33,32 @@ export interface Mover {
  */
 export interface Npc extends Mover {
   readonly id: string;
-  readonly kind: 'citizen' | 'officer' | 'detainee';
+  readonly kind: 'citizen' | 'officer' | 'detainee' | 'crew';
   /** Roupa fora do uniforme: a do procurado. */
   readonly color?: string;
-  state: CitizenState | OfficerState | DetaineeState;
+  state: CitizenState | OfficerState | CrewState | DetaineeState;
   /** Segundos no estado atual. */
   timer: number;
   /** Atendimento, fichamento ou pena, de 0 a 1. */
   progress: number;
   /** Só no detento a caminho do ônibus: índice em BUS_QUEUE. */
   queueSpot?: number;
+  /** Só no policial da viatura: quem ele trouxe. */
+  readonly charges?: readonly Npc[];
   /** Policial ↔ detento durante a escolta. */
   partner: Npc | null;
 }
 
 export const NORTH = Math.PI;
 export const SOUTH = 0;
+export const EAST = Math.PI / 2;
 
 export const distance = (a: TilePos, b: TilePos) => Math.hypot(a.x - b.x, a.z - b.z);
 export const tileOf = (n: TilePos): TilePos => ({ x: Math.round(n.x), z: Math.round(n.z) });
 export const faceTo = (npc: Mover, to: TilePos) => { npc.angle = Math.atan2(to.x - npc.x, to.z - npc.z); };
+
+/** O detento anda algemado; só fica sem algemas dentro da cela. */
+export const isCuffed = ({ kind, state }: Npc) => kind === 'detainee' && state !== 'jailed' && state !== 'ready_for_transfer';
 
 /** Traça o caminho até o destino. Falso se não houver. */
 export function goTo(npc: Mover, goal: TilePos): boolean {

@@ -195,8 +195,6 @@ button:focus-visible { outline: 2px solid #ffd24a; outline-offset: 2px; }
 .rules { max-width: 300px; margin: 0; font-size: 12px; }
 .rules b { color: #ffd27a; }
 .upgrade:disabled { background: #46505f; cursor: default; }
-.lot.sector { background: #1e4e8ce6; color: #fff; font-size: 11px; font-weight: 700; box-shadow: 0 1px 3px #0006; }
-.lot.sector.full { background: #b45309f2; }
 .tutorial-ring { border-radius: 14px; box-shadow: 0 0 0 3px #ffd24a, 0 0 14px 4px #ffd24a99; animation: tutorial-ring 0.9s ease-in-out infinite alternate; }
 /* Falta o jogador tocar: o resto da tela escurece. O véu é só desenho e não segura o toque. */
 .tutorial-ring.tap { animation: none; box-shadow: 0 0 0 4px #ffd24a, 0 0 0 9999px #0009; }

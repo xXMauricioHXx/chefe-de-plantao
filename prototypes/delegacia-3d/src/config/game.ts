@@ -21,8 +21,12 @@ export const CONFIG = {
     focusEase: 5,
   },
   wall: {
-    /** Igual para todas as paredes e grades. Cada parede esconde uma faixa de chão igual à própria altura. */
-    height: 1.2,
+    /** Paredes da frente da sala (sul e leste). Em teste com 2 m; com 1,2 m elas não tapam o interior. Cada parede esconde uma faixa de chão igual à própria altura. */
+    height: 2,
+    /** Paredes do fundo da sala (norte e oeste). */
+    back: 2,
+    /** Grades e divisórias das celas (antes do teste, 1,5 m). */
+    inner: 2,
     thickness: 0.2,
     /** Borda clara no topo. */
     cap: 0.06,

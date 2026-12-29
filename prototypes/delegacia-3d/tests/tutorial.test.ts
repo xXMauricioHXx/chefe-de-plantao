@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { GUIDE_IDS } from '../src/config/guide.ts';
 import { TUTORIAL_STEP_IDS, TUTORIAL_STEPS } from '../src/config/tutorialSteps.ts';
 import { useMapStore } from '../src/store/mapStore.ts';
-import { sectorSpot } from '../src/store/sectors.ts';
+import { zoneOf } from '../src/store/sectors.ts';
 import { useTutorialStore } from '../src/store/tutorialStore.ts';
 import { applySave, snapshot } from '../src/systems/persistence.ts';
 import { parseSave } from '../src/systems/saveFormat.ts';
@@ -113,5 +113,5 @@ test('o save guarda as falas vistas; parte ausente, quebrada ou com id desconhec
 
 test('com tudo aberto, todo setor do guia tem lugar no mapa', () => {
   useMapStore.getState().unlockStage(4);
-  assert.deepEqual(GUIDE_IDS.filter((id) => !sectorSpot(id, useMapStore.getState().zones)), []);
+  assert.deepEqual(GUIDE_IDS.filter((id) => !zoneOf(id, useMapStore.getState().zones)), []);
 });

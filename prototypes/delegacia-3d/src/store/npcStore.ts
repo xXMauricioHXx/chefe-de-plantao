@@ -4,7 +4,7 @@ import { BOOKING_LEVELS, CUSTODY, NPC, RECEPTION_LEVELS } from '../config/econom
 import { ROOM_ITEMS, spawnInterval } from '../config/roomItems.ts';
 import { WANTED_RULES } from '../config/wanted.ts';
 import { WAYPOINTS } from '../config/waypoints.ts';
-import { bringDetainee, createCar, createOfficer, isFollowing, updateCar, updateDetainee, updateOfficer, type Car } from './custody.ts';
+import { bringDetainees, createCar, createOfficer, isFollowing, updateCar, updateCrew, updateDetainee, updateOfficer, type Car } from './custody.ts';
 import { resetBus, updateBus } from './bus.ts';
 import { useGameStore } from './gameStore.ts';
 import { useMapStore } from './mapStore.ts';
@@ -19,7 +19,7 @@ export interface NpcStoreState {
   car: Car | null;
   /** Avança a simulação. `random` pode ser trocado nos testes. */
   tick: (dt: number, random?: () => number) => void;
-  /** Traz um procurado capturado ao pátio, de onde segue como os outros. Falso se não houver cela ou lugar de espera. */
+  /** Traz um procurado capturado, com um policial, até o banco do Fichamento, de onde segue como os outros. Falso se não houver cela ou lugar de espera. */
   deliverWanted: () => boolean;
   resetNpcs: () => void;
 }
@@ -89,6 +89,9 @@ let knownTiles = useMapStore.getState().tiles;
 
 const createOfficers = () => Array.from({ length: ROOM_ITEMS.booking_officers.count(useGameStore.getState().roomItems.booking_officers) }, (_, n) => createOfficer(n));
 
+/** Quem chega a seguir e em quanto tempo: a calçada mostra essas pessoas a caminho. */
+export const nextArrival = () => ({ n: citizenId, wait: spawnIn, every: spawnInterval(useGameStore.getState().roomItems.reception_seats) });
+
 export const useNpcStore = create<NpcStoreState>()((set, get) => ({
   npcs: createOfficers(),
   car: null,
@@ -108,6 +111,7 @@ export const useNpcStore = create<NpcStoreState>()((set, get) => ({
     for (const npc of npcs) {
       if (npc.kind === 'citizen') updateCitizen(npc, dt);
       else if (npc.kind === 'detainee') updateDetainee(npc, dt);
+      else if (npc.kind === 'crew') updateCrew(npc, dt);
       else updateOfficer(npc, dt, random, npcs);
     }
     // Um policial pode mudar o estado do detento e vice-versa: compara só no fim.
@@ -130,7 +134,7 @@ export const useNpcStore = create<NpcStoreState>()((set, get) => ({
     for (let n = officers; n < ROOM_ITEMS.booking_officers.count(useGameStore.getState().roomItems.booking_officers); n++) arrivals.push(createOfficer(n, true));
 
     updateBus(dt);
-    // Sem lugar de espera no pátio, a próxima viatura aguarda fora de cena.
+    // Sem lugar no banco, a próxima viatura aguarda fora de cena.
     carIn = Math.max(0, carIn - dt);
     const { car } = get();
     if (car) {
@@ -144,9 +148,9 @@ export const useNpcStore = create<NpcStoreState>()((set, get) => ({
     if (changed || arrivals.length > 0) set({ npcs: [...npcs.filter((n) => n.state !== 'despawned'), ...arrivals] });
   },
   deliverWanted: () => {
-    const npc = useGameStore.getState().hasFreeSlot('cell') ? bringDetainee(WANTED_RULES.detaineeColor) : null;
-    if (npc) set({ npcs: [...get().npcs, npc] });
-    return npc !== null;
+    const arrivals = useGameStore.getState().hasFreeSlot('cell') ? bringDetainees(1, WANTED_RULES.detaineeColor) : [];
+    if (arrivals.length > 0) set({ npcs: [...get().npcs, ...arrivals] });
+    return arrivals.length > 0;
   },
   resetNpcs: () => {
     spawnIn = FIRST_SPAWN;

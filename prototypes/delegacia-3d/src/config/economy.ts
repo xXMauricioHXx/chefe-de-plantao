@@ -73,7 +73,7 @@ export interface BookingStats {
   duration: number;
   /** Dinheiro por fichamento. */
   reward: number;
-  /** Segundos entre uma viatura e outra, se houver lugar de espera no pátio. */
+  /** Segundos entre uma viatura e outra, se houver lugar no banco do Fichamento. */
   carInterval: number;
 }
 

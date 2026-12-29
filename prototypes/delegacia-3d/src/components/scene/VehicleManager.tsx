@@ -2,7 +2,7 @@
 import { Html } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
-import type { Group, MeshStandardMaterial } from 'three';
+import type { Group } from 'three';
 import { CONFIG } from '../../config/game.ts';
 import { FLEET_RULES, type VehicleCategory } from '../../config/vehicles.ts';
 import { FLEET_YARD, PATIO_MARKS, sideYard, ZONES, type Bounds, type TilePos } from '../../config/zones.ts';
@@ -12,76 +12,18 @@ import { GameIcon } from '../ui/GameIcon.tsx';
 import { RoomTap } from './RoomTap.tsx';
 import { useFleetStore } from '../../store/fleetStore.ts';
 import { useNpcStore } from '../../store/npcStore.ts';
-import { advanceMover, assignWorkshop, createMover, driveTo, isGone, parkingSpots } from '../../systems/fleetMotion.ts';
+import { advanceMover, assignWorkshop, createMover, driveTo, fleetMovers, isGone, parkingSpots } from '../../systems/fleetMotion.ts';
+import { waitsForPeople } from '../../systems/street.ts';
 import { Boxes, type Box } from './Boxes.tsx';
+import { FLEET_CARS } from './carPresets.ts';
+import { carOf, LowPolyCar } from './LowPolyCar.tsx';
 
 const FLOOR: number = CONFIG.floorHeight;
 const PATIO_COLOR = ZONES.find((z) => z.id === 'patio')!.floorColor;
-const WHITE = '#eef1f4';
-const BLUE = '#2b5c9e';
-const GLASS = '#2a3440';
 const TIRE = '#25282c';
 
-const wheels = (x: number, zs: readonly number[]): Box[] =>
-  zs.flatMap((z) => [-x, x].map((side) => ({ x: side, z, y: 0, w: 0.22, h: 0.55, d: 0.6, color: TIRE })));
-
 type RoadCategory = Exclude<VehicleCategory, 'transport_bus'>;
-interface CarShape { body: string; stripe: string; length: number; height: number; cabin: { z: number; length: number; height: number } }
-const SHAPES: Record<RoadCategory, CarShape> = {
-  patrol: { body: WHITE, stripe: BLUE, length: 4.2, height: 0.55, cabin: { z: -0.2, length: 2.1, height: 0.5 } },
-  rapid_response: { body: BLUE, stripe: '#ffd24a', length: 3.8, height: 0.45, cabin: { z: -0.3, length: 1.7, height: 0.42 } },
-  tactical: { body: '#3d444c', stripe: '#8a9199', length: 4.7, height: 0.8, cabin: { z: -0.35, length: 3.4, height: 0.75 } },
-};
-const roofOf = ({ height, cabin }: CarShape) => 0.25 + height + cabin.height;
-
-/** Centro em (0, 0), frente para +z. */
-function carBoxes(shape: CarShape): Box[] {
-  const { body, stripe, length, height, cabin } = shape;
-  return [
-    ...wheels(0.8, [-length * 0.31, length * 0.31]),
-    { x: 0, z: 0, y: 0.25, w: 1.7, h: height, d: length, color: body },
-    { x: 0, z: 0, y: 0.42, w: 1.74, h: 0.2, d: length + 0.02, color: stripe },
-    { x: 0, z: cabin.z, y: 0.25 + height, w: 1.5, h: cabin.height, d: cabin.length, color: GLASS },
-    { x: 0, z: cabin.z, y: roofOf(shape), w: 1.45, h: 0.08, d: cabin.length - 0.3, color: body },
-  ];
-}
-const CARS = Object.fromEntries(Object.entries(SHAPES).map(([id, shape]) => [id, carBoxes(shape)])) as Record<RoadCategory, Box[]>;
-
-/** Centro em (0, 0), frente para +z (a rua) e porta do lado do embarque (leste). */
-const BUS: Box[] = (() => {
-  const [x, z] = [0, 0];
-  return [
-    ...wheels(1, [-1.9, 1.9]),
-    { x, z, y: 0.3, w: 2.2, h: 1.9, d: 5.8, color: '#e3e5e6' },
-    { x, z, y: 0.7, w: 2.24, h: 0.18, d: 5.82, color: '#8a9199' },
-    { x, z: z + 0.2, y: 1.3, w: 2.26, h: 0.5, d: 4.6, color: GLASS },
-    { x: x + 1.1, z: z - 1.5, y: 0.35, w: 0.1, h: 1.6, d: 0.9, color: '#5b636b' },
-    { x, z, y: 2.2, w: 2, h: 0.06, d: 5.5, color: '#c9cdd0' },
-  ];
-})();
-
-/** Carroceria com giroflex. `siren` é lido a cada quadro. */
-function CarBody({ category, siren }: { category: RoadCategory; siren: () => boolean }) {
-  const red = useRef<MeshStandardMaterial>(null);
-  const blue = useRef<MeshStandardMaterial>(null);
-  useFrame(({ clock }) => {
-    const on = siren();
-    const odd = Math.floor(clock.elapsedTime * 4) % 2 === 0;
-    if (red.current) red.current.emissiveIntensity = on && odd ? 1 : 0;
-    if (blue.current) blue.current.emissiveIntensity = on && !odd ? 1 : 0;
-  });
-  return (
-    <>
-      <Boxes boxes={CARS[category]} roughness={0.4} />
-      {[-0.3, 0.3].map((x, i) => (
-        <mesh key={x} position={[x, roofOf(SHAPES[category]) + 0.16, -0.1]} raycast={() => null}>
-          <boxGeometry args={[0.55, 0.16, 0.25]} />
-          <meshStandardMaterial ref={i ? blue : red} color={i ? '#17356b' : '#6b1f1b'} emissive={i ? '#3f8cff' : '#ff3b30'} emissiveIntensity={0} />
-        </mesh>
-      ))}
-    </>
-  );
-}
+const CarBody = ({ category, siren }: { category: RoadCategory; siren: () => boolean }) => <LowPolyCar car={carOf(FLEET_CARS[category])} siren={siren} />;
 
 /** Gira aos poucos até `angle`. */
 function turnTo(g: Group, angle: number, delta: number) {
@@ -116,7 +58,7 @@ function PrisonBus() {
     g.position.set(bus.x, FLOOR, bus.z);
     turnTo(g, bus.angle, delta);
   });
-  return <group ref={group} position={[bus.x, FLOOR, bus.z]} rotation-y={bus.angle}><Boxes boxes={BUS} roughness={0.5} /></group>;
+  return <group ref={group} position={[bus.x, FLOOR, bus.z]} rotation-y={bus.angle}><LowPolyCar car={carOf(FLEET_CARS.transport_bus)} /></group>;
 }
 
 /** Aba parada por muito tempo não vira um salto. */
@@ -131,10 +73,11 @@ function FleetCar({ category, spot, isNew }: { category: RoadCategory; spot: Til
     away.current = spot === null;
     driveTo(mover, spot);
   }, [mover, spot]);
+  useEffect(() => { fleetMovers.add(mover); return () => { fleetMovers.delete(mover); }; }, [mover]);
   useFrame((_, delta) => {
     const g = group.current;
     if (!g) return;
-    advanceMover(mover, FLEET_RULES.driveSpeed * Math.min(delta, MAX_STEP));
+    if (!waitsForPeople(mover)) advanceMover(mover, FLEET_RULES.driveSpeed * Math.min(delta, MAX_STEP));
     const wasVisible = g.visible;
     g.visible = !isGone(mover);
     g.position.set(mover.x, FLOOR, mover.z);

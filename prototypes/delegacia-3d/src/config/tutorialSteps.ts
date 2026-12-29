@@ -35,7 +35,7 @@ const step = <const T extends string>(id: T, trigger: TutorialStep['trigger'], .
 export const TUTORIAL_STEPS = [
   step('welcome', 'event',
     { text: 'Oi, **Chefe**! Sou a **Clara**, sua secretária. Sempre que surgir algo novo, eu mostro onde tocar.', position: 'bottom' },
-    { text: 'As **placas azuis** dão o nome de cada setor. Vamos começar: toque na **Recepção**.', highlightTarget: 'sector-reception', advance: 'tap', position: 'bottom', focusZone: 'reception' }),
+    { text: 'Toque em uma **sala** para cuidar dela. Vamos começar pela **Recepção**, aqui em destaque.', highlightTarget: 'sector-reception', advance: 'tap', position: 'bottom', focusZone: 'reception' }),
   step('first_missions', 'event',
     // No mapa não há o que fechar, e a fala seguinte assume.
     { text: 'Muito bem, Chefe! Toque no **✕** para voltar ao mapa.', highlightTarget: 'close', advance: 'tap', position: 'top' },

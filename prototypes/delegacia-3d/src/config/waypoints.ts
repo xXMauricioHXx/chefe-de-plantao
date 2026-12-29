@@ -31,6 +31,11 @@ export const WAYPOINTS = {
   door_wait: { x: 7, z: 39 },
 } as const satisfies Record<string, TilePos>;
 
+/** Do tile de espera até o assento do banco, encostado na parede oeste (m). Só visual. */
+export const BENCH_OFFSET = -0.86;
+/** Onde descem da viatura: o policial na frente e um detento atrás do outro. */
+export const DROP_OFF: { officer: TilePos; detainees: readonly TilePos[] } = { officer: { x: 17, z: 39 }, detainees: [40, 41, 42].map((z) => ({ x: 17, z })) };
+
 /** Porta do ônibus prisional. Vários podem embarcar, então não é uma vaga reservada. */
 export const TRANSFER_BUS_BAY: Stop = { x: 13, z: 40, guard: { x: 14, z: 39 } };
 /** Ao lado do ônibus. O primeiro é a porta; nos demais, espera quem chega com ela ocupada ou com o ônibus fora. */
@@ -59,19 +64,20 @@ export const SLOTS: readonly InteractionSlot[] = [
   seat(3, 2, 32, 2), seat(4, 4, 34, 2),
   seat(5, 3, 34, 3), seat(6, 2, 34, 3),
   seat(7, 5, 32, 4), seat(8, 5, 34, 4),
-  // Ao lado da viatura: três podem esperar por um policial e uma cama.
-  custody('holding', 'patrol_car_bay_1', 17, 41, { x: 18, z: 41 }),
-  custody('holding', 'patrol_car_bay_2', 17, 43, { x: 18, z: 43 }),
-  custody('holding', 'patrol_car_bay_3', 17, 39, { x: 18, z: 39 }),
+  // No banco do Fichamento: três podem esperar por um policial, uma mesa e uma cama.
+  custody('holding', 'bench_1', 15, 34, { x: 16, z: 34 }),
+  custody('holding', 'bench_2', 15, 35, { x: 16, z: 35 }),
+  custody('holding', 'bench_3', 15, 36, { x: 16, z: 36 }),
+  // Lado a lado na parede do fundo, todos de frente para a câmera fotográfica.
   custody('booking', 'booking_desk', 18, 31, { x: 17, z: 31 }),
-  custody('booking', 'booking_desk_2', 15, 35, { x: 15, z: 34 }, undefined, 2),
-  custody('booking', 'booking_desk_3', 21, 35, { x: 20, z: 35 }, undefined, 3),
+  custody('booking', 'booking_desk_2', 20, 31, { x: 19, z: 31 }, undefined, 2),
+  custody('booking', 'booking_desk_3', 22, 31, { x: 21, z: 31 }, undefined, 3),
   // O policial para do lado de fora da grade.
   ...cell('cell_1', 15, 16, { x: 16, z: 19 }),
   ...cell('cell_2', 18, 16, { x: 19, z: 19 }, 'cells'),
   ...cell('cell_3', 21, 16, { x: 22, z: 19 }, 'cells'),
-  ...cell('cell_4', 18, 23, { x: 19, z: 20 }, 'cells_south'),
-  ...cell('cell_5', 21, 23, { x: 22, z: 20 }, 'cells_south'),
+  ...cell('cell_4', 18, 22, { x: 19, z: 20 }, 'cells_south'),
+  ...cell('cell_5', 21, 22, { x: 22, z: 20 }, 'cells_south'),
 ];
 
 /** Quantas celas a compra da zona libera. */
@@ -94,11 +100,12 @@ export const FIXTURES: readonly { id: string; tiles: readonly TilePos[]; booking
   { id: 'car_bay', tiles: area([15, 16], [39, 40, 41, 42, 43]) },
   { id: 'trees', tiles: TREES },
   { id: 'transfer_bus', tiles: area([10, 11, 12], [39, 40, 41, 42, 43, 44]) },
-  { id: 'booking_computer', tiles: area([20, 21], [31]) },
+  { id: 'booking_computer', tiles: area([20, 21], [35, 36]) },
   { id: 'booking_camera', tiles: [{ x: 18, z: 33 }] },
-  { id: 'booking_camera_2', tiles: [{ x: 17, z: 35 }], bookingDesk: 2 },
-  { id: 'booking_wall_3', tiles: area([20, 21, 22], [34]), bookingDesk: 3 },
-  { id: 'booking_camera_3', tiles: [{ x: 21, z: 36 }], bookingDesk: 3 },
+  { id: 'booking_camera_2', tiles: [{ x: 20, z: 33 }], bookingDesk: 2 },
+  { id: 'booking_camera_3', tiles: [{ x: 22, z: 33 }], bookingDesk: 3 },
+  // Bancos, plantas e lixeiras do corredor (corridorDecor.ts). As linhas das portas ficam livres.
+  { id: 'corridor_props', tiles: [...area([10], [0, 1, 3, 4, 5, 6, 8, 9, 10, 11, 14, 15, 16, 18, 19, 20, 21, 23]), ...area([8, 9, 13, 14, 15], [-3])] },
 ];
 
 const STREET_Z = 50.5;
