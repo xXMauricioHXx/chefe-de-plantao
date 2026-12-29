@@ -33,6 +33,9 @@ export const TASK_KINDS = Object.keys(TASKS) as TaskKind[];
 export const fitOf = (profession: Profession, task: TaskKind): Fit =>
   TASKS[task].ideal.includes(profession) ? 'ideal' : TASKS[task].ok?.includes(profession) ? 'ok' : 'wrong';
 
+/** Quantas equipes prontas cada chamado ou etapa de caso oferece. */
+export const TEAM_SUGGESTIONS = 3;
+
 export const FIT_RULES = {
   /** Multiplica a força nas tarefas que podem falhar. */
   strength: { ideal: 1.25, ok: 1, wrong: 0.6 },

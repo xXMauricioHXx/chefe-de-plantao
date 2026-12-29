@@ -7,10 +7,13 @@ import { useMapStore } from '../../store/mapStore.ts';
 import { useStaffStore } from '../../store/staffStore.ts';
 import { teamRisk } from '../../store/team.ts';
 import { currentOdds, isRevealed, operationMinutes, trackedWanted, useWantedStore, wantedConfig, wantedReward, wantedStatus, type WantedStatus } from '../../store/wantedStore.ts';
+import { suggestWantedTeams } from '../../systems/suggestTeams.ts';
+import { BUTTON_LOOK } from './buttonLook.ts';
 import { GameIcon, InlineIcon } from './GameIcon.tsx';
 import { decimal, plural } from './labels.ts';
 import { Gains, Pill } from './Pills.tsx';
 import { StartBar } from './StartBar.tsx';
+import { scrollHere, TeamOptions, useTeams } from './TeamOptions.tsx';
 import { TeamPicker } from './TeamPicker.tsx';
 import { countdown, useNow } from './useNow.ts';
 
@@ -132,7 +135,12 @@ export function WantedOperation({ id, onSent }: { id: string; onSent: () => void
   const [vehicleId, setVehicle] = useState<string | null>(null);
   const [officerIds, setOfficers] = useState<readonly string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [manual, setManual] = useState(false);
   const config = wantedConfig(id);
+  const teams = useTeams(id, WANTED_RULES.energyCost, () => suggestWantedTeams(config));
+  // Sem equipe pronta, a escolha manual mostra o que falta e como resolver.
+  const picking = manual || teams.length === 0;
+  const swap = (toManual: boolean) => { setManual(toManual); setError(null); };
   const { officers: { min, max }, advice, injuryChance } = WANTED_TIERS[config.tier];
   const { vehicle, odds } = currentOdds(config, vehicleId, officerIds);
   const chance = Math.round(odds.chance * 100);
@@ -143,8 +151,9 @@ export function WantedOperation({ id, onSent }: { id: string; onSent: () => void
     `Força ${decimal(Math.round(odds.strength * 10) / 10)} de ${config.difficulty}`, odds.vehicle > 0 && `Viatura +${percent(odds.vehicle)}`,
     odds.armory > 0 && `Arsenal +${percent(odds.armory)}`, odds.passives > 0 && `Habilidades +${percent(odds.passives)}`,
   ].filter(Boolean).join(' · ');
-  const send = () => {
-    const result = startOperation(id, vehicleId!, officerIds);
+  const riskOf = (team: readonly string[], success: number) => teamRisk(team, 'operation', config.tier, { success, injury: injuryChance });
+  const send = (car: string | null, team: readonly string[]) => {
+    const result = startOperation(id, car!, team);
     if (result.ok) onSent();
     else setError(result.reason);
   };
@@ -155,19 +164,31 @@ export function WantedOperation({ id, onSent }: { id: string; onSent: () => void
       <section className="pane">
         <h3>Equipe de captura <span>{min} a {max} policiais</span></h3>
         {advice && <p className="note">{advice}</p>}
-        <TeamPicker task="operation" usesStrength needsVehicle minSeats={Math.max(min, officerIds.length)} maxOfficers={vehicle ? Math.min(max, capacityOf(vehicle)) : max} energy={WANTED_RULES.energyCost}
-          vehicleId={vehicleId} officerIds={officerIds} onChange={(v, o) => { setVehicle(v); setOfficers(o); setError(null); }} />
+        {!picking && <TeamOptions teams={teams} task="operation" action="INICIAR" onSend={send}
+          riskOf={(t) => riskOf(t.officerIds, currentOdds(config, t.vehicleId, t.officerIds).odds.chance)}
+          facts={(t) => {
+            const { vehicle: car, odds: { chance: success } } = currentOdds(config, t.vehicleId, t.officerIds);
+            return <>
+              <Pill color="bg-green-100 text-green-800">Chance {percent(success)}</Pill>
+              <Pill color="bg-slate-200 text-slate-800"><InlineIcon name="time" />{countdown(operationMinutes(config, car, t.officerIds) * 60_000, 0)} min</Pill>
+            </>;
+          }} />}
+        {!picking && error && <p className="m-0 mt-2 text-center text-xs font-semibold text-[#8f4a00]" role="status">{error}</p>}
+        {picking && teams.length > 0 && <button ref={scrollHere} className={`mb-2 h-11 w-full text-sm font-bold ${BUTTON_LOOK.gray}`} onClick={() => swap(false)}>Ver equipes prontas</button>}
+        {picking && <TeamPicker task="operation" usesStrength needsVehicle minSeats={Math.max(min, officerIds.length)} maxOfficers={vehicle ? Math.min(max, capacityOf(vehicle)) : max} energy={WANTED_RULES.energyCost}
+          vehicleId={vehicleId} officerIds={officerIds} onChange={(v, o) => { setVehicle(v); setOfficers(o); setError(null); }} />}
       </section>
-      <StartBar label="Iniciar Operação" disabled={missing !== null} onStart={send} info={<>
+      {!picking && <button className={`mt-3 mb-1 h-11 w-full text-sm font-bold ${BUTTON_LOOK.gray}`} onClick={() => swap(true)}>Montar equipe</button>}
+      {picking && <StartBar label="Iniciar Operação" disabled={missing !== null} onStart={() => send(vehicleId, officerIds)} info={<>
             <span className="flex items-baseline justify-between gap-1"><span>Chance <b className="text-base tabular-nums" role="status">{chance}%</b></span>
               <span><InlineIcon name="time" /><b className="tabular-nums">{countdown(operationMinutes(config, vehicle, officerIds) * 60_000, 0)}</b></span></span>
             <progress max={100} value={chance} aria-label="Chance de sucesso" />
         </>}>
         <p className="m-0! mt-1! text-left! text-[11px] leading-4 text-[#4a5768]">{parts}</p>
         <p className={`m-0! text-left! text-[11px] leading-4 ${warning ? 'font-bold text-[#8f4a00]' : 'text-[#4a5768]'}`} role="status">
-          {warning ?? <><InlineIcon name="bandage" />Ferimento: até {percent(teamRisk(officerIds, 'operation', config.tier, { success: odds.chance, injury: injuryChance }))} por policial.</>}
+          {warning ?? <><InlineIcon name="bandage" />Ferimento: até {percent(riskOf(officerIds, odds.chance))} por policial.</>}
         </p>
-      </StartBar>
+      </StartBar>}
     </>
   );
 }

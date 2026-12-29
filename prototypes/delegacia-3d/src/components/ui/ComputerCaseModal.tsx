@@ -14,12 +14,16 @@ import { useGameStore } from '../../store/gameStore.ts';
 import { hasRoom, useMapStore } from '../../store/mapStore.ts';
 import { useStaffStore } from '../../store/staffStore.ts';
 import { readyWanted, useWantedStore, wantedConfig } from '../../store/wantedStore.ts';
+import { suggestStepTeams } from '../../systems/suggestTeams.ts';
+import { BUTTON_LOOK } from './buttonLook.ts';
 import { CaseDecision, CaseSummary } from './CaseDecision.tsx';
 import { GameIcon, InlineIcon } from './GameIcon.tsx';
 import { CASE_STATUS, CLUE_KIND, RISK } from './labels.ts';
 import { LeadSlot } from './LeadSlot.tsx';
 import { Modal } from './Modal.tsx';
+import { Pill } from './Pills.tsx';
 import { StartBar } from './StartBar.tsx';
+import { scrollHere, TeamOptions, useTeams } from './TeamOptions.tsx';
 import { TeamPicker } from './TeamPicker.tsx';
 import { VehicleHelp } from './VehicleHelp.tsx';
 import { WantedList, WantedOperation } from './WantedPanel.tsx';
@@ -81,23 +85,42 @@ function StepStart({ record, blockedBy, bar }: { record: CaseRecord; blockedBy: 
   const [vehicleId, setVehicle] = useState<string | null>(null);
   const [officerIds, setOfficers] = useState<readonly string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [manual, setManual] = useState(false);
+  const teams = useTeams(step.id, CASE_RULES.energyCost, () => suggestStepTeams(step, tier));
 
   const missing = blockedBy ? `${blockedBy}.` : step.needsVehicle && !vehicleId ? 'Escolha uma viatura' : officerIds.length < step.officers ? 'Selecione a equipe' : null;
   const chance = Math.round(successChance(step, tier, officerIds, vehicleId) * 100);
   const risk = Math.round(stepRisk(step, tier, officerIds, vehicleId) * 100);
-  const start = () => {
-    const result = startStep(record.id, officerIds, vehicleId);
+  const start = (vehicle: string | null, team: readonly string[]) => {
+    const result = startStep(record.id, team, vehicle);
     if (!result.ok) setError(result.reason);
   };
   const ready = !missing && !error;
+  const swap = (toManual: boolean) => { setManual(toManual); setError(null); };
+  if (!blockedBy && !manual && teams.length > 0) {
+    return (
+      <>
+        <TeamOptions teams={teams} task={step.kind} action="INICIAR" tutorialId="step-start" onSend={start}
+          riskOf={(t) => stepRisk(step, tier, t.officerIds, t.vehicleId)}
+          facts={(t) => <>
+            {step.difficulty !== undefined && <Pill color="bg-green-100 text-green-800">Chance {Math.round(successChance(step, tier, t.officerIds, t.vehicleId) * 100)}%</Pill>}
+            <Pill color="bg-slate-200 text-slate-800"><InlineIcon name="time" />{countdown(stepMinutes(step, t.officerIds, t.vehicleId) * 60_000, 0)} min</Pill>
+          </>} />
+        {error && <p className="m-0 mt-2 text-center text-xs font-semibold text-[#8f4a00]" role="status">{error}</p>}
+        {/* No fim da ficha e sem prender: é a saída para quem quer escolher a dedo, não o próximo passo. */}
+        {bar && createPortal(<button className={`mt-3 mb-1 h-11 w-full text-sm font-bold ${BUTTON_LOOK.gray}`} onClick={() => swap(true)}>Montar equipe</button>, bar)}
+      </>
+    );
+  }
   return (
     <>
+      {manual && !blockedBy && teams.length > 0 && <button ref={scrollHere} className={`mb-2 h-11 w-full text-sm font-bold ${BUTTON_LOOK.gray}`} onClick={() => swap(false)}>Ver equipes prontas</button>}
       {!blockedBy ? (
         <TeamPicker task={step.kind} usesStrength={step.difficulty !== undefined} needsVehicle={!!step.needsVehicle} minSeats={step.officers} maxOfficers={step.officers} energy={CASE_RULES.energyCost}
           vehicleId={vehicleId} officerIds={officerIds} onChange={(v, o) => { setVehicle(v); setOfficers(o); setError(null); }} />
       ) : step.needsVehicle && (!step.requiredRoom || hasRoom(step.requiredRoom)) && <VehicleHelp minSeats={step.officers} />}
       {bar && createPortal(
-        <StartBar label={`Iniciar Etapa ${record.step + 1}`} tutorialId="step-start" disabled={missing !== null} onStart={start} info={<>
+        <StartBar label={`Iniciar Etapa ${record.step + 1}`} tutorialId="step-start" disabled={missing !== null} onStart={() => start(vehicleId, officerIds)} info={<>
           <strong className="block text-[13px] leading-[18px] tabular-nums">
             {ready ? <>Chance {chance}% <span className="whitespace-nowrap"><InlineIcon name="time" label="Tempo" />{countdown(stepMinutes(step, officerIds, vehicleId) * 60_000, 0)}</span></>
               : blockedBy ? 'Etapa parada' : `Policiais: ${officerIds.length}/${step.officers}`}

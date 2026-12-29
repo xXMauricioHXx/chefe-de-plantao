@@ -4,11 +4,13 @@ import { useState, type ReactNode } from 'react';
 import { CALLS, type CallConfig, type CallType } from '../../config/calls.ts';
 import { attendantTakes, callMinutes, callTokens, useDispatchStore, withBonus, type Call } from '../../store/dispatchStore.ts';
 import { hasFreeCar, useFleetStore, type FleetVehicle } from '../../store/fleetStore.ts';
-import { useStaffStore } from '../../store/staffStore.ts';
+import { availableStaff, useStaffStore } from '../../store/staffStore.ts';
+import { suggestTeams } from '../../systems/suggestTeams.ts';
 import { GameIcon, InlineIcon } from './GameIcon.tsx';
 import { CALL_LOOK, plural } from './labels.ts';
 import { Modal } from './Modal.tsx';
 import { Gains, Pill } from './Pills.tsx';
+import { TeamOptions, useTeams } from './TeamOptions.tsx';
 import { rewardFactor, teamRisk } from '../../store/team.ts';
 import { TeamPicker } from './TeamPicker.tsx';
 import { countdown, useNow } from './useNow.ts';
@@ -120,11 +122,16 @@ function CallDetail({ call, onBack, onClose }: { call: Call; onBack: () => void;
   const [officerIds, setOfficers] = useState<readonly string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const vehicles = useFleetStore((s) => s.vehicles);
-  const ready = Object.values(useStaffStore((s) => s.members)).filter((m) => m.owned && m.status === 'idle' && m.energy >= config.energyCost).length;
+  useStaffStore((s) => s.members);
+  const ready = availableStaff(config.energyCost).length;
+  const teams = useTeams(call.type, config.energyCost, () => suggestTeams(call.type));
+  const [manual, setManual] = useState(false);
+  // Sem equipe pronta, a escolha manual mostra o que falta e como resolver.
+  const picking = manual || teams.length === 0;
   const now = useNow(true);
   const missing = whatIsMissing(config, vehicleId, officerIds.length, vehicles, ready);
-  const send = () => {
-    const result = dispatchCall(call.id, vehicleId, officerIds);
+  const send = (vehicle: string | null, team: readonly string[]) => {
+    const result = dispatchCall(call.id, vehicle, team);
     if (result.ok) onBack();
     else setError(result.reason);
   };
@@ -132,14 +139,22 @@ function CallDetail({ call, onBack, onClose }: { call: Call; onBack: () => void;
   const { vehicles: cars, officers } = config;
   const risk = Math.round(teamRisk(officerIds, config.task) * 100);
   const plain = 'bg-slate-200 text-slate-800';
-  const footer = (
+  const swap = (toManual: boolean) => { setManual(toManual); setError(null); };
+  const footer = !picking ? (
+    <>
+      {error && <p className="m-0 mb-2 text-center text-xs font-semibold text-amber-700" role="status">{error}</p>}
+      <div className="flex gap-2">
+        <button className={`h-11 flex-1 text-sm font-bold ${BUTTON_LOOK.gray}`} onClick={onBack}>Voltar</button>
+      </div>
+    </>
+  ) : (
     <>
       {/* Sempre ocupa a linha: sem ela, a lista andaria sob o dedo ao completar a equipe. */}
       <p className={`m-0 mb-2 text-center text-xs font-semibold ${warning ? 'text-amber-700' : 'text-green-700'}`} role="status">{warning ?? 'Tudo pronto.'}</p>
       <div className="flex gap-2">
-        <button className={`h-11 flex-1 text-sm font-bold ${BUTTON_LOOK.gray}`} onClick={onBack}>Voltar</button>
+        <button className={`h-11 flex-1 text-sm font-bold ${BUTTON_LOOK.gray}`} onClick={() => (teams.length > 0 ? swap(false) : onBack())}>Voltar</button>
         <button data-tutorial-id="call-send" className={`h-11 flex-1 text-sm font-extrabold ${BUTTON_LOOK.green}`}
-          disabled={missing !== null} onClick={send}>DESPACHAR</button>
+          disabled={missing !== null} onClick={() => send(vehicleId, officerIds)}>DESPACHAR</button>
       </div>
     </>
   );
@@ -147,16 +162,29 @@ function CallDetail({ call, onBack, onClose }: { call: Call; onBack: () => void;
     <Modal sheet="tall" title={config.title} detail="" onClose={onClose} footer={footer}>
       <p className="m-0 text-left text-xs text-slate-600">{config.description}</p>
       <div className="mt-2 mb-2.5 flex flex-wrap gap-1.5 text-[11px] font-semibold tabular-nums">
-        <Gains reward={withBonus(config.reward, vehicleId, 'on_call', rewardFactor(officerIds, config.task))} tokens={callTokens(call.type)} each={officers > 1 ? '/policial' : ''} />
-        <Pill color={plain}><InlineIcon name="time" />{duration(callMinutes(call.type, vehicleId, officerIds))}</Pill>
+        {/* As fichas são iguais em todas as equipes: ficam aqui, fora dos cartões. */}
+        {!picking && <Gains reward={{}} tokens={callTokens(call.type)} each={officers > 1 ? '/policial' : ''} />}
+        {picking && <>
+          <Gains reward={withBonus(config.reward, vehicleId, 'on_call', rewardFactor(officerIds, config.task))} tokens={callTokens(call.type)} each={officers > 1 ? '/policial' : ''} />
+          <Pill color={plain}><InlineIcon name="time" />{duration(callMinutes(call.type, vehicleId, officerIds))}</Pill>
+        </>}
         {attendantTakes(call.type) ? <Pill color="bg-cyan-100 text-cyan-900"><InlineIcon name="room_radio" />Atendente assume em {countdown(call.endsAt, now)}</Pill>
           : <Pill color={call.endsAt - now < HURRY_MS ? 'bg-red-100 text-red-700' : plain}>Expira {countdown(call.endsAt, now)}</Pill>}
         {config.task === 'danger_call' ? <Pill color="bg-amber-200 text-amber-950"><InlineIcon name="warning" />Perigoso{risk > 0 && `: ferimento até ${risk}%`}</Pill> : <Pill color={plain}>Sem risco</Pill>}
         {cars > 0 && <Pill color={plain}>{plural(cars, 'viatura', 'viaturas')}</Pill>}
         {officers > 0 && <Pill color={plain}>{plural(officers, 'policial', 'policiais')}</Pill>}
       </div>
-      <TeamPicker task={config.task} needsVehicle={config.vehicles > 0} minSeats={config.officers} maxOfficers={config.officers} energy={config.energyCost}
-        vehicleId={vehicleId} officerIds={officerIds} onChange={(v, o) => { setVehicle(v); setOfficers(o); setError(null); }} />
+      {!picking && <>
+        <TeamOptions teams={teams} task={config.task} action="DESPACHAR" tutorialId="call-send" onSend={send}
+          riskOf={(t) => teamRisk(t.officerIds, config.task)}
+          facts={(t) => <>
+            <Gains reward={withBonus(config.reward, t.vehicleId, 'on_call', rewardFactor(t.officerIds, config.task))} tokens={0} each="" />
+            <Pill color={plain}><InlineIcon name="time" />{duration(callMinutes(call.type, t.vehicleId, t.officerIds))}</Pill>
+          </>} />
+        <button className={`mt-3 mb-1 h-11 w-full text-sm font-bold ${BUTTON_LOOK.gray}`} onClick={() => swap(true)}>Montar equipe</button>
+      </>}
+      {picking && <TeamPicker task={config.task} needsVehicle={config.vehicles > 0} minSeats={config.officers} maxOfficers={config.officers} energy={config.energyCost}
+        vehicleId={vehicleId} officerIds={officerIds} onChange={(v, o) => { setVehicle(v); setOfficers(o); setError(null); }} />}
     </Modal>
   );
 }
