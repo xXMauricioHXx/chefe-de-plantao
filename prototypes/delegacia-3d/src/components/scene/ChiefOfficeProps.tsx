@@ -9,6 +9,7 @@ import { newCases, useCaseStore } from '../../store/caseStore.ts';
 import { useDispatchStore } from '../../store/dispatchStore.ts';
 import { GameIcon } from '../ui/GameIcon.tsx';
 import { usePending } from '../ui/usePending.ts';
+import { getCharacterAppearance, PALETTE } from './characterPresets.ts';
 import { Boxes, type Box } from './Boxes.tsx';
 import { RoomTap } from './RoomTap.tsx';
 import { Worker } from './Worker.tsx';
@@ -47,6 +48,9 @@ const FURNITURE: Box[] = [
 
 /** O chefe vai do telefone ao computador e à estante. */
 const CHIEF_STOPS = [{ x: SCREEN.x + 0.5, z: DESK.z + 1 }, { x: PHONE.x, z: DESK.z + 1 }, { x: bounds.xStart + 1.5, z: DESK.z + 1.6, angle: -Math.PI / 2 }];
+
+/** De mangas compridas, para não se confundir com a patrulha. */
+const CHIEF = { ...getCharacterAppearance('patrol', 'chief'), shirt: PALETTE.navy, shortSleeves: false };
 
 /** Área de toque invisível e folgada: na tela do celular o objeto tem poucos pixels. */
 function PropTap({ x, z, onSelect }: { x: number; z: number; onSelect: () => void }) {
@@ -105,7 +109,7 @@ export function ChiefOfficeProps({ labels, onOpenPhone, onOpenComputer }: ChiefO
           <meshBasicMaterial color="#6fc3ff" />
         </mesh>
       <Handset ringing={waiting > 0} />
-      <Worker stops={CHIEF_STOPS} lane={DESK.z + 2.4} color="#1b2a44" hat="police" />
+      <Worker stops={CHIEF_STOPS} lane={DESK.z + 2.4} appearance={CHIEF} />
       <PropTap x={PHONE.x} z={PHONE.z} onSelect={onOpenPhone} />
       <PropTap x={SCREEN.x} z={SCREEN.z} onSelect={onOpenComputer} />
       <RoomTap zoneId="chief_office" onSelect={onOpenComputer} />

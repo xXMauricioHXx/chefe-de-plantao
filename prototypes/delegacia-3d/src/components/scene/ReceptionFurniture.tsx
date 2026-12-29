@@ -1,11 +1,11 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { useMemo } from 'react';
-import { NPC } from '../../config/economy.ts';
 import { CONFIG } from '../../config/game.ts';
 import { COUNTERS, SLOTS } from '../../config/waypoints.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { Boxes, type Box } from './Boxes.tsx';
-import { Person } from './Person.tsx';
+import { getCharacterAppearance } from './characterPresets.ts';
+import { LowPolyPerson } from './LowPolyPerson.tsx';
 import { Pop } from './Pop.tsx';
 import { RoomTap } from './RoomTap.tsx';
 
@@ -41,7 +41,7 @@ export function ReceptionFurniture({ onSelect }: { onSelect: () => void }) {
   return (
     <>
       <Pop x={5} z={31} trigger={level + desks + seats}><Boxes boxes={boxes} roughness={0.7} /></Pop>
-      {counters.map((c) => <Person key={c.id} color={NPC.clerkColor} x={c.clerk.x} z={c.clerk.z} />)}
+      {counters.map((c) => <LowPolyPerson key={c.id} appearance={getCharacterAppearance('admin', c.id)} position={[c.clerk.x + 0.5, FLOOR, c.clerk.z + 0.5]} />)}
       <RoomTap zoneId="reception" onSelect={onSelect} />
     </>
   );

@@ -120,7 +120,7 @@ export const useNpcStore = create<NpcStoreState>()((set, get) => ({
       spawnIn = spawnInterval(useGameStore.getState().roomItems.reception_seats);
       const n = citizenId++;
       arrivals.push({
-        id: `citizen_${n}`, kind: 'citizen', color: NPC.citizenColors[n % NPC.citizenColors.length], state: 'spawning',
+        id: `citizen_${n}`, kind: 'citizen', state: 'spawning',
         ...WAYPOINTS.spawn_point, angle: NORTH, path: [], timer: 0, progress: 0, partner: null,
       });
     }

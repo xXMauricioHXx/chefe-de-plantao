@@ -30,7 +30,8 @@ export interface Mover {
 export interface Npc extends Mover {
   readonly id: string;
   readonly kind: 'citizen' | 'officer' | 'detainee';
-  readonly color: string;
+  /** Roupa fora do uniforme: a do procurado. */
+  readonly color?: string;
   state: CitizenState | OfficerState | DetaineeState;
   /** Segundos no estado atual. */
   timer: number;

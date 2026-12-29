@@ -4,8 +4,9 @@ import { ZONES } from '../../config/zones.ts';
 import { caseConfig, useCaseStore } from '../../store/caseStore.ts';
 import { useMapStore } from '../../store/mapStore.ts';
 import { Boxes, type Box } from './Boxes.tsx';
-import { Person } from './Person.tsx';
-import { Moving, Worker } from './Worker.tsx';
+import { getCharacterAppearance } from './characterPresets.ts';
+import { LowPolyPerson } from './LowPolyPerson.tsx';
+import { Worker } from './Worker.tsx';
 
 const Y: number = CONFIG.floorHeight;
 const { bounds } = ZONES.find((z) => z.id === 'interrogation')!;
@@ -25,6 +26,9 @@ const FURNITURE: Box[] = [
 ];
 const STOPS = [{ x: X + 1.6, z: Z, angle: -Math.PI / 2 }, { x: X, z: Z + 2, angle: Math.PI }, { x: bounds.xStart + 1.6, z: Z + 1.6, angle: Math.PI / 2 }];
 
+const INVESTIGATOR = getCharacterAppearance('investigation', 'interrogation');
+const SUSPECT = getCharacterAppearance('inmate', 'suspect');
+
 /** Interrogatório comprado: um investigador na sala e o suspeito à mesa enquanto há uma etapa de interrogatório em andamento. */
 export function InterrogationProps() {
   const isOpen = useMapStore((s) => s.zones.some((z) => z.id === 'interrogation' && z.isUnlocked));
@@ -33,8 +37,8 @@ export function InterrogationProps() {
   return (
     <>
       <Boxes boxes={FURNITURE} roughness={0.7} />
-      <Worker stops={STOPS} lane={Z + 2} color="#7a5a3c" hat="cap" />
-      {busy && <group position-y={-CONFIG.person.seatedDrop}><Moving kind="eat" offset={0}><Person color="#e8782c" x={X - 0.5} z={Z - 1.6} /></Moving></group>}
+      <Worker stops={STOPS} lane={Z + 2} appearance={INVESTIGATOR} />
+      {busy && <LowPolyPerson isSeated appearance={SUSPECT} position={[X, Y, Z - 1.1]} />}
     </>
   );
 }

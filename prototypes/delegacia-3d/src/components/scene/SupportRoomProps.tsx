@@ -1,14 +1,16 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import { CONFIG } from '../../config/game.ts';
 import { equipmentIn, type EquipmentId } from '../../config/equipment.ts';
+import { PROFESSION, type Profession } from '../../config/staff.ts';
 import type { SupportRoomId } from '../../config/rooms.ts';
 import type { ZoneConfig } from '../../config/zones.ts';
 import { useMapStore } from '../../store/mapStore.ts';
 import { useSeizureStore } from '../../store/seizureStore.ts';
-import { useStaffStore } from '../../store/staffStore.ts';
+import { staffConfig, useStaffStore } from '../../store/staffStore.ts';
 import { Boxes, type Box } from './Boxes.tsx';
-import { Person, type Hat } from './Person.tsx';
+import { getCharacterAppearance, type CharacterAppearance, type CharacterRole } from './characterPresets.ts';
+import { LowPolyPerson } from './LowPolyPerson.tsx';
 import { Pop } from './Pop.tsx';
 import { Moving, Worker, type WorkStop } from './Worker.tsx';
 
@@ -28,7 +30,7 @@ const box = (x: number, z: number, y: number, w: number, h: number, d: number, c
 const row = (n: number, step: number, draw: (x: number, i: number) => Box[]) => Array.from({ length: n }, (_, i) => draw((i - (n - 1) / 2) * step, i)).flat();
 
 /** Cadeiras em volta da mesa, na ordem em que são liberadas. */
-const CHAIRS = [[-0.95, 2.1], [0.95, 2.1], [0, 1.15], [0, 3.05]] as const;
+const CHAIRS = [[-0.95, 2.1, Math.PI / 2], [0.95, 2.1, -Math.PI / 2], [0, 1.15, 0], [0, 3.05, Math.PI]] as const;
 const BED_STEP = 1.1;
 
 /** Móveis do Laboratório: ele ainda não tem equipamentos para melhorar. */
@@ -159,15 +161,15 @@ const STAND: Record<PropId, number> = {
 const LANE = 3.7;
 
 /** Funcionários de cada sala. `from` = soma dos níveis dos equipamentos que traz mais um; sem ele, vem com a sala. */
-const WORKERS: Record<SupportRoomId, readonly { color: string; hat: Hat; from?: number }[]> = {
-  kitchen: [{ color: '#f4f4f0', hat: 'cook' }, { color: '#e9d9c0', hat: 'cook', from: 6 }],
-  armory: [{ color: '#8a6a3f', hat: 'cap' }, { color: '#27364f', hat: 'police' }],
-  gym: [{ color: '#d2502e', hat: 'cap' }],
-  infirmary: [{ color: '#eaf6f6', hat: 'nurse' }, { color: '#7fc4c0', hat: 'nurse', from: 5 }],
-  radio_center: [{ color: '#3f6fa5', hat: 'headset' }, { color: '#55705a', hat: 'headset', from: 6 }],
-  evidence: [{ color: '#27364f', hat: 'police' }, { color: '#7a6a52', hat: 'cap', from: 6 }],
-  detectives: [{ color: '#8a7355', hat: 'fedora' }, { color: '#5b6470', hat: 'fedora' }],
-  forensic_lab: [{ color: '#f4f6f8', hat: 'goggles' }, { color: '#dfe6ee', hat: 'goggles' }],
+const WORKERS: Record<SupportRoomId, readonly { role: CharacterRole; look?: Partial<CharacterAppearance>; from?: number }[]> = {
+  kitchen: [{ role: 'admin', look: { shirt: '#FFFFFF', headGear: 'cook' } }, { role: 'admin', look: { headGear: 'cook' }, from: 6 }],
+  armory: [{ role: 'tactical' }, { role: 'patrol' }],
+  gym: [{ role: 'tactical', look: { hasCap: true, vest: undefined, shorts: true } }],
+  infirmary: [{ role: 'admin', look: { shirt: '#FFFFFF', coat: true, headGear: 'nurse' } }, { role: 'admin', look: { shirt: '#7FC4C0', headGear: 'nurse' }, from: 5 }],
+  radio_center: [{ role: 'admin', look: { headGear: 'headset' } }, { role: 'admin', look: { headGear: 'headset' }, from: 6 }],
+  evidence: [{ role: 'patrol' }, { role: 'admin', from: 6 }],
+  detectives: [{ role: 'investigation', look: { headGear: 'fedora' } }, { role: 'investigation', look: { headGear: 'fedora' } }],
+  forensic_lab: [{ role: 'admin', look: { shirt: '#FFFFFF', coat: true, headGear: 'goggles', hasGlasses: false } }, { role: 'admin', look: { shirt: '#DFE6EE', coat: true, headGear: 'goggles', hasGlasses: false } }],
 };
 
 /** Largura relativa da estação; sem valor, 1. */
@@ -189,7 +191,11 @@ function stationsOf(zone: ZoneConfig) {
   });
 }
 
-const UNIFORM = '#27364f';
+const ROLE: Record<Profession, CharacterRole> = { patrol: 'patrol', investigation: 'investigation', tactical: 'tactical', support: 'admin' };
+/** O funcionário com o uniforme da profissão dele. */
+const lookOf = (id: string) => getCharacterAppearance(ROLE[PROFESSION[staffConfig(id).role]], id);
+/** No leito: camisola no lugar do uniforme, e sem quepe. */
+const patientLook = (id: string): CharacterAppearance => ({ ...getCharacterAppearance('admin', id), shirt: '#8FB8D8', pants: '#8FB8D8', hasGlasses: false });
 
 /** Policiais usando a sala: sentados à mesa, treinando ou no leito. */
 function Occupants({ zone, stations }: { zone: ZoneConfig; stations: ReturnType<typeof stationsOf> }) {
@@ -200,21 +206,23 @@ function Occupants({ zone, stations }: { zone: ZoneConfig; stations: ReturnType<
   const at = (id: EquipmentId) => stations.find((s) => s.id === id)!;
   return users.map((m, i) => {
     if (room === 'kitchen') {
-      const [x, z] = CHAIRS[i % CHAIRS.length];
+      const [x, z, angle] = CHAIRS[i % CHAIRS.length];
       const s = at('tables');
-      return <group key={m.id} position-y={-CONFIG.person.seatedDrop}><Moving kind="eat" offset={i}><Person color={UNIFORM} x={s.x + x - 0.5} z={s.z + z - 0.5} /></Moving></group>;
+      return <LowPolyPerson key={m.id} isSeated appearance={lookOf(m.id)} rotationY={angle} position={[s.x + x, Y, s.z + z]} />;
     }
     if (room === 'gym') {
       // Um por estação; os demais ficam na fileira de trás.
       const s = stations[i % stations.length];
-      return <Moving key={m.id} kind="exercise" offset={i}><Person color={UNIFORM} x={s.x - 0.5 + Math.floor(i / 3) * 0.7} z={s.z + (s.id === 'treadmill' ? 1.3 : 2.3) - 0.5} /></Moving>;
+      const runs = s.id === 'treadmill';
+      const person = <LowPolyPerson isWalking={runs} walkSpeed={2.4} appearance={lookOf(m.id)} rotationY={Math.PI} position={[s.x + Math.floor(i / 3) * 0.7, Y, s.z + (runs ? 1.3 : 2.3)]} />;
+      return runs ? <Fragment key={m.id}>{person}</Fragment> : <Moving key={m.id} kind="exercise" offset={i}>{person}</Moving>;
     }
     const s = at('beds');
     // Deitado, com a cabeça no travesseiro.
     return (
       <Moving key={m.id} kind="breathe" offset={i}>
-      <group position={[s.x + (i - (s.level - 1) / 2) * BED_STEP, 0.8, s.z + 2.1]} rotation-x={-Math.PI / 2}>
-        <Person color="#8fb8d8" x={-0.5} z={-0.5} />
+      <group position={[s.x + (i - (s.level - 1) / 2) * BED_STEP, 0.72, s.z + 2.1]} rotation-x={-Math.PI / 2}>
+        <LowPolyPerson appearance={patientLook(m.id)} position={[0, 0, 0]} />
       </group>
       </Moving>
     );
@@ -228,7 +236,7 @@ function Workers({ zone, stations }: { zone: ZoneConfig; stations: ReturnType<ty
     : [{ x, z: z + STAND[id] }])), [stations]);
   const total = stations.reduce((sum, s) => sum + s.level, 0);
   return WORKERS[zone.slot!.room!].filter((w) => total >= (w.from ?? 0))
-    .map((w, i) => <Worker key={i} stops={stops} lane={stations[0].z + LANE - i * 0.45} color={w.color} hat={w.hat} start={i} />);
+    .map((w, i) => <Worker key={i} stops={stops} lane={stations[0].z + LANE - i * 0.45} appearance={{ ...getCharacterAppearance(w.role, `${zone.id} ${i}`), ...w.look }} start={i} />);
 }
 
 function RoomProps({ zone }: { zone: ZoneConfig }) {

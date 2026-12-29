@@ -119,7 +119,6 @@ export const CUSTODY = {
   /** No fichamento até o nível 10; depois cresce com ele. */
   transferReward: 120,
   transferReputation: 3,
-  detaineeColor: '#e8782c',
 } as const;
 
 /** Ganho com o jogo fechado ou em segundo plano. */
@@ -153,7 +152,4 @@ export const NPC = {
   officerSpeed: 1.4,
   /** Pausa do policial em cada ponto da ronda (s). */
   officerPause: 3,
-  citizenColors: ['#4a86b8', '#4f9a68', '#3f7f8c', '#6fa85a'],
-  officerColor: '#22375a',
-  clerkColor: '#e8c25a',
 } as const;

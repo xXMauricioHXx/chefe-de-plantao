@@ -31,7 +31,7 @@ function destination(detainee: Npc): Stop {
 
 /** Os do início começam na ronda; os contratados depois chegam pela rua. */
 export const createOfficer = (n: number, hired = false): Npc => ({
-  id: `officer_${n + 1}`, kind: 'officer', color: NPC.officerColor, state: 'pausing',
+  id: `officer_${n + 1}`, kind: 'officer', state: 'pausing',
   ...(hired ? WAYPOINTS.spawn_point : PATROL[n % PATROL.length]), angle: SOUTH, path: [], timer: 0, progress: 0, partner: null,
 });
 
@@ -182,7 +182,7 @@ export const createCar = (): Car => ({
 });
 
 /** Põe um detento no pátio, à espera da escolta. Null = sem lugar de espera. */
-export function bringDetainee(color: string = CUSTODY.detaineeColor): Npc | null {
+export function bringDetainee(color?: string): Npc | null {
   const id = `detainee_${detaineeId++}`;
   const spot = useGameStore.getState().reserveSlot('holding', id);
   return spot && {

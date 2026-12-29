@@ -31,9 +31,8 @@ export const CONFIG = {
   hoardingHeight: 1,
   /** Toque que andou mais que isto (px) é arrasto, não clique. */
   tapSlopPx: 8,
-  /** Balanço de quem anda: altura (m) e ritmo (rad/s). */
-  walkBob: { height: 0.12, rate: 10 },
-  person: { height: 1.7, bodyRadius: 0.27, headRadius: 0.21, seatedDrop: 0.35 },
+  /** `scale` deixa o boneco com 1,7 m, na medida de portas e balcões; `seatedDrop` = quanto o quadril desce ao sentar, antes da escala. */
+  person: { scale: 1.08, seatedDrop: 0.18 },
   /** Cores medidas na imagem de referência. As de cada sala ficam em zones.ts. */
   colors: {
     ground: '#746e67',
@@ -49,7 +48,6 @@ export const CONFIG = {
     counter: '#39444f',
     counterTop: '#d9b98d',
     chair: '#3f5f75',
-    skin: '#e9bfa1',
   },
   debug: { walkable: '#22c55e', wall: '#e11d48', locked: '#facc15' },
 } as const;

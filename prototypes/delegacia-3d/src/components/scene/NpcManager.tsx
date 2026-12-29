@@ -1,37 +1,36 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { useFrame } from '@react-three/fiber';
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import type { Group, Mesh } from 'three';
 import { CONFIG } from '../../config/game.ts';
 import { advanceFrame, useNpcStore, type Npc } from '../../store/npcStore.ts';
-import { Person } from './Person.tsx';
+import { getCharacterAppearance, type CharacterRole } from './characterPresets.ts';
+import { LowPolyPerson } from './LowPolyPerson.tsx';
 
 /** Estados com barra de progresso, e a cor dela. */
 const BAR_COLORS: Partial<Record<Npc['state'], string>> = { being_served: '#7ed957', being_booked: '#7ed957', jailed: '#ffb84d' };
 const BAR = { width: 1.2, height: 0.2, y: 2.2 };
 const TURN_SPEED = 12;
-const BOB = CONFIG.walkBob;
+
+const ROLE: Record<Npc['kind'], CharacterRole> = { citizen: 'civilian', officer: 'patrol', detainee: 'inmate' };
 
 function NpcBody({ npc }: { npc: Npc }) {
   const ref = useRef<Group>(null);
-  /** Altura sem o balanço, tempo andando e força do balanço (0 parado, 1 andando). */
-  const walk = useRef({ y: CONFIG.floorHeight as number, time: 0, strength: 0 }).current;
+  const pace = useRef({ speed: 0 }).current;
+  const { id, kind, color } = npc;
+  const appearance = useMemo(() => ({ ...getCharacterAppearance(ROLE[kind], id), ...(color && { shirt: color, pants: color }) }), [id, kind, color]);
   useFrame((_, delta) => {
     const g = ref.current;
-    if (!g) return;
+    if (!g || delta === 0) return;
     const ease = 1 - Math.exp(-TURN_SPEED * delta);
-    const seated = npc.state === 'waiting' ? CONFIG.person.seatedDrop : 0;
-    const moved = Math.hypot(npc.x + 0.5 - g.position.x, npc.z + 0.5 - g.position.z) > 1e-4;
+    const speed = Math.hypot(npc.x + 0.5 - g.position.x, npc.z + 0.5 - g.position.z) / delta;
+    pace.speed += (speed - pace.speed) * ease;
     g.position.x = npc.x + 0.5;
     g.position.z = npc.z + 0.5;
-    walk.time += delta;
-    walk.strength += ((moved ? 1 : 0) - walk.strength) * ease;
-    walk.y += (CONFIG.floorHeight - seated - walk.y) * ease;
-    g.position.y = walk.y + Math.abs(Math.sin(walk.time * BOB.rate)) * BOB.height * walk.strength;
     const turn = npc.angle - g.rotation.y;
     g.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * ease;
   });
-  return <Person ref={ref} color={npc.color} hat={npc.kind === 'officer' ? 'police' : undefined} x={npc.x} z={npc.z} />;
+  return <LowPolyPerson ref={ref} appearance={appearance} pace={pace} isSeated={npc.state === 'waiting'} position={useRef<[number, number, number]>([npc.x + 0.5, CONFIG.floorHeight, npc.z + 0.5]).current} rotationY={useRef(npc.angle).current} />;
 }
 
 /** Barra de atendimento, fichamento ou pena, sempre de frente para a câmera. */
