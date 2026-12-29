@@ -37,7 +37,12 @@ export function changeTimeScale(scale: number, now = Date.now()) {
   setTimeScale(scale);
 
   const map = useMapStore.getState();
-  map.zones.forEach(({ id, slot }) => { if (slot?.readyAt) map.setSlot(id as SupportSlotId, { ...slot, readyAt: at(slot.readyAt) }); });
+  map.zones.forEach(({ id, slot, readyAt }) => {
+    if (readyAt) map.setWork(id, at(readyAt));
+    if (slot?.readyAt || slot?.upgrades) map.setSlot(id as SupportSlotId, {
+      ...slot, readyAt: maybe(slot.readyAt), ...(slot.upgrades && { upgrades: Object.fromEntries(Object.entries(slot.upgrades).map(([e, time]) => [e, at(time)])) }),
+    });
+  });
   useStaffStore.setState((s) => ({
     members: Object.fromEntries(Object.entries(s.members).map(([id, m]) => [id, { ...m, busyUntil: maybe(m.busyUntil) }])),
   }));

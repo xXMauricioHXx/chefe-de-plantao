@@ -27,10 +27,10 @@ export const RARITIES: Record<Rarity, {
  * Só dinheiro: gemas não contratam.
  */
 export const HIRING: Record<Rarity, { chiefLevel: number; pricePerStrength: number }> = {
-  common: { chiefLevel: 1, pricePerStrength: 80 },
-  rare: { chiefLevel: 3, pricePerStrength: 300 },
-  epic: { chiefLevel: 10, pricePerStrength: 1100 },
-  legendary: { chiefLevel: 20, pricePerStrength: 3000 },
+  common: { chiefLevel: 1, pricePerStrength: 600 },
+  rare: { chiefLevel: 3, pricePerStrength: 74_000 },
+  epic: { chiefLevel: 10, pricePerStrength: 410_000 },
+  legendary: { chiefLevel: 20, pricePerStrength: 1_700_000 },
 };
 
 /** O que cada passiva altera. `value` é uma fração: 0,15 = 15%. */

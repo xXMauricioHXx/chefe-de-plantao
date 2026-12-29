@@ -111,8 +111,8 @@ test('marco de reputação libera o tier, avisa uma vez e não repete ao recarre
   useNoticeStore.getState().clearNotices();
   useGameStore.setState({ reputation: next });
   cases().advanceCases(now, () => 0);
-  assert.deepEqual(milestones(), ['250 de reputação!']);
-  assert.match(useNoticeStore.getState().notices.find((n) => n.title.startsWith('250'))!.text, /liberados na Sala do Chefe/);
+  assert.deepEqual(milestones(), [`${next} de reputação!`]);
+  assert.match(useNoticeStore.getState().notices.find((n) => n.title.startsWith(String(next)))!.text, /liberados na Sala do Chefe/);
   assert.deepEqual([...arrive()], [1, 2]);
   const text = JSON.stringify(snapshot());
   applySave(null);

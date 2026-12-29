@@ -118,14 +118,14 @@ test('cada item se compra sozinho: cobra o preço dele, não mexe nos outros e p
   }
 });
 
-test('até o nível 10 a sala inteira custa cerca de 15% mais que quando melhorava junta', () => {
+test('soma dos preços até o nível 10, com os itens', () => {
   const total = (levels: Record<number, { upgradeCost: number }>, room: string) => {
     const items = itemsAtLevels(10, 10);
     const bought = Object.entries(ROOM_ITEMS).filter(([, i]) => i.room === room)
       .flatMap(([id, i]) => (i.costs as readonly number[]).slice(0, items[id as keyof typeof items] - 1)).reduce((a, b) => a + b, 0);
     return bought + Array.from({ length: 10 }, (_, i) => levels[i + 1].upgradeCost).reduce((a, b) => a + b, 0);
   };
-  assert.deepEqual([total(RECEPTION_LEVELS, 'reception'), total(BOOKING_LEVELS, 'booking')], [93_250, 145_250]);
+  assert.deepEqual([total(RECEPTION_LEVELS, 'reception'), total(BOOKING_LEVELS, 'booking')], [239_390, 412_550]);
 });
 
 test('cadeira só é recomendada com balcões que deem conta, mas a compra continua livre', () => {
@@ -148,8 +148,8 @@ test('o primeiro cidadão passa por todos os estados e paga $25', () => {
   });
   assert.deepEqual(seen, ['spawning', 'walking_to_seat', 'waiting', 'walking_to_desk', 'being_served', 'leaving']);
   assert.equal(npcs().some((n) => n.id === first), false);
-  assert.ok(game().reputation > 0);
-  assert.equal(game().money, 500 + 25 * game().reputation);
+  assert.ok(game().served > 0);
+  assert.deepEqual([game().money, game().reputation], [500 + 25 * game().served, 0], 'só dinheiro');
 });
 
 test('em 5 minutos por nível: vagas nunca se repetem, ninguém trava e a fila não estoura', () => {
@@ -204,7 +204,10 @@ test('comprar sala cobra o preço; sem dinheiro não faz nada; repetir não cobr
   useGameStore.setState({ money: cost + 10 });
   game().buyZone('cells', at);
   game().buyZone('cells', at);
-  assert.deepEqual([isOpen(), game().money], [true, 10]);
+  assert.deepEqual([isOpen(), game().money], [false, 10], 'em obra');
+  assert.ok(map().zones.find((z) => z.id === 'cells')!.readyAt! > Date.now());
+  map().finishBuilds(Infinity);
+  assert.equal(isOpen(), true);
 });
 
 test('o jogo dura: chegar ao nível máximo custa muitas horas de renda', () => {

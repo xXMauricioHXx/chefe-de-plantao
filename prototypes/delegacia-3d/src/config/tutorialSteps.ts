@@ -63,7 +63,7 @@ export const TUTORIAL_STEPS = [
     { text: 'Decidiu? Toque em **CONSTRUIR**. A obra leva alguns minutos.', highlightTarget: 'build', advance: 'tap', position: 'top' }),
 
   step('first_reception', 'screen',
-    { text: 'Aqui atendemos os **cidadãos**, Chefe. Cada atendimento rende **dinheiro** e **reputação**.', position: 'top' },
+    { text: 'Aqui atendemos os **cidadãos**, Chefe. Cada atendimento rende **dinheiro**.', position: 'top' },
     { text: 'Cada **item** tem o seu preço: **balcões** atendem mais gente, **cadeiras** trazem mais gente e **equipamentos** pagam mais.', position: 'top' },
     { text: 'Já escolhi o item **mais barato** da sala. Toque no botão verde para comprar, Chefe!', highlightTarget: 'item-upgrade', advance: 'tap', position: 'top' }),
   step('first_booking', 'screen',

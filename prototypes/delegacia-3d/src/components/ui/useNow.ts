@@ -13,8 +13,10 @@ export function useNow(active: boolean) {
   return now;
 }
 
-/** Tempo que falta, como 2:05. */
+/** Tempo que falta, como 2:05; a partir de uma hora, 3:02:05. */
 export function countdown(endsAt: number, now: number) {
   const seconds = Math.max(0, Math.ceil((endsAt - now) / 1000));
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  const two = (n: number) => String(n).padStart(2, '0');
+  const minutes = Math.floor(seconds / 60);
+  return minutes < 60 ? `${minutes}:${two(seconds % 60)}` : `${Math.floor(minutes / 60)}:${two(minutes % 60)}:${two(seconds % 60)}`;
 }

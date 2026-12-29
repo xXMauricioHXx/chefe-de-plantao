@@ -1,6 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 /** Itens da Recepção e do Fichamento comprados à parte. Os Equipamentos são o nível da sala e ficam em economy.ts. */
-import { officerCost } from './economy.ts';
 import { slotsAtStep } from './waypoints.ts';
 
 export interface RoomItemConfig {
@@ -13,15 +12,12 @@ export interface RoomItemConfig {
   count: (step: number) => number;
 }
 
-/**
- * Com os Equipamentos, até o nível 10: $93.250 e $145.250, cerca de 15% acima de quando a sala melhorava inteira ($79.750 e $128.000).
- * Dá para escolher a ordem, e com o mesmo total o nível 10 chegava até 20% mais cedo.
- */
+/** Preços da tabela de ritmo: design/balance/ritmo-60-dias.md. */
 export const ROOM_ITEMS = {
-  reception_desks: { room: 'reception', costs: [4000, 14_000], oldLevels: [1, 7, 10], count: (step) => slotsAtStep('service_desk', step) },
-  reception_seats: { room: 'reception', costs: [300, 1600, 4500], oldLevels: [1, 4, 7, 10], count: (step) => slotsAtStep('seat', step) },
-  booking_desks: { room: 'booking', costs: [7000, 18_000], oldLevels: [1, 7, 10], count: (step) => slotsAtStep('booking', step) },
-  booking_officers: { room: 'booking', costs: [1100, 4500, 10_000, officerCost(20), officerCost(30), officerCost(40)], oldLevels: [1, 4, 7, 10, 20, 30, 40], count: (step) => step + 1 },
+  reception_desks: { room: 'reception', costs: [4000, 50_000], oldLevels: [1, 7, 10], count: (step) => slotsAtStep('service_desk', step) },
+  reception_seats: { room: 'reception', costs: [300, 1600, 12_000], oldLevels: [1, 4, 7, 10], count: (step) => slotsAtStep('seat', step) },
+  booking_desks: { room: 'booking', costs: [20_000, 90_000], oldLevels: [1, 7, 10], count: (step) => slotsAtStep('booking', step) },
+  booking_officers: { room: 'booking', costs: [1100, 9000, 45_000, 2_600_000, 5_900_000, 11_000_000], oldLevels: [1, 4, 7, 10, 20, 30, 40], count: (step) => step + 1 },
 } as const satisfies Record<string, RoomItemConfig>;
 export type RoomItemId = keyof typeof ROOM_ITEMS;
 export const ROOM_ITEM_IDS = Object.keys(ROOM_ITEMS) as RoomItemId[];

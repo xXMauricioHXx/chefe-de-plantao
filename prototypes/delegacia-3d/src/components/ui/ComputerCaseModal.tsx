@@ -238,7 +238,7 @@ function NextTiers() {
           );
         })}
       </ul>
-      <p className="note">Missões, atendimentos e casos dão reputação.</p>
+      <p className="note">Chamados, casos, capturas e patrulhas dão reputação.</p>
     </section>
   );
 }

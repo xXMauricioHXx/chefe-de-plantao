@@ -7,6 +7,9 @@ import { ActionButton } from './ActionButton.tsx';
 import { GameIcon, InlineIcon } from './GameIcon.tsx';
 import { staffIcon } from './StaffPhoto.tsx';
 import { compactDollars, dollars } from './labels.ts';
+import { gemsToFinish } from '../../config/monetization.ts';
+import { useConfirm } from './useConfirm.ts';
+import { countdown } from './useNow.ts';
 import { MetricIcon, type Glyph } from './MetricIcon.tsx';
 import { LeadChoices, LeadSlot } from './LeadSlot.tsx';
 import { SECTOR_STEP } from '../../config/tutorialSteps.ts';
@@ -42,6 +45,20 @@ export interface RoomItem {
   upgrade?: RoomUpgrade;
   /** Primeira linha do botão. */
   action?: string;
+  /** Quanto a melhoria demora; ausente = vale na hora. */
+  time?: string;
+  /** Melhoria em andamento: toma o lugar do botão de compra. */
+  work?: ItemWork;
+}
+
+export interface ItemWork {
+  /** Nível a caminho. */
+  level: number;
+  readyAt: number;
+  now: number;
+  progress: number;
+  /** Terminar agora com gemas. */
+  onFinish: () => void;
 }
 
 /** Espaço que não segue o padrão de níveis, como uma viatura: traz o próprio texto e o próprio cartão. */
@@ -96,18 +113,39 @@ const Bar = ({ value, className }: { value: number; className: string }) => (
   </span>
 );
 
+/** Item com melhoria em andamento: quanto falta e terminar agora com gemas, que pede um segundo toque. */
+function WorkCard({ item: { icon, name }, work: { level, readyAt, now, progress, onFinish } }: { item: RoomItem; work: ItemWork }) {
+  const gems = useGameStore((s) => s.gems);
+  const { sure, onClick } = useConfirm(onFinish);
+  const price = gemsToFinish(readyAt, now);
+  return (
+    <div className="flex h-full items-center gap-3 rounded-xl border border-(--line) bg-white px-2.5 text-slate-900 shadow-sm">
+      <GameIcon name={icon} className="size-11 rounded-lg bg-(--tint) p-0.5" />
+      <div className="grid min-w-0 flex-1 gap-1">
+        <strong className="truncate text-[13px] leading-5 font-bold tracking-tight">{name}</strong>
+        <Bar value={progress} className="bg-slate-200 text-amber-500" />
+        <span className="text-[11px] leading-3.5 font-semibold text-amber-800 tabular-nums"><InlineIcon name="works" />Nível {level} em {countdown(readyAt, now)}</span>
+      </div>
+      <ActionButton top={sure ? 'Confirmar?' : 'Terminar'} bottom={<><InlineIcon name="gem" />{price}</>} disabled={gems < price} onClick={onClick}
+        color={sure ? 'bg-red-600 shadow-[0_2px_0_#991b1b]' : 'bg-blue-600 shadow-[0_2px_0_#1e40af]'}
+        label={`${gems < price ? `Faltam ${price - gems} gemas` : sure ? 'Confirmar' : 'Terminar agora'}: ${name}, ${price} gemas`} />
+    </div>
+  );
+}
+
 /** Item escolhido na grade: nível, progresso, efeito e a melhoria. */
 function ItemCard({ item }: { item: RoomItem }) {
   const money = useGameStore((s) => s.money);
-  const { icon, name, level, progress, effect, locked, upgrade, action = 'Atualizar' } = item;
+  const { icon, name, level, progress, effect, locked, upgrade, action = 'Atualizar', time, work } = item;
   const missing = upgrade ? upgrade.cost - money : 0;
+  if (work) return <WorkCard item={item} work={work} />;
   return (
     <div className="flex h-full items-center gap-3 rounded-xl border border-(--line) bg-white px-2.5 text-slate-900 shadow-sm">
       <GameIcon name={icon} className={`size-11 rounded-lg bg-(--tint) p-0.5 ${locked ? 'grayscale' : ''}`} />
       <div className="grid min-w-0 flex-1 gap-1">
         <strong className="truncate text-[13px] leading-5 font-bold tracking-tight">{locked ? <InlineIcon name="lock" /> : `LV. ${level}`} • {name}</strong>
         <Bar value={progress} className="bg-slate-200 text-(--accent)" />
-        <span className={`line-clamp-2 text-[11px] leading-3.5 font-semibold ${upgrade?.blockedBy ? 'text-amber-800' : 'text-(--badge)'}`}>{upgrade?.blockedBy ?? effect}</span>
+        <span className={`line-clamp-2 text-[11px] leading-3.5 font-semibold ${upgrade?.blockedBy ? 'text-amber-800' : 'text-(--badge)'}`}>{upgrade?.blockedBy ?? <>{effect}{time && <span className="whitespace-nowrap"> • <InlineIcon name="time" />{time}</span>}</>}</span>
       </div>
       {upgrade ? (
         <ActionButton id="item-upgrade" top={action} bottom={compactDollars(upgrade.cost, 1_000_000)} disabled={!!upgrade.blockedBy || missing > 0} onClick={upgrade.onClick}

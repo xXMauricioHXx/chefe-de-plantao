@@ -15,7 +15,7 @@ export function incomePerMinute(): number {
   const { reward } = BOOKING_LEVELS[bookingLevel];
   const officers = ROOM_ITEMS.booking_officers.count(roomItems.booking_officers);
   const moved = Math.min(totalBeds(beds, useMapStore.getState().zones) * OFFLINE.perBed, officers * OFFLINE.perOfficer);
-  return served * payment + moved * (reward + transferGain(leadBuff('cells'), bookingLevel).money);
+  return served * payment + moved * (reward + transferGain(leadBuff('cells'), bookingLevel));
 }
 
 /** Dinheiro por minuto com o jogo fechado, no nível de agora da Recepção. */

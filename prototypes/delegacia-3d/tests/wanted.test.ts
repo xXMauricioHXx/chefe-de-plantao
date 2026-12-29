@@ -44,7 +44,7 @@ test('lista: 12 procurados, quatro por tier, ids únicos e gemas dentro do limit
   for (const tier of [1, 2, 3]) assert.equal(WANTED.filter((w) => w.tier === tier).length, 4);
   assert.ok(WANTED.reduce((sum, w) => sum + (w.reward.gems ?? 0), 0) <= WANTED_GEM_BUDGET);
   assert.ok(WANTED.every((w) => (w.tier === 3) === !!w.reward.gems));
-  assert.deepEqual([1, 2, 3].map((t) => { const { clues, minReputation } = WANTED_TIERS[t as 1 | 2 | 3]; return [clues, minReputation]; }), [[3, 0], [4, 250], [5, 600]]);
+  assert.deepEqual([1, 2, 3].map((t) => { const { clues, minReputation } = WANTED_TIERS[t as 1 | 2 | 3]; return [clues, minReputation]; }), [[3, 0], [4, 500], [5, 1400]]);
 });
 
 test('pistas vão para o procurado da vez, e o que sobra passa ao seguinte', () => {
@@ -69,7 +69,7 @@ test('sem ninguém para investigar, a pista fica guardada até a reputação abr
   assert.deepEqual([wanted().spareClues, trackedWanted(wanted().records, 0)], [2, undefined]);
   wanted().advanceWanted(NOW);
   assert.equal(wanted().spareClues, 2);
-  useGameStore.setState({ reputation: 250 });
+  useGameStore.setState({ reputation: WANTED_TIERS[2].minReputation });
   wanted().advanceWanted(NOW);
   assert.deepEqual([wanted().spareClues, wanted().records.bruno_chave.clues], [0, 2]);
 });
@@ -81,14 +81,14 @@ test('chance: força, viatura, arsenal e habilidades, entre 5% e 95%', () => {
   const base = calculateOperationOdds(high, null, [member('ana_prado')], 0).chance;
   const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
   near(calculateOperationOdds(high, car('tactical'), [member('ana_prado')], 0).chance, base + 0.15);
-  near(calculateOperationOdds(high, null, [member('ana_prado')], 2, 0.03).chance, base + 0.14 + 0.03);
+  near(calculateOperationOdds(high, null, [member('ana_prado')], 4, 0.03).chance, base + 0.14 + 0.03);
   assert.ok(calculateOperationOdds(high, null, [member('ana_prado', { stars: 3, trainedStrength: 5 })], 0).chance > base);
   // Estrategista vale do Tier 2 em diante; Sexto Sentido, só no Tier 3.
   assert.deepEqual([low, wantedConfig('bruno_chave'), high].map((w) => calculateOperationOdds(w, null, [member('silvia_torres'), member('xavier_falcao')], 0).passives), [0, 0.1, 0.1 + 0.05]);
   // Líder de Unidade dá 5% de força aos outros, não a si.
   const led = calculateOperationOdds(high, null, [member('tomas_galvao'), member('ana_prado')], 0).strength;
   near(led, calculateOperationOdds(high, null, [member('tomas_galvao')], 0).strength + 10 * FIT_RULES.strength.ideal * 1.05);
-  assert.equal(calculateOperationOdds(low, car('tactical'), ['yara_trovao', 'zeca_muralha'].map((id) => member(id)), 3).chance, 0.95);
+  assert.equal(calculateOperationOdds(low, car('tactical'), ['yara_trovao', 'zeca_muralha'].map((id) => member(id)), 7).chance, 0.95);
   assert.equal(calculateOperationOdds(wantedConfig('o_barao'), null, [member('hugo_sales')], 0).chance, 0.05);
 });
 
@@ -105,7 +105,7 @@ test('despacho: exige pistas, viatura e número certo de policiais, e ocupa a eq
 });
 
 test('Tier 2 aceita patrulha, resposta rápida e tática; três policiais só cabem na tática', () => {
-  useGameStore.setState({ reputation: 250, money: 20_000 });
+  useGameStore.setState({ reputation: 500, money: 20_000 });
   useFleetStore.getState().buyVehicle('rapid_response');
   useFleetStore.getState().buyVehicle('tactical');
   const ready = useWantedStore.getState().records;
@@ -156,7 +156,7 @@ test('sem cela livre, a captura vale e o relatório diz para onde ele foi', () =
 
 test('Tier 3 entrega gemas e fichas coringa', () => {
   const target = wantedConfig('madame_x');
-  useGameStore.setState({ reputation: 600 });
+  useGameStore.setState({ reputation: 1400 });
   useWantedStore.setState((s) => ({ records: { ...s.records, madame_x: { ...s.records.madame_x, clues: 5 } } }));
   assert.ok(wanted().startOperation('madame_x', 'vehicle_1', TEAM, NOW).ok);
   wanted().advanceWanted(NOW + 8 * MIN, sequence(0, 0.99));

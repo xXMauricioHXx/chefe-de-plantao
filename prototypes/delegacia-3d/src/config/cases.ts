@@ -7,8 +7,8 @@ export type CaseTier = 1 | 2 | 3;
 /** Marcos de reputação: ao chegar em `minReputation`, os casos do tier passam a tocar no telefone. */
 export const CASE_TIERS: Record<CaseTier, { name: string; minReputation: number }> = {
   1: { name: 'Casos simples', minReputation: 0 },
-  2: { name: 'Casos intermediários', minReputation: 250 },
-  3: { name: 'Casos complexos', minReputation: 600 },
+  2: { name: 'Casos intermediários', minReputation: 500 },
+  3: { name: 'Casos complexos', minReputation: 1400 },
 };
 const TIERS = Object.keys(CASE_TIERS).map(Number) as CaseTier[];
 

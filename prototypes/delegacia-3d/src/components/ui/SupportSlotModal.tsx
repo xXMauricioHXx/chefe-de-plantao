@@ -1,13 +1,11 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-import { BUTTON_LOOK } from './buttonLook.ts';
 import { useState } from 'react';
-import { gemsToFinish } from '../../config/monetization.ts';
 import { SUPPORT_ROOMS, type SupportRoomId } from '../../config/rooms.ts';
 import type { SupportSlotId, TilePos, ZoneConfig } from '../../config/zones.ts';
-import { useGameStore } from '../../store/gameStore.ts';
 import { useMapStore } from '../../store/mapStore.ts';
-import { availableRooms, buildCost, buildProgress, buildRoom, finishBuildWithGems } from '../../systems/construction.ts';
+import { availableRooms, buildCost, buildRoom } from '../../systems/construction.ts';
 import { ArmoryModal } from './ArmoryModal.tsx';
+import { BuildProgress } from './BuildProgress.tsx';
 import { BuyButton } from './BuyButton.tsx';
 import { DetectivesModal } from './DetectivesModal.tsx';
 import { EvidenceModal } from './EvidenceModal.tsx';
@@ -15,20 +13,19 @@ import { GymModal } from './GymModal.tsx';
 import { InfirmaryModal } from './InfirmaryModal.tsx';
 import { KitchenModal } from './KitchenModal.tsx';
 import { GameIcon, InlineIcon } from './GameIcon.tsx';
-import { dollars, ROOM_ICON } from './labels.ts';
+import { dollars, duration, ROOM_ICON } from './labels.ts';
 import { Modal } from './Modal.tsx';
 import { GuideText } from './GuideModal.tsx';
 import { LabModal } from './LabModal.tsx';
 import { RadioCenterModal } from './RadioCenterModal.tsx';
-import { useConfirm } from './useConfirm.ts';
-import { countdown, useNow } from './useNow.ts';
 
 const ROOM_MODALS = { kitchen: KitchenModal, gym: GymModal, armory: ArmoryModal, infirmary: InfirmaryModal, forensic_lab: LabModal, radio_center: RadioCenterModal, evidence: EvidenceModal, detectives: DetectivesModal };
 
 /** Slot vazio: escolher a sala. Em um de lugar fixo não há escolha, só a explicação e o preço. */
 function RoomPicker({ zone, at, onClose }: { zone: ZoneConfig; at: TilePos; onClose: () => void }) {
   const zones = useMapStore((s) => s.zones);
-  const rooms = availableRooms(zone, zones);
+  // Da mais barata à mais cara: a primeira já vem marcada.
+  const rooms = availableRooms(zone, zones).sort((a, b) => SUPPORT_ROOMS[a].cost - SUPPORT_ROOMS[b].cost);
   const [picked, setPicked] = useState<SupportRoomId>(rooms[0]);
   const room = SUPPORT_ROOMS[picked];
   return (
@@ -51,39 +48,8 @@ function RoomPicker({ zone, at, onClose }: { zone: ZoneConfig; at: TilePos; onCl
         <div className="rounded-xl bg-slate-100 p-2.5">
           {/* min-h: a sala de texto mais longo, para a folha não mudar de altura ao trocar. */}
           <div className="min-h-28"><GuideText id={picked} /></div>
-          <span className="mt-1.5 inline-block rounded-full bg-white px-2 text-[11px] leading-5 font-semibold text-slate-700"><InlineIcon name="time" />Obra: {room.buildMinutes} min</span>
+          <span className="mt-1.5 inline-block rounded-full bg-white px-2 text-[11px] leading-5 font-semibold text-slate-700"><InlineIcon name="time" />Obra: {duration(room.buildMinutes * 60_000)}</span>
         </div>
-      </div>
-    </Modal>
-  );
-}
-
-/** Slot em obra. */
-function BuildProgress({ zone, readyAt, onClose }: { zone: ZoneConfig; readyAt: number; onClose: () => void }) {
-  const gems = useGameStore((s) => s.gems);
-  const now = useNow(true);
-  const price = gemsToFinish(readyAt, now);
-  const { sure, onClick } = useConfirm(() => { if (finishBuildWithGems(zone.id as SupportSlotId).ok) onClose(); });
-  const room = zone.slot!.room!;
-  const done = Math.round(buildProgress(room, readyAt, now) * 100);
-  const short = price - gems;
-  return (
-    <Modal sheet="half" theme="works" icon="works" title={SUPPORT_ROOMS[room].name} detail="Em obra" onClose={onClose}>
-      <div className="grid gap-3">
-        <div>
-          <div className="mb-1.5 flex items-center justify-between text-xs">
-            <span className="font-semibold text-slate-600">Progresso da obra</span>
-            <span className="font-extrabold text-slate-800 tabular-nums"><InlineIcon name="time" />{countdown(readyAt, now)}</span>
-          </div>
-          <div className="h-2.5 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label="Progresso da obra" aria-valuenow={done}>
-            <div className="h-full rounded-full bg-amber-500 transition-all duration-1000 ease-linear motion-reduce:transition-none" style={{ width: `${done}%` }} />
-          </div>
-        </div>
-        <button disabled={short > 0} onClick={onClick}
-          className={`h-11 text-sm font-extrabold ${sure ? BUTTON_LOOK.red : BUTTON_LOOK.blue}`}>
-          {sure ? 'CONFIRMAR?' : 'TERMINAR AGORA'} • <InlineIcon name="gem" label="gemas" />{price}
-        </button>
-        {short > 0 && <p className="m-0 text-center text-xs font-semibold text-amber-700">{short === 1 ? 'Falta 1 gema.' : `Faltam ${short} gemas.`}</p>}
       </div>
     </Modal>
   );
@@ -92,7 +58,7 @@ function BuildProgress({ zone, readyAt, onClose }: { zone: ZoneConfig; readyAt: 
 /** Painel de um slot: escolher a sala, acompanhar a obra ou usar a sala pronta. */
 export function SupportSlotModal({ zone, at, onClose }: { zone: ZoneConfig; at: TilePos; onClose: () => void }) {
   const { room, readyAt } = zone.slot!;
-  if (readyAt !== null) return <BuildProgress zone={zone} readyAt={readyAt} onClose={onClose} />;
+  if (readyAt !== null) return <BuildProgress zone={zone} onClose={onClose} />;
   if (!room) return <RoomPicker zone={zone} at={at} onClose={onClose} />;
   const RoomModal = ROOM_MODALS[room];
   return <RoomModal zone={zone} onClose={onClose} />;

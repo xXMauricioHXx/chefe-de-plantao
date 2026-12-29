@@ -19,7 +19,7 @@ export interface GuideEntry {
 export const GUIDE: Record<GuideId, GuideEntry> = {
   reception: {
     icon: 'room_reception', name: 'Recepção', about: 'É a entrada da delegacia. Os cidadãos chegam, esperam sentados e são atendidos no balcão.',
-    gain: 'Dinheiro e reputação a cada atendimento.', how: 'Cada item se compra à parte: balcões atendem mais gente, cadeiras trazem mais gente e equipamentos pagam mais.',
+    gain: 'Dinheiro a cada atendimento.', how: 'Cada item se compra à parte: balcões atendem mais gente, cadeiras trazem mais gente e equipamentos pagam mais.',
   },
   booking: {
     icon: 'room_booking', name: 'Fichamento', about: 'É onde o detento é registrado. A viatura traz o suspeito e um policial o leva até a mesa.',
@@ -27,7 +27,7 @@ export const GUIDE: Record<GuideId, GuideEntry> = {
   },
   cells: {
     icon: 'room_cells', name: 'Celas', about: 'É onde o detento fica depois de fichado, até o ônibus levá-lo embora.',
-    gain: 'Dinheiro e reputação a cada transferência.', how: 'Sem cama livre, a fila para. Compre camas e abra mais celas.',
+    gain: 'Dinheiro a cada transferência.', how: 'Sem cama livre, a fila para. Compre camas e abra mais celas.',
   },
   patio: {
     icon: 'room_patio', name: 'Pátio', about: 'É onde ficam as viaturas, a oficina e o ônibus que leva os detentos.',

@@ -116,7 +116,7 @@ test('transferência paga mais com chefe nas celas', () => {
   const { money, reputation } = useGameStore.getState();
   useGameStore.getState().completeTransfer({ x: 0, z: 0 }, buff);
   const after = useGameStore.getState();
-  assert.deepEqual([after.money - money, after.reputation - reputation], [Math.round(CUSTODY.transferReward * 1.26), 4]);
+  assert.deepEqual([after.money - money, after.reputation - reputation], [Math.round(CUSTODY.transferReward * 1.26), 0]);
 });
 
 test('oficina, cozinha, academia e enfermaria usam o bônus', () => {

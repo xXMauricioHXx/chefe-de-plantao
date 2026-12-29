@@ -1,7 +1,10 @@
 // PROTOTYPE - NOT FOR PRODUCTION
+import { tidy } from './economy.ts';
 import type { SupportRoomId } from './rooms.ts';
 
-export type EquipmentLevel = 1 | 2 | 3;
+/** De 1 a EQUIPMENT_MAX. */
+export type EquipmentLevel = number;
+export const EQUIPMENT_MAX = 10;
 export type EquipmentId =
   | 'coffee' | 'pantry' | 'tables'
   | 'punching_bag' | 'weights' | 'treadmill'
@@ -14,52 +17,91 @@ export type EquipmentId =
 export interface EquipmentConfig {
   name: string;
   room: SupportRoomId;
-  /** Valor da regra nos níveis 1, 2 e 3. */
-  values: readonly [number, number, number];
-  /** Preço para chegar aos níveis 2 e 3. O nível 1 vem com a sala. */
-  costs: readonly [number, number];
+  /** Valor da regra em cada nível, do 1 ao EQUIPMENT_MAX. */
+  values: readonly number[];
+  /** Preço para chegar a cada nível, a partir do 2. O nível 1 vem com a sala. */
+  costs: readonly number[];
   /** Efeito em texto, a partir do valor. */
   effect: (value: number) => string;
   /** O mesmo em forma curta, para comparar níveis: valor e unidade (`1 → 2 leitos`). */
   short: { value: (value: number) => string; unit: string };
+  /** Ganho dos níveis em que o número de lugares não muda. */
+  bonus?: { values: readonly number[]; effect: string; unit: string; sign: '+' | '-' };
   /** O nível deste não passa do nível daquele. */
   cappedBy?: EquipmentId;
 }
 
-const percent = (n: number) => `${Math.round(n * 100)}%`;
+const percent = (n: number) => `${(n * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
+const decimal = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 const less = (n: number) => percent(1 - n);
+
+/** Valores nos níveis 1, 4, 7 e 10; entre eles, sobe em partes iguais. */
+const curve = (...marks: readonly [number, number, number, number]) => Array.from({ length: EQUIPMENT_MAX }, (_, i) => {
+  const at = Math.min(2, Math.floor(i / 3));
+  return Math.round((marks[at] + ((marks[at + 1] - marks[at]) * (i - at * 3)) / 3) * 10_000) / 10_000;
+});
+/** Lugares: um a mais nos níveis 4 e 7. */
+const places = (...[first, second, third]: readonly [number, number, number]) => Array.from({ length: EQUIPMENT_MAX }, (_, i) => (i < 3 ? first : i < 6 ? second : third));
+/** Bônus que sobe só nos níveis em que os lugares não sobem. */
+const between = (step: number) => [0, 1, 2, 2, 3, 4, 4, 5, 6, 7].map((n) => Math.round(n * step * 1000) / 1000);
+
+/** Quanto cada nível custa a mais que o anterior, por sala. Origem: design/balance/ritmo-60-dias.md. */
+const FACTOR: Partial<Record<SupportRoomId, number>> = { armory: 2.23, radio_center: 1.78, kitchen: 1.77, evidence: 1.76, detectives: 1.6, gym: 1.53, infirmary: 1.48 };
+const prices = (room: SupportRoomId, base: number) => Array.from({ length: EQUIPMENT_MAX - 1 }, (_, i) => tidy(base * FACTOR[room]! ** i));
+
+/** Minutos para chegar a cada nível, a partir do 2. */
+const UPGRADE_MINUTES = [0, 0, 10, 30, 60, 120, 240, 360, 480];
+export const upgradeMinutes = (level: EquipmentLevel) => UPGRADE_MINUTES[level - 2];
 
 /** Equipamentos das salas operacionais. Valores e preços provisórios. */
 export const EQUIPMENT: Record<EquipmentId, EquipmentConfig> = {
-  coffee: { name: 'Bancada de café', room: 'kitchen', values: [0.95, 0.85, 0.75], costs: [600, 1800], effect: (v) => `Tarefas gastam ${less(v)} menos energia`, short: { value: (v) => `-${less(v)}`, unit: 'gasto de energia' } },
-  pantry: { name: 'Geladeiras e estoque', room: 'kitchen', values: [0.05, 0.1, 0.15], costs: [500, 1500], effect: (v) => `Primeira tarefa após a pausa ${percent(v)} mais rápida`, short: { value: (v) => `+${percent(v)}`, unit: 'rapidez após a pausa' } },
-  tables: { name: 'Mesas e cadeiras', room: 'kitchen', values: [2, 3, 4], costs: [800, 2400], effect: (v) => `${v} descansam ao mesmo tempo`, short: { value: String, unit: 'cadeiras' } },
+  coffee: { name: 'Bancada de café', room: 'kitchen', values: curve(0.95, 0.85, 0.75, 0.69), costs: prices('kitchen', 210_000), effect: (v) => `Tarefas gastam ${less(v)} menos energia`, short: { value: (v) => `-${less(v)}`, unit: 'gasto de energia' } },
+  pantry: { name: 'Geladeiras e estoque', room: 'kitchen', values: curve(0.05, 0.1, 0.15, 0.19), costs: prices('kitchen', 180_000), effect: (v) => `Primeira tarefa após a pausa ${percent(v)} mais rápida`, short: { value: (v) => `+${percent(v)}`, unit: 'rapidez após a pausa' } },
+  tables: { name: 'Mesas e cadeiras', room: 'kitchen', values: places(2, 3, 4), costs: prices('kitchen', 280_000), effect: (v) => `${v} descansam ao mesmo tempo`, short: { value: String, unit: 'cadeiras' }, bonus: { values: between(0.03), effect: 'de pausa', unit: 'tempo de pausa', sign: '-' } },
 
-  punching_bag: { name: 'Sacos de pancada', room: 'gym', values: [1, 1.5, 2], costs: [900, 2700], effect: (v) => `+${v.toLocaleString('pt-BR')} de força por sessão`, short: { value: (v) => `+${v.toLocaleString('pt-BR')}`, unit: 'força por sessão' } },
-  weights: { name: 'Estação de musculação', room: 'gym', values: [3, 2, 1], costs: [1000, 3000], effect: (v) => `Sessão de ${v * 60} s`, short: { value: String, unit: 'min por sessão' } },
-  treadmill: { name: 'Esteiras', room: 'gym', values: [0.05, 0.1, 0.15], costs: [800, 2400], effect: (v) => `Operações ${percent(v)} mais rápidas`, short: { value: (v) => `+${percent(v)}`, unit: 'rapidez nas operações' } },
+  punching_bag: { name: 'Sacos de pancada', room: 'gym', values: curve(1, 1.5, 2, 2.5), costs: prices('gym', 710_000), effect: (v) => `+${decimal(v)} de força por sessão`, short: { value: (v) => `+${decimal(v)}`, unit: 'força por sessão' } },
+  weights: { name: 'Estação de musculação', room: 'gym', values: curve(3, 2, 1, 0.75), costs: prices('gym', 790_000), effect: (v) => `Sessão de ${Math.round(v * 60)} s`, short: { value: (v) => `${Math.round(v * 60)} s`, unit: 'por sessão' } },
+  treadmill: { name: 'Esteiras', room: 'gym', values: curve(0.05, 0.1, 0.15, 0.19), costs: prices('gym', 630_000), effect: (v) => `Operações ${percent(v)} mais rápidas`, short: { value: (v) => `+${percent(v)}`, unit: 'rapidez nas operações' } },
 
-  workbench: { name: 'Bancada do armeiro', room: 'armory', values: [0.1, 0.14, 0.18], costs: [1200, 3600], effect: (v) => `+${percent(v)} de chance nas operações`, short: { value: (v) => `+${percent(v)}`, unit: 'chance de sucesso' }, cappedBy: 'research' },
-  vests: { name: 'Armário de coletes', room: 'armory', values: [0.5, 0.4, 0.3], costs: [1200, 3600], effect: (v) => `${less(v)} menos chance de ferimento em uma falha`, short: { value: (v) => `-${less(v)}`, unit: 'risco de ferimento' }, cappedBy: 'research' },
-  ammo_safe: { name: 'Cofres de munição', room: 'armory', values: [0.3, 0.2, 0.1], costs: [1000, 3000], effect: (v) => `${percent(v)} das falhas são críticas`, short: { value: percent, unit: 'falhas críticas' } },
-  research: { name: 'Pesquisa de equipamentos', room: 'armory', values: [1, 2, 3], costs: [1500, 4500], effect: (v) => `Libera armas e coletes até o nível ${v}`, short: { value: (v) => `Nív. ${v}`, unit: 'liberado' } },
+  workbench: { name: 'Bancada do armeiro', room: 'armory', values: curve(0.1, 0.14, 0.18, 0.225), costs: prices('armory', 35_000), effect: (v) => `+${percent(v)} de chance nas operações`, short: { value: (v) => `+${percent(v)}`, unit: 'chance de sucesso' }, cappedBy: 'research' },
+  vests: { name: 'Armário de coletes', room: 'armory', values: curve(0.5, 0.4, 0.3, 0.2), costs: prices('armory', 35_000), effect: (v) => `${less(v)} menos chance de ferimento em uma falha`, short: { value: (v) => `-${less(v)}`, unit: 'risco de ferimento' }, cappedBy: 'research' },
+  ammo_safe: { name: 'Cofres de munição', room: 'armory', values: curve(0.3, 0.2, 0.1, 0.05), costs: prices('armory', 29_000), effect: (v) => `${percent(v)} das falhas são críticas`, short: { value: percent, unit: 'falhas críticas' } },
+  research: { name: 'Pesquisa de equipamentos', room: 'armory', values: Array.from({ length: EQUIPMENT_MAX }, (_, i) => i + 1), costs: prices('armory', 44_000), effect: (v) => `Libera armas e coletes até o nível ${v}`, short: { value: (v) => `Nív. ${v}`, unit: 'liberado' } },
 
-  beds: { name: 'Leitos médicos', room: 'infirmary', values: [1, 2, 3], costs: [1200, 3600], effect: (v) => `${v} ${v === 1 ? 'policial tratado' : 'policiais tratados'} por vez`, short: { value: String, unit: 'leitos' } },
-  medicine: { name: 'Armário de medicamentos', room: 'infirmary', values: [0.6, 0.5, 0.4], costs: [1000, 3000], effect: (v) => `No leito, recuperação ${less(v)} mais curta`, short: { value: (v) => `-${less(v)}`, unit: 'tempo' } },
-  diagnosis: { name: 'Equipamento de diagnóstico', room: 'infirmary', values: [0.9, 0.8, 0.7], costs: [800, 2400], effect: (v) => `Ferimento leve: mais ${less(v)} de redução`, short: { value: (v) => `+${less(v)}`, unit: 'leves' } },
+  beds: { name: 'Leitos médicos', room: 'infirmary', values: places(1, 2, 3), costs: prices('infirmary', 1_100_000), effect: (v) => `${v} ${v === 1 ? 'policial tratado' : 'policiais tratados'} por vez`, short: { value: String, unit: 'leitos' }, bonus: { values: between(0.03), effect: 'de tempo no leito', unit: 'tempo no leito', sign: '-' } },
+  medicine: { name: 'Armário de medicamentos', room: 'infirmary', values: curve(0.6, 0.5, 0.4, 0.3), costs: prices('infirmary', 940_000), effect: (v) => `No leito, recuperação ${less(v)} mais curta`, short: { value: (v) => `-${less(v)}`, unit: 'tempo' } },
+  diagnosis: { name: 'Equipamento de diagnóstico', room: 'infirmary', values: curve(0.9, 0.8, 0.7, 0.62), costs: prices('infirmary', 750_000), effect: (v) => `Ferimento leve: mais ${less(v)} de redução`, short: { value: (v) => `+${less(v)}`, unit: 'leves' } },
 
-  radio_console: { name: 'Console de rádio', room: 'radio_center', values: [0.5, 0.65, 0.8], costs: [4000, 12_000], effect: (v) => `O atendente rende ${percent(v)} do prêmio do chamado`, short: { value: percent, unit: 'do prêmio' } },
-  phone_lines: { name: 'Linhas telefônicas', room: 'radio_center', values: [0.1, 0.15, 0.2], costs: [3000, 9000], effect: (v) => `Os chamados chegam ${percent(v)} mais rápido`, short: { value: (v) => `-${percent(v)}`, unit: 'espera por chamado' } },
-  city_map: { name: 'Mapa da cidade', room: 'radio_center', values: [0.05, 0.1, 0.15], costs: [3000, 9000], effect: (v) => `Equipes despachadas voltam ${percent(v)} mais cedo`, short: { value: (v) => `-${percent(v)}`, unit: 'tempo do chamado' } },
+  // Para em 82%: com o melhor chefe de setor (+20,8%), ainda rende menos que despachar.
+  radio_console: { name: 'Console de rádio', room: 'radio_center', values: curve(0.5, 0.65, 0.8, 0.82), costs: prices('radio_center', 270_000), effect: (v) => `O atendente rende ${percent(v)} do prêmio do chamado`, short: { value: percent, unit: 'do prêmio' } },
+  phone_lines: { name: 'Linhas telefônicas', room: 'radio_center', values: curve(0.1, 0.15, 0.2, 0.25), costs: prices('radio_center', 200_000), effect: (v) => `Os chamados chegam ${percent(v)} mais rápido`, short: { value: (v) => `-${percent(v)}`, unit: 'espera por chamado' } },
+  city_map: { name: 'Mapa da cidade', room: 'radio_center', values: curve(0.05, 0.1, 0.15, 0.19), costs: prices('radio_center', 200_000), effect: (v) => `Equipes despachadas voltam ${percent(v)} mais cedo`, short: { value: (v) => `-${percent(v)}`, unit: 'tempo do chamado' } },
 
-  shelves: { name: 'Prateleiras', room: 'evidence', values: [6, 9, 12], costs: [6000, 18_000], effect: (v) => `Cabem ${v} apreensões`, short: { value: String, unit: 'lugares' } },
-  seal_desk: { name: 'Mesa de lacres', room: 'evidence', values: [0.1, 0.2, 0.3], costs: [7000, 21_000], effect: (v) => `O leilão paga ${percent(v)} a mais`, short: { value: (v) => `+${percent(v)}`, unit: 'no leilão' } },
-  evidence_locker: { name: 'Cofre de provas', room: 'evidence', values: [0.03, 0.05, 0.08], costs: [8000, 24_000], effect: (v) => `+${percent(v)} de chance nas etapas dos casos`, short: { value: (v) => `+${percent(v)}`, unit: 'chance nos casos' } },
+  shelves: { name: 'Prateleiras', room: 'evidence', values: places(6, 9, 12), costs: prices('evidence', 200_000), effect: (v) => `Cabem ${v} apreensões`, short: { value: String, unit: 'lugares' }, bonus: { values: between(0.01), effect: 'no leilão', unit: 'no leilão', sign: '+' } },
+  seal_desk: { name: 'Mesa de lacres', room: 'evidence', values: curve(0.1, 0.2, 0.3, 0.38), costs: prices('evidence', 240_000), effect: (v) => `O leilão paga ${percent(v)} a mais`, short: { value: (v) => `+${percent(v)}`, unit: 'no leilão' } },
+  evidence_locker: { name: 'Cofre de provas', room: 'evidence', values: curve(0.03, 0.05, 0.08, 0.1), costs: prices('evidence', 270_000), effect: (v) => `+${percent(v)} de chance nas etapas dos casos`, short: { value: (v) => `+${percent(v)}`, unit: 'chance nos casos' } },
 
-  clue_board: { name: 'Quadro de pistas', room: 'detectives', values: [0.6, 0.7, 0.8], costs: [15_000, 45_000], effect: (v) => `${percent(v)} de chance de um caso dar pista de Procurado`, short: { value: percent, unit: 'chance de pista' } },
-  profiles: { name: 'Fichas de suspeitos', room: 'detectives', values: [0.05, 0.08, 0.12], costs: [10_000, 30_000], effect: (v) => `+${percent(v)} de chance nos interrogatórios`, short: { value: (v) => `+${percent(v)}`, unit: 'chance ao interrogar' } },
-  detective_desks: { name: 'Mesas de detetive', room: 'detectives', values: [0.1, 0.15, 0.2], costs: [12_000, 36_000], effect: (v) => `Investigações ${percent(v)} mais rápidas`, short: { value: (v) => `-${percent(v)}`, unit: 'tempo de investigação' } },
+  clue_board: { name: 'Quadro de pistas', room: 'detectives', values: curve(0.6, 0.7, 0.8, 0.9), costs: prices('detectives', 630_000), effect: (v) => `${percent(v)} de chance de um caso dar pista de Procurado`, short: { value: percent, unit: 'chance de pista' } },
+  profiles: { name: 'Fichas de suspeitos', room: 'detectives', values: curve(0.05, 0.08, 0.12, 0.15), costs: prices('detectives', 420_000), effect: (v) => `+${percent(v)} de chance nos interrogatórios`, short: { value: (v) => `+${percent(v)}`, unit: 'chance ao interrogar' } },
+  detective_desks: { name: 'Mesas de detetive', room: 'detectives', values: curve(0.1, 0.15, 0.2, 0.25), costs: prices('detectives', 510_000), effect: (v) => `Investigações ${percent(v)} mais rápidas`, short: { value: (v) => `-${percent(v)}`, unit: 'tempo de investigação' } },
 };
 
 export const EQUIPMENT_IDS = Object.keys(EQUIPMENT) as EquipmentId[];
 export const equipmentIn = (room: SupportRoomId) => EQUIPMENT_IDS.filter((id) => EQUIPMENT[id].room === room);
+
+/** O que o equipamento faz no nível dado, em uma frase. */
+export function levelEffect(id: EquipmentId, level: EquipmentLevel) {
+  const { values, effect, bonus } = EQUIPMENT[id];
+  const extra = bonus?.values[level - 1];
+  return effect(values[level - 1]) + (bonus && extra ? `; ${bonus.sign}${percent(extra)} ${bonus.effect}` : '');
+}
+
+/** O que muda até o próximo nível, em poucas palavras; sem próximo, o que ele faz hoje. */
+export function stepEffect(id: EquipmentId, level: EquipmentLevel, next?: EquipmentLevel) {
+  const { values, short, bonus } = EQUIPMENT[id];
+  if (bonus && next && values[level - 1] === values[next - 1]) {
+    const show = (at: EquipmentLevel) => `${bonus.sign}${percent(bonus.values[at - 1])}`;
+    return `${show(level)} → ${show(next)} ${bonus.unit}`;
+  }
+  return `${short.value(values[level - 1])}${next ? ` → ${short.value(values[next - 1])}` : ''} ${short.unit}`;
+}

@@ -19,7 +19,9 @@ export interface MapState {
   unlockStage: (stage: ExpansionStage) => void;
   /** Grava a situação de um slot. Regras e cobrança ficam em systems/construction.ts. */
   setSlot: (id: SupportSlotId, slot: SlotState) => void;
-  /** Abre as salas cuja obra terminou. */
+  /** Muda o fim da obra de uma zona ou de um slot; null = pronta agora. */
+  setWork: (id: ZoneId, readyAt: number | null) => void;
+  /** Abre as salas cuja obra terminou e entrega as melhorias de equipamento prontas. */
   finishBuilds: (now: number) => void;
   setFurniture: (furniture: Furniture) => void;
   toggleGrid: () => void;
@@ -46,12 +48,29 @@ export const roomFits = ({ id, fixedRoom }: ZoneConfig, room: SupportRoomId) =>
 /** Salas de suporte já construídas ou em obra. */
 export const usedRooms = (zones: readonly ZoneConfig[]) => zones.flatMap((z) => (z.slot?.room ? [z.slot.room] : []));
 
+const isDue = (time: number | null | undefined, now: number) => time != null && time <= now;
+/** O que já ficou pronto no slot até `now`: a sala e cada melhoria de equipamento. */
+function settle(slot: SlotState, now: number): SlotState {
+  const { upgrades, ...rest } = slot;
+  let { levels } = slot;
+  const pending = (Object.entries(upgrades ?? {}) as [EquipmentId, number][]).filter(([id, time]) => {
+    if (!isDue(time, now)) return true;
+    levels = { ...levels, [id]: (levels?.[id] ?? 1) + 1 };
+    return false;
+  });
+  return { ...rest, readyAt: isDue(slot.readyAt, now) ? null : slot.readyAt, ...(levels && { levels }), ...(pending.length > 0 && { upgrades: Object.fromEntries(pending) }) };
+}
+
+/** Obras em andamento: salas, áreas e melhorias de equipamento. */
+export const runningWorks = (zones: readonly ZoneConfig[]) => zones.reduce((sum, { slot, readyAt }) =>
+  sum + Number((slot?.readyAt ?? readyAt ?? null) !== null) + Object.keys(slot?.upgrades ?? {}).length, 0);
+
 function unlockWhere({ zones, furniture }: MapState, test: (z: ZoneConfig) => boolean) {
   if (!zones.some((z) => !z.isUnlocked && test(z))) return {};
   const used = usedRooms(zones);
   return withGrid(zones.map((z) => {
     if (z.isUnlocked || !test(z)) return z;
-    if (!z.slot) return { ...z, isUnlocked: true };
+    if (!z.slot) return { ...z, isUnlocked: true, readyAt: null };
     let { room } = z.slot;
     if (!room) {
       room = z.defaultRoom && !used.includes(z.defaultRoom) ? z.defaultRoom : SUPPORT_ROOM_IDS.find((r) => roomFits(z, r) && !used.includes(r)) ?? null;
@@ -70,10 +89,14 @@ export const useMapStore = create<MapState>()((set, get) => ({
   unlockZone: (id) => set((s) => unlockWhere(s, (z) => z.id === id)),
   unlockStage: (stage) => set((s) => unlockWhere(s, (z) => z.requiredStage <= stage)),
   setSlot: (id, slot) => set((s) => withGrid(s.zones.map((z) => (z.id === id ? withSlot(id, slot) : z)), s.furniture)),
+  setWork: (id, readyAt) => set((s) => withGrid(s.zones.map((z) => {
+    if (z.id !== id) return z;
+    return z.slot ? withSlot(id, { ...z.slot, readyAt }) : { ...z, readyAt, isUnlocked: readyAt === null };
+  }), s.furniture)),
   finishBuilds: (now) => {
-    const done = (z: ZoneConfig) => z.slot?.readyAt != null && z.slot.readyAt <= now;
+    const done = (z: ZoneConfig) => isDue(z.readyAt, now) || (!!z.slot && (isDue(z.slot.readyAt, now) || Object.values(z.slot.upgrades ?? {}).some((time) => isDue(time, now))));
     if (get().zones.some(done)) {
-      set((s) => withGrid(s.zones.map((z) => (done(z) ? withSlot(z.id, { ...z.slot!, readyAt: null }) : z)), s.furniture));
+      set((s) => withGrid(s.zones.map((z) => (!done(z) ? z : z.slot ? withSlot(z.id, settle(z.slot, now)) : { ...z, isUnlocked: true, readyAt: null })), s.furniture));
     }
   },
   setFurniture: (furniture) => set((s) => withGrid(s.zones, furniture)),
@@ -101,4 +124,10 @@ export function equipmentLevel(id: EquipmentId): 0 | EquipmentLevel {
 export function equipmentValue(id: EquipmentId, without: number) {
   const level = equipmentLevel(id);
   return level === 0 ? without : EQUIPMENT[id].values[level - 1];
+}
+
+/** Ganho extra do nível em leitos, cadeiras e prateleiras; 0 sem a sala. */
+export function equipmentBonus(id: EquipmentId) {
+  const level = equipmentLevel(id);
+  return level === 0 ? 0 : EQUIPMENT[id].bonus?.values[level - 1] ?? 0;
 }

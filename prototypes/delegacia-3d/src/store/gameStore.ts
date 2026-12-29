@@ -1,11 +1,13 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { create } from 'zustand';
 import { BED_COSTS, BOOKING_LEVELS, BOOKING_MAX, CELL_IDS, CUSTODY, chiefLevel, ECONOMY, moneyScale, RECEPTION_LEVELS, RECEPTION_MAX, type BookingLevel, type ReceptionLevel } from '../config/economy.ts';
+import { MAX_WORKS } from '../config/rooms.ts';
 import { itemsAtLevels, nextStepCost, type RoomItemId, type RoomItemSteps } from '../config/roomItems.ts';
 import { COUNTERS, FIXTURES, SLOTS, type InteractionSlot, type SlotType } from '../config/waypoints.ts';
 import { isSlotId, type TilePos, type ZoneConfig, type ZoneId } from '../config/zones.ts';
 import { tileIndex } from './grid.ts';
-import { useMapStore } from './mapStore.ts';
+import { minutes } from './debugStore.ts';
+import { runningWorks, useMapStore } from './mapStore.ts';
 
 /** Recursos do chefe. As fichas são de cada funcionário e ficam no staffStore. */
 export interface Resources {
@@ -63,8 +65,8 @@ export interface GameState extends GameEconomyState {
   reserveSlot: (type: SlotType, npcId: string) => InteractionSlot | null;
   /** Libera as vagas do NPC; sem tipo, libera todas. */
   releaseSlots: (npcId: string, type?: SlotType) => void;
-  /** Credita dinheiro e reputação e mostra o ganho em `at`. */
-  earn: (amount: number, reputation: number, at: TilePos, tone: PopupTone) => void;
+  /** Credita dinheiro e mostra o ganho em `at`. */
+  earn: (amount: number, at: TilePos, tone: PopupTone) => void;
   /** Credita recursos sem texto na cena. */
   credit: (gain: Partial<Resources>) => void;
   /** Soma aos totais que as missões observam. */
@@ -77,17 +79,15 @@ export interface GameState extends GameEconomyState {
   completeService: (at: TilePos) => void;
   /** Credita um detento entregue ao ônibus. */
   completeTransfer: (at: TilePos, bonus?: number) => void;
-  /** Compra uma sala fixa e mostra o gasto em `at`. Sem dinheiro ou requisito, não faz nada. Slots: systems/construction.ts. */
-  buyZone: (id: ZoneId, at: TilePos) => void;
+  /** Paga uma sala fixa, começa a obra dela e mostra o gasto em `at`. Sem dinheiro ou requisito, ou com obras demais, não faz nada. Slots: systems/construction.ts. */
+  buyZone: (id: ZoneId, at: TilePos, now?: number) => void;
   dismissPopup: (id: number) => void;
   /** Volta ao começo ou a um progresso salvo. */
   resetGame: (progress?: GameProgress) => void;
 }
 
 /** O que uma transferência paga no nível do fichamento, com o bônus do chefe das celas, em fração. */
-export const transferGain = (bonus: number, bookingLevel: BookingLevel) => ({
-  money: Math.round(CUSTODY.transferReward * moneyScale(bookingLevel) * (1 + bonus)), reputation: Math.round(CUSTODY.transferReputation * (1 + bonus)),
-});
+export const transferGain = (bonus: number, bookingLevel: BookingLevel) => Math.round(CUSTODY.transferReward * moneyScale(bookingLevel) * (1 + bonus));
 
 /** Uma cama em cada cela. */
 export const oneBed = (): Record<string, number> => Object.fromEntries(CELL_IDS.map((id) => [id, 1]));
@@ -151,6 +151,9 @@ export function missingRequirement({ requirement }: ZoneConfig, game: Pick<GameS
   return null;
 }
 
+/** Por que não dá para começar outra obra. Null = dá. */
+export const worksBlocker = (zones: readonly ZoneConfig[]) => (runningWorks(zones) >= MAX_WORKS ? `Já há ${MAX_WORKS} obras em andamento` : null);
+
 let popupId = 0;
 
 export const useGameStore = create<GameState>()((set, get) => ({
@@ -197,10 +200,9 @@ export const useGameStore = create<GameState>()((set, get) => ({
     slots: s.slots.map((slot) => (slot.occupiedByNpcId === npcId && (!type || slot.type === type)
       ? { ...slot, occupiedByNpcId: null } : slot)),
   })),
-  earn: (amount, reputation, { x, z }, tone) => set((s) => ({
+  earn: (amount, { x, z }, tone) => set((s) => ({
     money: s.money + amount,
     earned: s.earned + amount,
-    reputation: s.reputation + reputation,
     popups: [...s.popups, { id: popupId++, x, z, text: `+$${amount.toLocaleString('pt-BR')}`, tone }].slice(-MAX_POPUPS),
   })),
   credit: (gain) => set((s) => changed(s, gain, 1)),
@@ -216,19 +218,19 @@ export const useGameStore = create<GameState>()((set, get) => ({
     popups: [...s.popups, { id: popupId++, x, z, text: `-$${amount.toLocaleString('pt-BR')}`, tone: 'spend' as const }].slice(-MAX_POPUPS),
   })),
   completeService: (at) => {
-    get().earn(RECEPTION_LEVELS[get().receptionLevel].payment, ECONOMY.reputationPerService, at, 'service');
+    get().earn(RECEPTION_LEVELS[get().receptionLevel].payment, at, 'service');
     get().tally({ served: 1 });
   },
   completeTransfer: (at, bonus = 0) => {
-    const { money, reputation } = transferGain(bonus, get().bookingLevel);
-    get().earn(money, reputation, at, 'transfer');
+    get().earn(transferGain(bonus, get().bookingLevel), at, 'transfer');
     get().tally({ transferred: 1 });
   },
-  buyZone: (id, at) => {
-    const zone = useMapStore.getState().zones.find((candidate) => candidate.id === id);
-    if (!zone || zone.isUnlocked || isSlotId(id) || missingRequirement(zone, get()) || !get().spend({ money: zone.unlockCost })) return;
+  buyZone: (id, at, now = Date.now()) => {
+    const { zones, setWork } = useMapStore.getState();
+    const zone = zones.find((candidate) => candidate.id === id);
+    if (!zone || zone.isUnlocked || zone.readyAt || isSlotId(id) || worksBlocker(zones) || missingRequirement(zone, get()) || !get().spend({ money: zone.unlockCost })) return;
     get().showSpend(zone.unlockCost, at);
-    useMapStore.getState().unlockZone(id);
+    setWork(id, zone.buildMinutes ? now + minutes(zone.buildMinutes) : null);
   },
   dismissPopup: (id) => set((s) => ({ popups: s.popups.filter((p) => p.id !== id) })),
   resetGame: (progress) => {

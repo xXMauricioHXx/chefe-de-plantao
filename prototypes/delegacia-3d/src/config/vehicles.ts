@@ -31,7 +31,7 @@ export const FLEET_RULES = {
   /** Vagas iniciais do pátio. O ônibus tem lugar próprio e não ocupa nenhuma. */
   bays: 5,
   /** Preço de cada vaga a mais. O tamanho da lista é o máximo; cada uma tem lugar em `FLEET_YARD.extraBays`. Provisório. */
-  extraBayCosts: [3000, 12_000, 50_000, 200_000],
+  extraBayCosts: [1_500_000, 3_000_000, 7_300_000, 14_000_000],
   /** Parte do preço devolvida ao vender uma viatura. */
   resale: 0.5,
   maintenanceMinutes: 4,

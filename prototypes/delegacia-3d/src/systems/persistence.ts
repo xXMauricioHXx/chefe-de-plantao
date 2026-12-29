@@ -1,5 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-import type { SlotState, SupportSlotId } from '../config/zones.ts';
+import type { SlotState, SupportSlotId, ZoneId } from '../config/zones.ts';
 import { useCaseStore } from '../store/caseStore.ts';
 import { useDispatchStore } from '../store/dispatchStore.ts';
 import { useFleetStore } from '../store/fleetStore.ts';
@@ -45,6 +45,7 @@ export function snapshot(): SaveData {
     money, gems, reputation, orderPoints, xp, receptionLevel, bookingLevel, roomItems, beds, served, transferred, earned, calls: callsDone, patrols: patrolsDone,
     unlockedZones: zones.filter((z) => z.isUnlocked && !z.unlockedByDefault && !z.slot).map((z) => z.id),
     slots: Object.fromEntries(zones.flatMap((z) => (z.slot?.owned ? [[z.id, z.slot]] : []))),
+    works: Object.fromEntries(zones.flatMap((z) => (z.readyAt ? [[z.id, z.readyAt]] : []))),
     missions: { activeMissions, completed, rounds },
     staff: { members, wildcardTokens }, fleet: { vehicles, nextVehicle, extraBays },
     dispatch: { patrols, calls, nextCallAt, nextId, recentCalls }, cases: { records, nextCaseAt, tierSeen, clueDue },
@@ -93,6 +94,7 @@ export function applySave(data: SaveData | null) {
   map.resetMap();
   data?.unlockedZones.forEach(map.unlockZone);
   if (data) (Object.entries(data.slots) as [SupportSlotId, SlotState][]).forEach(([id, slot]) => map.setSlot(id, slot));
+  (Object.entries(data?.works ?? {}) as [ZoneId, number][]).forEach(([id, readyAt]) => map.setWork(id, readyAt));
   useGameStore.getState().resetGame(data ?? undefined);
   useStaffStore.getState().resetStaff(data?.staff);
   useFleetStore.getState().resetFleet(data?.fleet);

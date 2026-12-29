@@ -10,7 +10,7 @@ import {
 import { fail, OK, type Result } from '../systems/result.ts';
 import { minutes } from './debugStore.ts';
 import { useGameStore } from './gameStore.ts';
-import { equipmentValue, hasRoom, sectorOpen } from './mapStore.ts';
+import { equipmentBonus, equipmentValue, hasRoom, sectorOpen } from './mapStore.ts';
 import { useNoticeStore } from './noticeStore.ts';
 
 /** Parte de um funcionário que muda durante o jogo. */
@@ -135,14 +135,14 @@ export function teamBoost(officerIds: readonly string[]) {
 }
 
 /** Parte do tempo normal que a pausa leva em uma cadeira da Cozinha. */
-export const kitchenFactor = () => STAFF_RULES.kitchenRestFactor / (1 + leadBuff('kitchen'));
+export const kitchenFactor = () => (STAFF_RULES.kitchenRestFactor / (1 + leadBuff('kitchen'))) * (1 - equipmentBonus('tables'));
 
 /** Lugares de recuperação: cadeiras e leitos, e o que cada um faz com o tempo que falta. */
 const CARE = {
   resting: { places: () => equipmentValue('tables', 0), factor: kitchenFactor },
   injured: {
     places: () => equipmentValue('beds', 0),
-    factor: (m: Pick<StaffMember, 'injury'>) => equipmentValue('medicine', 1) * (m.injury === 'light' ? equipmentValue('diagnosis', 1) : 1) * (1 - leadBuff('infirmary')),
+    factor: (m: Pick<StaffMember, 'injury'>) => equipmentValue('medicine', 1) * (m.injury === 'light' ? equipmentValue('diagnosis', 1) : 1) * (1 - leadBuff('infirmary')) * (1 - equipmentBonus('beds')),
   },
 } as const;
 

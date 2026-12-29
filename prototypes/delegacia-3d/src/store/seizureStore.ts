@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { SEIZED_ITEMS, SEIZED_KINDS, SEIZURE_RULES, type SeizedKind, type SeizureSource } from '../config/seizures.ts';
 import { fail, OK, type Result } from '../systems/result.ts';
 import { useGameStore } from './gameStore.ts';
-import { equipmentValue, hasRoom } from './mapStore.ts';
+import { equipmentBonus, equipmentValue, hasRoom } from './mapStore.ts';
 import { leadBuff } from './staffStore.ts';
 
 export interface SeizedItem {
@@ -33,7 +33,7 @@ export const shelfSpace = () => equipmentValue('shelves', 0);
 export function auctionQuote(items: readonly SeizedItem[]) {
   const base = items.reduce((sum, i) => sum + i.value, 0);
   const full = items.length > 0 && items.length >= shelfSpace();
-  const bonus = equipmentValue('seal_desk', 0) + leadBuff('evidence') + (full ? SEIZURE_RULES.fullBonus : 0);
+  const bonus = equipmentValue('seal_desk', 0) + equipmentBonus('shelves') + leadBuff('evidence') + (full ? SEIZURE_RULES.fullBonus : 0);
   return { base, full, bonus, total: Math.round(base * (1 + bonus)) };
 }
 

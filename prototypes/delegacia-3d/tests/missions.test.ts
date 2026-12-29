@@ -1,8 +1,9 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { findMission, MISSION_CATEGORIES, MISSION_GEM_BUDGET, MISSIONS, REPEATABLES, repeatMission } from '../src/config/missions.ts';
-import { EQUIPMENT_IDS } from '../src/config/equipment.ts';
+import { equipmentMissionId, findMission, MISSION_CATEGORIES, MISSION_GEM_BUDGET, MISSIONS, REPEATABLES, repeatMission } from '../src/config/missions.ts';
+import { BED_COSTS } from '../src/config/economy.ts';
+import { EQUIPMENT_IDS, EQUIPMENT_MAX } from '../src/config/equipment.ts';
 import { itemsAtLevels } from '../src/config/roomItems.ts';
 import { ZONES, type SupportSlotId } from '../src/config/zones.ts';
 import { useDispatchStore } from '../src/store/dispatchStore.ts';
@@ -74,9 +75,9 @@ test('gemas são raras: poucas missões dão, o total cabe no limite e as sem fi
   assert.ok(Object.values(REPEATABLES).flat().every((m) => !m.reward.gems));
 });
 
-test('toda missão dá reputação; ids não se repetem e as salas pedidas existem', () => {
+test('só chamados e patrulhas dão reputação; ids não se repetem e as salas pedidas existem', () => {
   const all = [...MISSIONS, ...MISSION_CATEGORIES.flatMap((c) => REPEATABLES[c].map((r) => repeatMission(c, r, 3)))];
-  assert.ok(all.every((m) => m.reward.reputation > 0 && m.target > 0));
+  assert.ok(all.every((m) => m.target > 0 && m.reward.money > 0 && (m.reward.reputation > 0) === ['complete_calls', 'complete_patrols'].includes(m.type)));
   assert.equal(new Set(all.map((m) => m.id)).size, all.length);
   for (const m of all) assert.deepEqual(findMission(m.id), m);
   for (const m of MISSIONS) if (m.type === 'unlock_zone') assert.ok(ZONES.some((z) => z.id === m.zoneId && !z.unlockedByDefault));
@@ -88,10 +89,10 @@ test('quantidade conta desde o início da missão, não do jogo; prêmio de miss
   useGameStore.setState({ served: 40 });
   missions().claim(ECONOMY);
   assert.deepEqual([ids()[ECONOMY], status(ECONOMY).progress], ['earn_1', 0]);
-  game().earn(300, 0, { x: 0, z: 0 }, 'service');
+  game().earn(300, { x: 0, z: 0 }, 'service');
   game().credit({ money: 5000 });
   assert.equal(status(ECONOMY).progress, 300);
-  game().earn(700, 0, { x: 0, z: 0 }, 'service');
+  game().earn(700, { x: 0, z: 0 }, 'service');
   missions().claim(ECONOMY);
   assert.deepEqual([ids()[ECONOMY], status(ECONOMY).progress], ['citizens_2', 0]);
 });
@@ -135,9 +136,9 @@ test('missão impossível agora espera: a 4ª cama pede outra cela aberta', () =
   useGameStore.setState({ bookingLevel: 3 });
   at('booking_3');
   missions().claim(GROWTH);
-  assert.equal(ids()[GROWTH], 'hire_1', 'só a cela 1: cabem 3 camas');
+  assert.equal(ids()[GROWTH], 'reception_5', 'só a cela 1: cabem 3 camas');
   map().unlockZone('cells');
-  staff().recruit('yara_trovao');
+  useGameStore.setState({ receptionLevel: 5 });
   missions().claim(GROWTH);
   assert.equal(ids()[GROWTH], 'beds_4', 'volta quando dá para cumprir');
 });
@@ -153,28 +154,28 @@ test('save parado na missão da Sala do Chefe, que saiu do jogo, recebe outra', 
 
 test('sempre há três: depois da fila vêm missões sem fim, e a meta cresce até um teto', () => {
   map().unlockStage(4);
-  useGameStore.setState({ receptionLevel: 10, bookingLevel: 10, roomItems: itemsAtLevels(10, 10), reputation: 1000 });
+  useGameStore.setState({ receptionLevel: 50, bookingLevel: 50, roomItems: itemsAtLevels(40, 40), reputation: 1000, beds: Object.fromEntries(Object.entries(BED_COSTS).map(([id, costs]) => [id, costs.length + 1])) });
   const more = () => {
     const g = game();
     useGameStore.setState({ served: g.served + 1e4, transferred: g.transferred + 1e4, earned: g.earned + 1e7, calls: g.calls + 100, patrols: g.patrols + 100, reputation: g.reputation + 1000 });
-    const maxed = Object.fromEntries(EQUIPMENT_IDS.map((id) => [id, 3 as const]));
+    const maxed = Object.fromEntries(EQUIPMENT_IDS.map((id) => [id, EQUIPMENT_MAX]));
     map().zones.forEach((z) => { if (z.slot?.room) map().setSlot(z.id as SupportSlotId, { ...z.slot, levels: maxed }); });
     // Equipe toda contratada e no máximo: sobra a missão que é sempre possível.
     useStaffStore.setState((s) => ({ members: Object.fromEntries(Object.entries(s.members).map(([id, m]) => [id, { ...m, owned: true, stars: 5 }])) }));
   };
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 180; i++) {
     more();
     [ECONOMY, POLICING, GROWTH].forEach((slot) => missions().claim(slot));
     assert.deepEqual(ids().map((id) => findMission(id)!.category), MISSION_CATEGORIES);
   }
-  assert.ok(MISSIONS.every((m) => m.category === 'growth' || missions().completed.includes(m.id)));
+  assert.deepEqual(MISSIONS.filter((m) => !missions().completed.includes(m.id)).map((m) => m.id), ['hire_1', 'evolve_1'], 'com a equipe já no máximo, só estas duas não dão para cumprir');
   assert.equal(game().gems, MISSIONS.reduce((sum, m) => sum + (m.reward.gems ?? 0), 0));
   const [citizens] = REPEATABLES.economy;
   assert.equal(repeatMission('economy', citizens, 500).target, repeatMission('economy', citizens, 10).target);
 });
 
-test('todo equipamento tem missão nos níveis 2 e 3, e a Recepção e o Fichamento têm as dos seus itens', () => {
-  for (const id of EQUIPMENT_IDS) for (const level of [2, 3]) assert.equal(findMission(`${id}_${level}`)?.target, level);
+test('todo equipamento tem missão nos níveis 2, 3, 5, 8 e 10, e a Recepção e o Fichamento têm as dos seus itens', () => {
+  for (const id of EQUIPMENT_IDS) for (const level of [2, 3, 5, 8, 10]) assert.equal(findMission(equipmentMissionId(id, level))?.target, level);
   const parts = new Set(MISSIONS.map((m) => m.part).filter(Boolean));
   assert.equal(parts.size, 6);
   useGameStore.setState({ receptionLevel: 6, bookingLevel: 6 });
@@ -194,7 +195,9 @@ test('missão de equipamento espera a sala, respeita a pesquisa e não vem duas 
   next();
   assert.notEqual(status(GROWTH).mission.type, 'equipment_level', 'nenhuma sala pronta');
   map().setSlot('slot_1', { owned: true, room: 'armory', readyAt: null });
-  next();
+  useGameStore.setState({ money: 1e6, roomItems: itemsAtLevels(7, 7) });
+  at('booking_7');
+  missions().claim(GROWTH);
   assert.equal(ids()[GROWTH], 'ammo_safe_2');
   assert.ok(upgradeEquipment('ammo_safe').ok);
   missions().claim(GROWTH);

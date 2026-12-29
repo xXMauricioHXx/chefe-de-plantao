@@ -20,12 +20,12 @@ test('cada missão abre o painel em que se cumpre', () => {
 });
 
 test('sala de apoio leva ao espaço livre que dá para comprar; equipamento, à sala com a melhoria mais barata', () => {
-  assert.equal((go('build_1') as { id: string }).id, 'slot_2', 'o slot 1 ainda pede prisões');
+  assert.equal((go('build_1') as { id: string }).id, 'slot_1', 'nenhum liberado: o mais barato');
   useGameStore.setState({ transferred: 3 });
   assert.equal((go('build_1') as { id: string }).id, 'slot_1');
   useMapStore.getState().unlockStage(4);
   const equipment = repeatMission('growth', REPEATABLES.growth.find((r) => r.type === 'upgrade_equipment')!, 0);
-  assert.equal((missionDestination(equipment, useMapStore.getState().zones, useGameStore.getState()) as { id: string }).id, 'slot_3', 'a Cozinha tem a melhoria de $500');
+  assert.equal((missionDestination(equipment, useMapStore.getState().zones, useGameStore.getState()) as { id: string }).id, 'slot_1', 'o Arsenal tem a melhoria mais barata');
 });
 
 test('nenhuma missão fica sem destino, com o mapa fechado ou todo aberto', () => {

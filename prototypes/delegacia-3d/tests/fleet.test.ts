@@ -164,7 +164,7 @@ test('falta viatura: atalhos oferecem patrulha, compra ou vaga, só com o que se
   assert.deepEqual(now(2).patrols.map((p) => p.vehicleId), ['vehicle_2', 'vehicle_1'], 'primeiro a que perde menos');
   assert.deepEqual([now(2).buy, now(2).bayCost], ['patrol', null]);
   assert.deepEqual([now(3).patrols.length, now(3).buy], [0, 'tactical'], 'as de 2 lugares não servem para 3');
-  useGameStore.setState({ money: 10_000_000 });
+  useGameStore.setState({ money: 1e9 });
   while (fleet().buyVehicle('patrol').ok);
   assert.deepEqual([now(2).buy, now(2).bayCost], [null, FLEET_RULES.extraBayCosts[0]]);
   while (fleet().buyBay().ok);
@@ -190,7 +190,7 @@ test('vaga nova custa dinheiro, deixa comprar mais uma viatura, tem limite e fic
   useGameStore.setState({ money: 6000 });
   for (let i = 0; i < 3; i++) assert.ok(fleet().buyVehicle('patrol').ok, 'o ônibus não ocupa vaga');
   assert.equal(fleet().buyBay().ok, false, 'sem dinheiro');
-  useGameStore.setState({ money: 10_000_000 });
+  useGameStore.setState({ money: 1e9 });
   assert.equal(fleet().buyVehicle('patrol').ok, false, 'pátio cheio');
   assert.ok(fleet().buyBay().ok);
   assert.ok(fleet().buyVehicle('patrol').ok);

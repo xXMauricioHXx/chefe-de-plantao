@@ -2,15 +2,15 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { CASES } from '../src/config/cases.ts';
-import { EQUIPMENT, EQUIPMENT_IDS, equipmentIn, type EquipmentId, type EquipmentLevel } from '../src/config/equipment.ts';
-import type { SupportRoomId } from '../src/config/rooms.ts';
+import { EQUIPMENT, EQUIPMENT_IDS, EQUIPMENT_MAX, equipmentIn, levelEffect, stepEffect, type EquipmentId, type EquipmentLevel } from '../src/config/equipment.ts';
+import { SUPPORT_ROOMS, type SupportRoomId } from '../src/config/rooms.ts';
 import { FIT_RULES } from '../src/config/taskFit.ts';
 import { stepMinutes, successChance, useCaseStore } from '../src/store/caseStore.ts';
 import { callMinutes, useDispatchStore } from '../src/store/dispatchStore.ts';
 import { useGameStore } from '../src/store/gameStore.ts';
-import { equipmentLevel, useMapStore } from '../src/store/mapStore.ts';
-import { energyUse, staffProgress, useStaffStore } from '../src/store/staffStore.ts';
-import { demolishRoom, nextUpgrade, refundOf, upgradeEquipment } from '../src/systems/construction.ts';
+import { equipmentLevel, equipmentValue, useMapStore } from '../src/store/mapStore.ts';
+import { bedMinutes, energyUse, staffProgress, useStaffStore } from '../src/store/staffStore.ts';
+import { demolishRoom, finishUpgradeWithGems, nextUpgrade, refundOf, runningUpgrade, upgradeEquipment } from '../src/systems/construction.ts';
 import { applySave, snapshot } from '../src/systems/persistence.ts';
 import { parseSave } from '../src/systems/saveFormat.ts';
 
@@ -28,31 +28,88 @@ beforeEach(() => applySave(null));
 test('cada sala operacional tem os equipamentos do GDD, e todo nível melhora', () => {
   assert.deepEqual((['kitchen', 'gym', 'armory', 'infirmary'] as const).map((r) => equipmentIn(r).length), [3, 3, 4, 3]);
   for (const id of EQUIPMENT_IDS) {
-    const { values: [a, b, c], costs, effect } = EQUIPMENT[id];
-    assert.ok((a < b && b < c) || (a > b && b > c), id);
-    assert.ok(costs[0] < costs[1] && effect(a) !== effect(b), id);
+    const { values, costs } = EQUIPMENT[id];
+    assert.deepEqual([values.length, costs.length], [EQUIPMENT_MAX, EQUIPMENT_MAX - 1], id);
+    for (let level = 2; level <= EQUIPMENT_MAX; level++) {
+      assert.notEqual(levelEffect(id, level), levelEffect(id, level - 1), `${id} ${level}`);
+      const [first, second] = stepEffect(id, level - 1, level).split(' → ');
+      assert.ok(!second.startsWith(`${first} `), `${id} ${level}: ${first} → ${second}`);
+      assert.ok(level === 2 || costs[level - 2] > costs[level - 3], id);
+    }
+    // Sempre para o mesmo lado.
+    const up = values[9] > values[0];
+    assert.ok(values.every((v, i) => i === 0 || (up ? v >= values[i - 1] : v <= values[i - 1])), id);
   }
 });
 
-test('melhorar cobra, sobe um nível, para no 3 e soma no reembolso', () => {
+test('melhorar cobra, sobe um nível, para no máximo e soma no reembolso', () => {
   assert.equal(upgradeEquipment('coffee').ok, false, 'sem Cozinha');
   build('kitchen');
-  useGameStore.setState({ money: 599 });
+  const { costs } = EQUIPMENT.coffee;
+  useGameStore.setState({ money: costs[0] - 1 });
   assert.equal(upgradeEquipment('coffee').ok, false);
-  useGameStore.setState({ money: 2400 });
+  useGameStore.setState({ money: costs[0] + costs[1] });
   assert.ok(upgradeEquipment('coffee').ok && upgradeEquipment('coffee').ok);
-  assert.deepEqual([useGameStore.getState().money, equipmentLevel('coffee'), equipmentLevel('tables'), nextUpgrade('coffee')], [0, 3, 1, null]);
-  assert.equal(upgradeEquipment('coffee').ok, false);
-  assert.equal(refundOf('kitchen', { coffee: 3 }), (1000 + 2400) / 2);
+  assert.deepEqual([useGameStore.getState().money, equipmentLevel('coffee'), equipmentLevel('tables')], [0, 3, 1]);
+  const refund = (SUPPORT_ROOMS.kitchen.cost + costs[0] + costs[1]) / 2;
+  assert.equal(refundOf(useMapStore.getState().zones.find((z) => z.id === 'slot_1')!.slot!), refund);
   assert.ok(demolishRoom('slot_1').ok);
-  assert.equal(useGameStore.getState().money, 1700);
+  assert.equal(useGameStore.getState().money, refund);
   build('kitchen');
   assert.equal(equipmentLevel('coffee'), 1, 'a sala nova começa do zero');
+  build('kitchen', { coffee: EQUIPMENT_MAX });
+  assert.deepEqual([nextUpgrade('coffee'), upgradeEquipment('coffee').ok], [null, false]);
+});
+
+test('do nível 4 em diante a melhoria leva tempo: o nível atual vale até o fim, e o limite de obras vale para todas', () => {
+  build('kitchen', { coffee: 3, pantry: 3, tables: 3 });
+  useGameStore.setState({ money: 1e9 });
+  assert.ok(upgradeEquipment('coffee', NOW).ok);
+  assert.deepEqual([equipmentLevel('coffee'), runningUpgrade('coffee')], [3, { level: 4, readyAt: NOW + 10 * MIN }]);
+  assert.equal(upgradeEquipment('coffee', NOW).ok, false, 'uma por vez no mesmo equipamento');
+  assert.ok(upgradeEquipment('pantry', NOW + MIN).ok);
+  const { money } = useGameStore.getState();
+  assert.match((upgradeEquipment('tables', NOW) as { reason: string }).reason, /2 obras/);
+  assert.equal(useGameStore.getState().money, money);
+  assert.match((demolishRoom('slot_1') as { reason: string }).reason, /melhoria/);
+  const save = parseSave(JSON.stringify(snapshot()));
+  applySave(null);
+  applySave(save);
+  useMapStore.getState().finishBuilds(NOW + 10 * MIN);
+  assert.deepEqual([equipmentLevel('coffee'), equipmentLevel('pantry'), runningUpgrade('coffee')], [4, 3, null]);
+  assert.ok(upgradeEquipment('tables', NOW + 10 * MIN).ok, 'abriu lugar');
+  useGameStore.setState({ gems: 1 });
+  assert.equal(finishUpgradeWithGems('pantry', NOW + MIN).ok, false);
+  useGameStore.setState({ gems: 21 });
+  assert.ok(finishUpgradeWithGems('pantry', NOW + MIN).ok);
+  assert.deepEqual([useGameStore.getState().gems, equipmentLevel('pantry'), equipmentLevel('tables')], [1, 4, 3]);
+  assert.ok(runningUpgrade('tables'), 'a outra continua');
+});
+
+test('equipamento de save antigo mantém o efeito, não paga prêmio de missão de novo e devolve o que custou na época', () => {
+  build('kitchen', { coffee: 2, tables: 3 });
+  const raw = JSON.parse(JSON.stringify(snapshot()));
+  raw.version = 4;
+  const read = parseSave(JSON.stringify(raw))!;
+  assert.deepEqual(read.slots.slot_1!.levels, { coffee: 4, tables: 7 });
+  assert.deepEqual([EQUIPMENT.coffee.values[3], EQUIPMENT.tables.values[6]], [0.85, 4]);
+  assert.equal(refundOf(read.slots.slot_1!), (1000 + 600 + 800 + 2400) / 2);
+  assert.deepEqual(read.missions.completed.filter((id) => /coffee|tables|pantry/.test(id)).sort(), ['coffee_2', 'coffee_3', 'tables_2', 'tables_3', 'tables_nv5']);
+  applySave(read);
+  assert.deepEqual(parseSave(JSON.stringify(snapshot()))!.slots.slot_1!.levels, { coffee: 4, tables: 7 }, 'converte uma vez só');
+});
+
+test('leitos, cadeiras e prateleiras: nos níveis sem lugar novo, melhora outra coisa', () => {
+  build('infirmary', { beds: 3 });
+  assert.equal(equipmentValue('beds', 0), 1);
+  const slow = bedMinutes('severe');
+  build('infirmary', { beds: 1 });
+  assert.ok(slow < bedMinutes('severe'));
 });
 
 test('armas e coletes não passam do nível da pesquisa', () => {
   build('armory');
-  useGameStore.setState({ money: 99_999 });
+  useGameStore.setState({ money: 1e6 });
   assert.match(nextUpgrade('vests')!.blockedBy!, /Pesquisa de equipamentos no nível 2/);
   assert.equal(upgradeEquipment('vests').ok, false);
   assert.ok(upgradeEquipment('ammo_safe').ok, 'munição não depende da pesquisa');
@@ -88,13 +145,13 @@ test('energia: raridade e estrelas gastam menos; o café reduz para todos', () =
   const use = (id: string) => energyUse(member(id), 20);
   assert.deepEqual(['ana_prado', 'karen_dutra', 'silvia_torres', 'yara_trovao'].map(use), [20, 18, 16, 14]);
   assert.equal(energyUse({ ...member('ana_prado'), stars: 5 }, 100), 88);
-  build('kitchen', { coffee: 3 });
+  build('kitchen', { coffee: 7 });
   assert.equal(use('ana_prado'), 15);
 });
 
 test('pausa na Cozinha acelera só a tarefa seguinte', () => {
   staff().tire(['ana_prado'], 50);
-  build('kitchen', { pantry: 2 });
+  build('kitchen', { pantry: 4 });
   staff().rest('ana_prado', NOW);
   staff().advanceStaff(NOW + 5 * MIN);
   assert.equal(callMinutes('shoplifting', 'vehicle_1', ['ana_prado']), 2 * 0.9);
@@ -106,7 +163,7 @@ test('pausa na Cozinha acelera só a tarefa seguinte', () => {
 });
 
 test('Academia: tempo, ganho, passiva Atlético e limite da raridade', () => {
-  build('gym', { punching_bag: 2, weights: 3 });
+  build('gym', { punching_bag: 4, weights: 7 });
   staff().recruit('nilo_serra');
   ['ana_prado', 'nilo_serra'].forEach((id) => assert.ok(staff().train(id, NOW).ok));
   assert.deepEqual([left('ana_prado'), member('ana_prado').status], [1, 'training']);
@@ -128,10 +185,10 @@ test('Arsenal e esteiras mudam a operação, e só ela', () => {
   const weak = { ...stakeout, difficulty: 100 };
   const chance = () => successChance(weak, 1, ['ana_prado', 'beto_lima'], 'vehicle_1');
   const before = [chance(), successChance(questioning, 2, ['ana_prado'], null)];
-  build('armory', { workbench: 3, research: 3 });
+  build('armory', { workbench: 7, research: 7 });
   assert.ok(Math.abs(chance() - before[0] - 0.18) < 1e-9);
   assert.equal(successChance(questioning, 2, ['ana_prado'], null), before[1]);
-  build('gym', { treadmill: 2 });
+  build('gym', { treadmill: 4 });
   assert.equal(stepMinutes(stakeout, ['ana_prado', 'beto_lima'], 'vehicle_1'), 3 * 0.9);
   assert.equal(stepMinutes(evidence, ['ana_prado'], null), 4 * FIT_RULES.investigationTime.wrong);
 });
@@ -150,7 +207,7 @@ test('falha crítica fere com gravidade; os cofres reduzem a chance dela', () =>
       return member('ana_prado').injury;
     };
   };
-  assert.deepEqual([fail(0.35)(), fail(0.45)(), fail(0.35)({}), fail(0.05)({ ammo_safe: 3 })], ['severe', 'light', 'light', 'severe']);
+  assert.deepEqual([fail(0.35)(), fail(0.45)(), fail(0.35)({}), fail(0.05)({ ammo_safe: 7 })], ['severe', 'light', 'light', 'severe']);
 });
 
 test('Enfermaria: leito, remédio, diagnóstico só no leve, Resiliente e sala pronta depois', () => {
@@ -159,9 +216,10 @@ test('Enfermaria: leito, remédio, diagnóstico só no leve, Resiliente e sala p
   staff().injure('beto_lima', NOW, 'light');
   staff().injure('leo_barreto', NOW, 'light');
   assert.deepEqual([left('ana_prado'), left('beto_lima'), left('leo_barreto')], [30, 15, 13.5]);
-  build('infirmary', { beds: 3, medicine: 2, diagnosis: 2 });
+  build('infirmary', { beds: 7, medicine: 4, diagnosis: 4 });
   staff().advanceStaff(NOW);
-  assert.deepEqual([left('ana_prado'), left('beto_lima'), left('leo_barreto')], [15, 6, 5.4]);
+  const beds = 1 - EQUIPMENT.beds.bonus!.values[6];
+  [15, 6, 5.4].forEach((minutes, i) => assert.ok(Math.abs(left(['ana_prado', 'beto_lima', 'leo_barreto'][i]) - minutes * beds) < 1e-3));
   assert.equal(staff().train('ana_prado', NOW).ok, false);
 });
 
@@ -182,9 +240,9 @@ test('barra da pausa e do treino vai de 0 a 1 no tempo da sala', () => {
   assert.ok(staff().rest('ana_prado', NOW).ok);
   const progress = (minutes: number) => Number(staffProgress(member('ana_prado'), NOW + minutes * MIN).toFixed(3));
   assert.deepEqual([progress(0), progress(2.5), progress(5)], [0, 0.5, 1], 'à mesa: 5 min');
-  build('gym', { weights: 2 });
+  build('gym', { weights: 4 });
   assert.ok(staff().train('beto_lima', NOW).ok);
-  assert.equal(staffProgress(member('beto_lima'), NOW + MIN), 0.5, 'nível 2: sessão de 2 min');
+  assert.equal(staffProgress(member('beto_lima'), NOW + MIN), 0.5, 'nível 4: sessão de 2 min');
 });
 
 test('save guarda níveis e sessões; nível inválido e save anterior são aceitos', () => {
@@ -195,7 +253,7 @@ test('save guarda níveis e sessões; nível inválido e save anterior são acei
   applySave(parseSave(JSON.stringify(before)));
   assert.deepEqual(snapshot(), before);
   const raw = JSON.parse(JSON.stringify(before));
-  raw.slots.slot_1.levels = { beds: 9, medicine: 3, coffee: 2 };
+  raw.slots.slot_1.levels = { beds: 11, medicine: 3, coffee: 2 };
   for (const key of ['assisted', 'boost', 'injury']) delete raw.staff.members.ana_prado[key];
   const save = parseSave(JSON.stringify(raw))!;
   assert.deepEqual(save.slots.slot_1!.levels, { medicine: 3 });

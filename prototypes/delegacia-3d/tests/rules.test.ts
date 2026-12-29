@@ -16,7 +16,7 @@ import { useGameStore } from '../src/store/gameStore.ts';
 import { hasRoom, useMapStore } from '../src/store/mapStore.ts';
 import { adsLeft, useMonetizationStore } from '../src/store/monetizationStore.ts';
 import { evolutionQuote, newMember, salaryOf, strengthOf, useStaffStore } from '../src/store/staffStore.ts';
-import { buildCost, buildProgress, buildRoom, demolishRoom, finishBuildWithGems, refundOf, speedBuildWithAd } from '../src/systems/construction.ts';
+import { buildCost, buildProgress, buildRoom, demolishRoom, finishBuildWithGems, speedBuildWithAd } from '../src/systems/construction.ts';
 import { advanceAll } from '../src/systems/gameClock.ts';
 import { useWantedStore } from '../src/store/wantedStore.ts';
 import { applySave, snapshot } from '../src/systems/persistence.ts';
@@ -78,15 +78,15 @@ test('gemas terminam a obra e anúncio corta metade do tempo', () => {
 });
 
 test('barra da obra acompanha o tempo e não passa dos limites', () => {
-  const readyAt = NOW + 2 * MIN; // a Academia leva 2 min
-  assert.deepEqual([-1, 0, 1, 2, 9].map((m) => buildProgress('gym', readyAt, NOW + m * MIN)), [0, 0, 0.5, 1, 1]);
+  const readyAt = NOW + 2 * MIN;
+  assert.deepEqual([-1, 0, 1, 2, 9].map((m) => buildProgress(2, readyAt, NOW + m * MIN)), [0, 0, 0.5, 1, 1]);
 });
 
 test('demolir devolve metade da sala, guarda o terreno e permite outra sala', () => {
   map().setSlot('slot_1', { owned: true, room: 'gym', readyAt: null });
   const money = game().money;
   assert.ok(demolishRoom('slot_1').ok);
-  assert.equal(game().money, money + refundOf('gym'));
+  assert.equal(game().money, money + SUPPORT_ROOMS.gym.cost / 2);
   assert.equal(demolishRoom('slot_1').ok, false, 'não devolve duas vezes');
   assert.equal(buildCost(slot(), 'kitchen'), SUPPORT_ROOMS.kitchen.cost, 'terreno já pago');
 });

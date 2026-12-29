@@ -51,12 +51,12 @@ test('cada sala tem o seu lugar: não vai para outro slot, e nenhuma outra entra
 });
 
 test('comprar pede nível de chefe, cobra terreno mais sala e abre no fim da obra; não se demole', () => {
-  useGameStore.setState({ money: 15_000, reputation: 0 });
-  assert.match((buildRoom('slot_radio', 'radio_center', AT, NOW) as { reason: string }).reason, /nível 3/);
-  useGameStore.setState({ reputation: reputationForChief(3) });
+  useGameStore.setState({ money: 5_200_000, reputation: 0 });
+  assert.match((buildRoom('slot_radio', 'radio_center', AT, NOW) as { reason: string }).reason, /nível 5/);
+  useGameStore.setState({ reputation: reputationForChief(5) });
   assert.ok(buildRoom('slot_radio', 'radio_center', AT, NOW).ok);
   assert.equal(game().money, 0);
-  useMapStore.getState().finishBuilds(NOW + 4 * MIN);
+  useMapStore.getState().finishBuilds(NOW + 60 * MIN);
   assert.ok(hasRoom('radio_center'));
   assert.equal(demolishRoom('slot_radio').ok, false);
   assert.ok(hasRoom('radio_center'));
@@ -86,7 +86,7 @@ test('o atendente assume o chamado tranquilo que venceu; o perigoso e a falta da
 });
 
 test('mesmo com tudo no máximo, o atendente rende menos que despachar', () => {
-  open('radio_center', 3);
+  open('radio_center', 10);
   useStaffStore.setState((s) => ({ members: { ...s.members, xavier_falcao: { ...s.members.xavier_falcao, stars: 5 } } }));
   lead('radio_center');
   assert.ok(attendantShare() > 0.8 && attendantShare() < 1, String(attendantShare()));
@@ -94,7 +94,7 @@ test('mesmo com tudo no máximo, o atendente rende menos que despachar', () => {
 
 test('linhas telefônicas e mapa da cidade encurtam a espera e o chamado', () => {
   const before = callMinutes('phone_scam', null, ['ana_prado']);
-  open('radio_center', 3);
+  open('radio_center', 7);
   callInterval().forEach((m, i) => near(m, [CALL_RULES.minInterval, CALL_RULES.maxInterval][i] * 0.8));
   near(callMinutes('phone_scam', null, ['ana_prado']), before * 0.85);
 });
@@ -107,7 +107,7 @@ test('detetives: mais pistas, interrogatório, investigação e prêmio', () => 
   const read = () => [clueChance(), successChance(ask, 1, ['ana_prado'], null), stepMinutes(look, ['ana_prado'], null), stepMinutes(raid, ['ana_prado'], null)];
   const [clue, chance, time, raidTime] = read();
   assert.equal(clue, CASE_RULES.clueChance);
-  open('detectives', 2);
+  open('detectives', 4);
   const after = read();
   near(after[0], 0.7);
   near(after[1], chance + 0.08);
@@ -121,7 +121,7 @@ test('detetives: mais pistas, interrogatório, investigação e prêmio', () => 
 test('cofre de provas soma chance em todo tipo de etapa que pode falhar', () => {
   const step = { ...CASES[0].steps[0], difficulty: 25 };
   const chance = successChance(step, 1, ['ana_prado'], null);
-  open('evidence', 3);
+  open('evidence', 7);
   near(successChance(step, 1, ['ana_prado'], null), chance + 0.08);
 });
 

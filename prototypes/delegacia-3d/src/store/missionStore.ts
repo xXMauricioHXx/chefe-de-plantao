@@ -1,7 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { create } from 'zustand';
 import { BED_COSTS, chiefLevel } from '../config/economy.ts';
-import { EQUIPMENT, EQUIPMENT_IDS, equipmentIn, type EquipmentId } from '../config/equipment.ts';
+import { EQUIPMENT, EQUIPMENT_IDS, EQUIPMENT_MAX, equipmentIn, type EquipmentId } from '../config/equipment.ts';
 import {
   findMission, MISSION_CATEGORIES, MISSIONS, REPEATABLES, repeatMission, type MissionConfig, type MissionType,
 } from '../config/missions.ts';
@@ -110,11 +110,11 @@ function possible(mission: Pick<MissionConfig, 'type' | 'target' | 'zoneId' | 'e
     case 'build_support': return zones.filter((z) => z.slot && (z.slot.room || !missingRequirement(z, game))).length >= mission.target;
     case 'equipment_level': {
       const { cappedBy } = EQUIPMENT[mission.equipment!];
-      return equipmentAt(mission.equipment!, zones) >= mission.target - 1 && (!cappedBy || equipmentAt(cappedBy, zones) >= mission.target);
+      return equipmentAt(mission.equipment!, zones) >= 1 && (!cappedBy || equipmentAt(cappedBy, zones) >= mission.target);
     }
     case 'hire_staff': return Object.values(members).some((m) => !m.owned && HIRING[staffConfig(m.id).rarity].chiefLevel <= chiefLevel(game.reputation));
     case 'evolve_staff': return owned(members).some((m) => m.stars < 5);
-    case 'upgrade_equipment': return zones.some((z) => z.isUnlocked && z.slot?.room && equipmentIn(z.slot.room).some((id) => (z.slot!.levels?.[id] ?? 1) < 3));
+    case 'upgrade_equipment': return zones.some((z) => z.isUnlocked && z.slot?.room && equipmentIn(z.slot.room).some((id) => (z.slot!.levels?.[id] ?? 1) < EQUIPMENT_MAX));
     default: return true;
   }
 }

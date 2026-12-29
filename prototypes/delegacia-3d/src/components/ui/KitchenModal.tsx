@@ -3,6 +3,7 @@ import { STAFF_RULES } from '../../config/staff.ts';
 import { equipmentValue } from '../../store/mapStore.ts';
 import { kitchenFactor, useStaffStore } from '../../store/staffStore.ts';
 import { EquipmentPanel } from './EquipmentPanel.tsx';
+import { finePercent } from './labels.ts';
 import { SHEET_HEADING, type RoomModalProps } from './RoomSheet.tsx';
 import { Places, StaffRows } from './RoomStaff.tsx';
 import { countdown, useNow } from './useNow.ts';
@@ -23,7 +24,7 @@ export function KitchenModal(props: RoomModalProps) {
         ['chair', 'Cadeiras', `${seated}/${seats}`],
         ['wait', 'Na fila', String(resting.length - seated)],
         ['time', 'Descanso', time(kitchenFactor())],
-        ['bolt', 'Gasto', `-${Math.round((1 - equipmentValue('coffee', 1)) * 100)}%`],
+        ['bolt', 'Gasto', `-${finePercent(1 - equipmentValue('coffee', 1))}`],
       ]}
       extraTabs={[{
         id: 'rest',

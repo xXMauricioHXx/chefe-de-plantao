@@ -50,9 +50,9 @@ test('cada raridade só é liberada no nível de chefe dela', () => {
   for (const [rarity, { chiefLevel }] of Object.entries(HIRING) as [Rarity, { chiefLevel: number }][]) {
     if (chiefLevel === 1) continue;
     const { id } = STAFF.find((s) => s.rarity === rarity)!;
-    useGameStore.setState({ money: 1_000_000, reputation: reputationFor(chiefLevel) - 1 });
+    useGameStore.setState({ money: 1e9, reputation: reputationFor(chiefLevel) - 1 });
     assert.equal(staff().hire(id).ok, false, rarity);
-    assert.equal(game().money, 1_000_000);
+    assert.equal(game().money, 1e9);
     useGameStore.setState({ reputation: reputationFor(chiefLevel) });
     assert.ok(staff().hire(id).ok, rarity);
   }

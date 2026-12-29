@@ -77,6 +77,9 @@ const DECOR: Record<SupportRoomId, RoomDecor> = {
   detectives: { draw: detectiveDecor, sign: DETECTIVE_SIGN, over: 'detective_desks', signY: 1.66 },
 };
 
+/** Há três desenhos por equipamento: do nível 1, do 4 e do 7 em diante, os mesmos em que os lugares aumentam. */
+const lookOf = (level: number) => (level < 4 ? 1 : level < 7 ? 2 : 3);
+
 /** Centro de cada estação, repartindo a parede do fundo. Vale para qualquer tamanho de slot. */
 function stationsOf(zone: ZoneConfig) {
   const { xStart, xEnd, zStart } = zone.bounds;
@@ -88,7 +91,7 @@ function stationsOf(zone: ZoneConfig) {
   return ids.map((id) => {
     const x = left + (unit * width(id)) / 2;
     left += unit * width(id);
-    return { id, x, z: zStart + CONFIG.wall.thickness, level: zone.slot!.levels?.[id as EquipmentId] ?? 1 };
+    return { id, x, z: zStart + CONFIG.wall.thickness, level: lookOf(zone.slot!.levels?.[id as EquipmentId] ?? 1) };
   });
 }
 

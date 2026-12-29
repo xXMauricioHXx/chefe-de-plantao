@@ -15,7 +15,7 @@ import { useFleetStore } from '../src/store/fleetStore.ts';
 import { useMonetizationStore } from '../src/store/monetizationStore.ts';
 import { useStaffStore } from '../src/store/staffStore.ts';
 import { applySave, resetSave, SAVE_KEY, snapshot, startPersistence } from '../src/systems/persistence.ts';
-import { parseSave } from '../src/systems/saveFormat.ts';
+import { parseSave, SAVE_VERSION } from '../src/systems/saveFormat.ts';
 
 const fakeStorage = (text?: string) => {
   const items = new Map<string, string>(text === undefined ? [] : [[SAVE_KEY, text]]);
@@ -41,8 +41,8 @@ test('save da Fase 4 é convertido e restaura tudo, inclusive móveis, policiais
   stop();
   const { currentMissionIndex, currentMissionProgress, ...kept } = SAVE;
   assert.deepEqual(snapshot(), {
-    ...snapshot(), ...kept, version: 4, receptionLevel: 7, bookingLevel: 4, orderPoints: 0, xp: 0, unlockedZones: ['cells'],
-    slots: { slot_1: { owned: true, room: 'armory', readyAt: null } },
+    ...snapshot(), ...kept, version: SAVE_VERSION, receptionLevel: 7, bookingLevel: 4, orderPoints: 0, xp: 0, unlockedZones: ['cells'],
+    slots: { slot_1: { owned: true, room: 'armory', readyAt: null, paid: 1500 } },
   });
   const { tiles, zones } = useMapStore.getState();
   const [t] = COUNTERS[1].tiles;

@@ -2,7 +2,7 @@
 /** Formato do save: tipos, leitura segura e migração. Sem acesso ao jogo em andamento. */
 import { CALL_RULES, CALLS, type CallType } from '../config/calls.ts';
 import { CASES } from '../config/cases.ts';
-import { EQUIPMENT, equipmentIn } from '../config/equipment.ts';
+import { EQUIPMENT, EQUIPMENT_MAX, equipmentIn, type EquipmentId } from '../config/equipment.ts';
 import { BED_COSTS, BOOKING_MAX, CELL_IDS, RECEPTION_MAX, type BookingLevel, type ReceptionLevel } from '../config/economy.ts';
 import { itemsAtLevels, maxStep, ROOM_ITEM_IDS, type RoomItemSteps } from '../config/roomItems.ts';
 import { findMission, MISSION_CATEGORIES, MISSIONS } from '../config/missions.ts';
@@ -27,7 +27,7 @@ import type { SeizureData } from '../store/seizureStore.ts';
 import type { TutorialData } from '../store/tutorialStore.ts';
 import type { WantedData, WantedRecord } from '../store/wantedStore.ts';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 /** Parte que existe desde o formato 1. Se ela estiver ruim, o save inteiro é ignorado. */
 interface CoreSave extends Resources, Totals {
@@ -42,6 +42,8 @@ interface CoreSave extends Resources, Totals {
 export interface SaveData extends CoreSave {
   version: typeof SAVE_VERSION;
   slots: Partial<Record<SupportSlotId, SlotState>>;
+  /** Obras em andamento nas zonas sem slot: fim de cada uma (ms). */
+  works?: Partial<Record<ZoneId, number>>;
   /** Espaço vazio ou quebrado recebe uma missão nova. */
   missions: PartialMissionData;
   /** Partes novas: uma parte ausente ou quebrada recomeça sozinha, sem perder as outras. */
@@ -103,7 +105,40 @@ function readBeds(raw: unknown): Record<string, number> {
   }));
 }
 
-function readSlots(raw: unknown, oldZones: readonly unknown[]): SaveData['slots'] {
+const before = (version: unknown, format: number) => !isCount(version) || version < format;
+
+/** Preços até o formato 4: da sala e do nível 2 de cada equipamento; o nível 3 custava o triplo. Demolir devolve parte do que foi pago de verdade. */
+const OLD_ROOM_COST: Record<SupportRoomId, number> = { kitchen: 1000, armory: 1500, gym: 2000, infirmary: 2000, forensic_lab: 3000, radio_center: 5000, evidence: 10_000, detectives: 20_000 };
+const OLD_UPGRADE_COST: Record<EquipmentId, number> = {
+  coffee: 600, pantry: 500, tables: 800, punching_bag: 900, weights: 1000, treadmill: 800, workbench: 1200, vests: 1200, ammo_safe: 1000, research: 1500,
+  beds: 1200, medicine: 1000, diagnosis: 800, radio_console: 4000, phone_lines: 3000, city_map: 3000, shelves: 6000, seal_desk: 7000, evidence_locker: 8000,
+  clue_board: 15_000, profiles: 10_000, detective_desks: 12_000,
+};
+
+/** Equipamentos, melhorias em curso e valor pago de uma sala. Até o formato 4 eram 3 níveis: cada um vira o nível de hoje com o mesmo efeito. */
+function readEquipment(room: SupportRoomId, saved: Raw, version: unknown): Pick<SlotState, 'levels' | 'upgrades' | 'paid'> {
+  const ids = equipmentIn(room);
+  const raw = isObject(saved.levels) ? saved.levels : {};
+  if (before(version, 5)) {
+    const old = ids.flatMap((id): [EquipmentId, number][] => (isLevel(raw[id]) ? [[id, raw[id]]] : []));
+    return {
+      ...(isObject(saved.levels) && { levels: Object.fromEntries(old.map(([id, level]) => [id, OLD_LEVELS[level]])) }),
+      paid: OLD_ROOM_COST[room] + old.reduce((sum, [id, level]) => sum + OLD_UPGRADE_COST[id] * [0, 1, 4][level - 1], 0),
+    };
+  }
+  const levels = Object.fromEntries(ids.flatMap((id) => { const v = raw[id]; return isCount(v) && v >= 1 && v <= EQUIPMENT_MAX ? [[id, v]] : []; }));
+  const upgrades = Object.entries(isObject(saved.upgrades) ? saved.upgrades : {})
+    .filter(([id, time]) => ids.includes(id as EquipmentId) && isAmount(time) && (levels[id] ?? 1) < EQUIPMENT_MAX);
+  return {
+    ...(isObject(saved.levels) && { levels }), ...(upgrades.length > 0 && { upgrades: Object.fromEntries(upgrades) }), ...(isCount(saved.paid) && { paid: saved.paid }),
+  };
+}
+
+function readWorks(raw: unknown, bought: readonly unknown[]): NonNullable<SaveData['works']> {
+  return Object.fromEntries(ZONES.flatMap((z) => (z.buildMinutes && !bought.includes(z.id) && isObject(raw) && isAmount(raw[z.id]) ? [[z.id, raw[z.id]]] : [])));
+}
+
+function readSlots(raw: unknown, oldZones: readonly unknown[], version: unknown): SaveData['slots'] {
   const slots: SaveData['slots'] = {};
   const used = new Set<SupportRoomId>();
   for (const zone of ZONES) {
@@ -113,11 +148,9 @@ function readSlots(raw: unknown, oldZones: readonly unknown[]): SaveData['slots'
     if (isObject(saved) && saved.owned === true && isTime(saved.readyAt)) {
       const room = isText(saved.room) && Object.hasOwn(SUPPORT_ROOMS, saved.room) && roomFits(zone, saved.room as SupportRoomId) && !used.has(saved.room as SupportRoomId) ? saved.room as SupportRoomId : null;
       if (room) used.add(room);
-      slots[id] = { owned: true, room, readyAt: room ? saved.readyAt : null };
-      const { levels } = saved;
-      if (room && isObject(levels)) slots[id].levels = Object.fromEntries(equipmentIn(room).filter((e) => isLevel(levels[e])).map((e) => [e, levels[e]]));
+      slots[id] = { owned: true, room, readyAt: room ? saved.readyAt : null, ...(room && readEquipment(room, saved, version)) };
     } else if (oldZones.some((old) => isText(old) && OLD_ZONES[old] === id)) {
-      slots[id] = { owned: true, room: zone.defaultRoom ?? null, readyAt: null };
+      slots[id] = { owned: true, room: zone.defaultRoom ?? null, readyAt: null, ...(zone.defaultRoom && { paid: OLD_ROOM_COST[zone.defaultRoom] }) };
     }
   }
   return slots;
@@ -234,6 +267,14 @@ function readMissions(d: Raw, { served, transferred }: Pick<Totals, 'served' | '
   };
 }
 
+/** Na mudança para 10 níveis de equipamento, os que o jogador já tinha não pagam os prêmios novos, que são bem maiores. A missão em curso continua valendo. */
+function withoutOldPrizes(missions: PartialMissionData, slots: SaveData['slots']): PartialMissionData {
+  const levels: Partial<Record<EquipmentId, number>> = Object.assign({}, ...Object.values(slots).map((slot) => slot.levels));
+  const active = missions.activeMissions.map((m) => m?.id);
+  const had = MISSIONS.filter((m) => m.equipment && m.target <= (levels[m.equipment] ?? 1) && !missions.completed.includes(m.id) && !active.includes(m.id));
+  return { ...missions, completed: [...missions.completed, ...had.map((m) => m.id)] };
+}
+
 /** Item por item: um quebrado, ou que saiu do jogo, some sem levar os outros. */
 function readSeizures(raw: unknown): SaveData['seizures'] {
   if (!isObject(raw) || !Array.isArray(raw.items) || !isCount(raw.nextId)) return undefined;
@@ -270,6 +311,7 @@ export function parseSave(text: string | null): SaveData | null {
   const bookingLevel = readLevel(d.bookingLevel, d.version, BOOKING_MAX);
   if (!isCount(money) || !isCount(gems) || !isCount(reputation) || !isCount(served) || !isCount(transferred)
     || receptionLevel === null || bookingLevel === null || !Array.isArray(unlockedZones)) return null;
+  const slots = readSlots(d.slots, unlockedZones, d.version);
   return {
     version: SAVE_VERSION,
     money, gems, reputation, served, transferred, receptionLevel, bookingLevel, roomItems: readRoomItems(d.roomItems, itemsAtLevels(receptionLevel, bookingLevel)), beds: readBeds(d.beds),
@@ -279,8 +321,9 @@ export function parseSave(text: string | null): SaveData | null {
     xp: isCount(d.xp) ? d.xp : 0,
     // Uma sala que saiu do jogo é ignorada, sem perder o resto do progresso.
     unlockedZones: ZONES.filter((z) => !z.slot && unlockedZones.includes(z.id)).map((z) => z.id),
-    slots: readSlots(d.slots, unlockedZones),
-    missions: readMissions(d, { served, transferred }),
+    slots,
+    works: readWorks(d.works, unlockedZones),
+    missions: before(d.version, 5) ? withoutOldPrizes(readMissions(d, { served, transferred }), slots) : readMissions(d, { served, transferred }),
     staff: readStaff(d.staff), fleet: readFleet(d.fleet), dispatch: readDispatch(d.dispatch), cases: readCases(d.cases), wanted: readWanted(d), seizures: readSeizures(d.seizures), ads: readAds(d.ads), offline: readOffline(d.offline), tutorial: readTutorial(d.tutorial),
     ...(isAmount(d.savedAt) && { savedAt: d.savedAt }),
   };

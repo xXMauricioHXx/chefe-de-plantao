@@ -168,7 +168,7 @@ export function updateDetainee(npc: Npc, dt: number) {
       const { duration, reward } = BOOKING_LEVELS[game.bookingLevel];
       npc.progress += dt / (duration * (1 - leadBuff('booking')));
       if (npc.progress < 1) return;
-      game.earn(reward, 0, npc, 'booking');
+      game.earn(reward, npc, 'booking');
       game.releaseSlots(npc.id, 'booking');
       startEscort(npc.partner!, npc, 'escorted_to_cell');
       return;

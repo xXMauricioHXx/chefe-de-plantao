@@ -17,7 +17,7 @@ export function CellsModal({ onClose }: { onClose: () => void }) {
   const slots = useGameStore((s) => s.slots);
   const bookingLevel = useGameStore((s) => s.bookingLevel);
   const addBed = useGameStore((s) => s.addBed);
-  const { money, reputation } = transferGain(useStaffStore(() => leadBuff('cells')), bookingLevel);
+  const money = transferGain(useStaffStore(() => leadBuff('cells')), bookingLevel);
   const open = openCells(zones);
   const total = totalBeds(beds, zones);
   const busy = slots.filter((s) => CELL_BEDS.has(s.id) && s.occupiedByNpcId).length;
@@ -41,7 +41,7 @@ export function CellsModal({ onClose }: { onClose: () => void }) {
         ['cell', 'Ocupação', `${busy}/${total}`],
         ['time', 'Detenção', seconds(CUSTODY.jailDuration)],
         ['cash', 'Transferência', compactDollars(money, 10_000)],
-        ['reputation', 'Reputação', `+${reputation}`],
+        ['bed', 'Camas', `${total}/${most}`],
       ]}
       info={(
         <>

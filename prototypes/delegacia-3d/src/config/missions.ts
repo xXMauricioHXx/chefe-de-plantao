@@ -24,6 +24,7 @@ export const roomOfPart = (part: RoomPartId) => (part.startsWith('reception') ? 
 
 export interface MissionReward {
   money: number;
+  /** Só chamados e patrulhas dão; as outras pagam só dinheiro. */
   reputation: number;
   /** Quase nunca: gemas são a moeda comprada com dinheiro real. Ver MISSION_GEM_BUDGET. */
   gems?: number;
@@ -61,83 +62,92 @@ const roomPart = (part: RoomPartId, ...rest: [id: string, title: string, target:
   return { ...growth(id, title, 'room_part', target, money, reputation), part };
 };
 
-/** Um equipamento por missão, nos níveis 2 e 3, do mais barato ao mais caro. O prêmio é uma parte do preço da melhoria. */
-const equipmentMissions = EQUIPMENT_IDS.flatMap((equipment) => {
+/** Missão e o preço do que ela pede: define a ordem na fila. */
+interface Priced { cost: number; mission: MissionConfig }
+/** Parte do preço que volta como prêmio. */
+const share = (cost: number) => Math.round(cost * 0.15);
+
+/** Níveis pedidos de cada equipamento. */
+const EQUIPMENT_TARGETS = [2, 3, 5, 8, 10];
+/** Os níveis 2 e 3 têm o id de sempre, que está nos saves; os outros não podem repetir `beds_8` e `beds_10`, das camas das celas. */
+export const equipmentMissionId = (equipment: EquipmentId, level: number) => `${equipment}_${level > 3 ? 'nv' : ''}${level}`;
+/** Um equipamento por missão. O prêmio é uma parte do preço dos níveis desde a missão anterior. */
+const equipmentMissions = (): Priced[] => EQUIPMENT_IDS.flatMap((equipment) => {
   const { name, room, costs } = EQUIPMENT[equipment];
-  return costs.map((cost, i) => ({
-    cost, mission: { ...growth(`${equipment}_${i + 2}`, `${SUPPORT_ROOMS[room].name}: ${name} no nível ${i + 2}`, 'equipment_level', i + 2, Math.round(cost * 0.3), 4 + 2 * i), equipment },
-  }));
-}).sort((a, b) => a.cost - b.cost);
-const equipmentBetween = (from: number, to: number) => equipmentMissions.filter(({ cost }) => cost > from && cost <= to).map(({ mission }) => mission);
+  return EQUIPMENT_TARGETS.map((level, i) => {
+    const spent = costs.slice((EQUIPMENT_TARGETS[i - 1] ?? 1) - 1, level - 1).reduce((a, b) => a + b, 0);
+    return { cost: costs[level - 2], mission: { ...growth(equipmentMissionId(equipment, level), `${SUPPORT_ROOMS[room].name}: ${name} no nível ${level}`, 'equipment_level', level, share(spent), 0), equipment } };
+  });
+});
 
 /** Do nível 12 ao último, de dois em dois, uma missão por sala, alternando a sala inteira e os itens dela. O prêmio é uma parte do preço do nível pedido. */
-function lateGrowth() {
-  const share = (cost: number) => Math.round(cost * 0.15);
-  return Array.from({ length: (RECEPTION_MAX - 10) / 2 }, (_, i) => 12 + 2 * i).flatMap((level) => {
-    const [reception, booking] = [share(RECEPTION_LEVELS[level].upgradeCost), share(BOOKING_LEVELS[level].upgradeCost)];
-    const { oldLevels, count } = ROOM_ITEMS.booking_officers;
-    const officer = (oldLevels as readonly number[]).indexOf(level) + 1;
-    const item = level % 4 === 2;
-    return [
-      item ? roomPart('reception_equipment', `reception_${level}`, `Recepção: equipamentos no nível ${level}`, level, reception, 30 + level)
-        : growth(`reception_${level}`, `Recepção no nível ${level}`, 'upgrade_reception', level, reception, 30 + level),
-      // O preço de cada um dos últimos policiais segue o destes níveis.
-      officer ? roomPart('booking_officers', `booking_${level}`, `Fichamento: ter ${count(officer)} policiais`, count(officer), booking, 30 + level)
-        : item ? roomPart('booking_equipment', `booking_${level}`, `Fichamento: equipamentos no nível ${level}`, level, booking, 30 + level)
-          : growth(`booking_${level}`, `Fichamento no nível ${level}`, 'upgrade_booking', level, booking, 30 + level),
-    ];
-  });
-}
+const lateGrowth = (): Priced[] => Array.from({ length: (RECEPTION_MAX - 10) / 2 }, (_, i) => 12 + 2 * i).flatMap((level) => {
+  const [reception, booking] = [RECEPTION_LEVELS[level].upgradeCost, BOOKING_LEVELS[level].upgradeCost];
+  const { oldLevels, count, costs } = ROOM_ITEMS.booking_officers;
+  const officer = (oldLevels as readonly number[]).indexOf(level) + 1;
+  const item = level % 4 === 2;
+  return [
+    { cost: reception, mission: item ? roomPart('reception_equipment', `reception_${level}`, `Recepção: equipamentos no nível ${level}`, level, share(reception), 0)
+      : growth(`reception_${level}`, `Recepção no nível ${level}`, 'upgrade_reception', level, share(reception), 0) },
+    officer ? { cost: costs[officer - 2], mission: roomPart('booking_officers', `booking_${level}`, `Fichamento: ter ${count(officer)} policiais`, count(officer), share(costs[officer - 2]), 0) }
+      : { cost: booking, mission: item ? roomPart('booking_equipment', `booking_${level}`, `Fichamento: equipamentos no nível ${level}`, level, share(booking), 0)
+        : growth(`booking_${level}`, `Fichamento no nível ${level}`, 'upgrade_booking', level, share(booking), 0) },
+  ];
+});
+
+/** Compras maiores: preço do que falta comprar para cumprir cada uma. */
+const bigGrowth = (): Priced[] => [
+  { cost: 50_000, mission: roomPart('reception_desks', 'reception_10', 'Recepção: ter 3 balcões', 3, 10_000, 0) },
+  { cost: 90_000, mission: roomPart('booking_desks', 'booking_10', 'Fichamento: ter 3 mesas', 3, 15_000, 0) },
+  // Depende de fichas, que demoram: mais cedo, segurava a fila por 25 min.
+  { cost: 150_000, mission: growth('evolve_1', 'Evoluir um funcionário', 'evolve_staff', 1, 20_000, 0) },
+  { cost: 2_000_000, mission: growth('interrogation', 'Construir o Interrogatório', 'unlock_zone', 1, 300_000, 0, {}, 'interrogation') },
+  { cost: 3_500_000, mission: growth('beds_8', 'Ter 8 camas nas celas', 'add_beds', 8, 700_000, 0) },
+  { cost: 6_800_000, mission: growth('build_3', 'Ter três salas de apoio', 'build_support', 3, 1_000_000, 0) },
+  { cost: 9_800_000, mission: growth('cells_4_5', 'Construir as Celas 4 e 5', 'unlock_zone', 1, 1_500_000, 0, { gems: 5 }, 'cells_south') },
+  { cost: 10_000_000, mission: growth('beds_10', 'Ter 10 camas nas celas', 'add_beds', 10, 900_000, 0) },
+  { cost: 33_000_000, mission: growth('beds_15', 'Ter 15 camas nas celas', 'add_beds', 15, 9_000_000, 0) },
+];
+
+/** Do mais barato ao mais caro. */
+const pricedGrowth = () => [...bigGrowth(), ...equipmentMissions(), ...lateGrowth()].sort((a, b) => a.cost - b.cost).map(({ mission }) => mission);
 
 /** Uma fila por categoria, em ordem. O save guarda os ids: dá para inserir em qualquer lugar, mas não para renomear. */
 export const MISSIONS: readonly MissionConfig[] = [
-  economy('citizens_1', 'Atender civis', 'serve_citizens', 5, 150, 3),
-  economy('earn_1', 'Arrecadar dinheiro', 'earn_money', 1000, 250, 4),
-  economy('citizens_2', 'Atender civis', 'serve_citizens', 15, 600, 5),
-  economy('earn_2', 'Arrecadar dinheiro', 'earn_money', 5000, 800, 8),
-  economy('citizens_3', 'Atender civis', 'serve_citizens', 60, 1500, 10),
-  economy('earn_3', 'Arrecadar dinheiro', 'earn_money', 20_000, 2500, 15),
-  economy('citizens_4', 'Atender civis', 'serve_citizens', 200, 4000, 20),
-  economy('earn_4', 'Arrecadar dinheiro', 'earn_money', 80_000, 8000, 25),
+  economy('citizens_1', 'Atender civis', 'serve_citizens', 5, 150, 0),
+  economy('earn_1', 'Arrecadar dinheiro', 'earn_money', 1000, 250, 0),
+  economy('citizens_2', 'Atender civis', 'serve_citizens', 15, 600, 0),
+  economy('earn_2', 'Arrecadar dinheiro', 'earn_money', 5000, 800, 0),
+  economy('citizens_3', 'Atender civis', 'serve_citizens', 60, 1500, 0),
+  economy('earn_3', 'Arrecadar dinheiro', 'earn_money', 20_000, 2500, 0),
+  economy('citizens_4', 'Atender civis', 'serve_citizens', 200, 4000, 0),
+  economy('earn_4', 'Arrecadar dinheiro', 'earn_money', 80_000, 8000, 0),
 
-  policing('detainees_1', 'Processar detentos', 'process_detainees', 2, 250, 4),
+  policing('detainees_1', 'Processar detentos', 'process_detainees', 2, 250, 0),
   policing('calls_1', 'Concluir um chamado simples', 'complete_calls', 1, 200, 5),
   policing('patrols_1', 'Finalizar uma patrulha', 'complete_patrols', 1, 300, 5),
-  policing('detainees_2', 'Processar detentos', 'process_detainees', 10, 600, 8),
+  policing('detainees_2', 'Processar detentos', 'process_detainees', 10, 600, 0),
   policing('calls_2', 'Concluir chamados simples', 'complete_calls', 3, 800, 10, { wildcards: 2 }),
   policing('patrols_2', 'Finalizar patrulhas', 'complete_patrols', 3, 1000, 10),
-  policing('detainees_3', 'Processar detentos', 'process_detainees', 30, 3000, 15, { gems: 10 }),
+  policing('detainees_3', 'Processar detentos', 'process_detainees', 30, 3000, 0, { gems: 10 }),
   policing('calls_3', 'Concluir chamados simples', 'complete_calls', 5, 2500, 20, { wildcards: 3 }),
   policing('patrols_3', 'Finalizar patrulhas', 'complete_patrols', 8, 3000, 20),
 
   // Celas vêm antes do fichamento: com uma cela só, melhorá-lo quase não rende.
-  growth('reception_3', 'Recepção no nível 3', 'upgrade_reception', 3, 300, 4),
-  growth('cells_2_3', 'Construir as Celas 2 e 3', 'unlock_zone', 1, 500, 5, { gems: 5 }, 'cells'),
-  growth('booking_3', 'Fichamento no nível 3', 'upgrade_booking', 3, 600, 5),
-  growth('beds_4', 'Pôr uma cama extra em uma cela', 'add_beds', 4, 1000, 8),
-  growth('hire_1', 'Contratar um funcionário', 'hire_staff', 1, 500, 5),
-  roomPart('booking_officers', 'booking_officers_3', 'Fichamento: ter 3 policiais', 3, 600, 5),
-  roomPart('reception_equipment', 'reception_5', 'Recepção: equipamentos no nível 5', 5, 800, 8),
-  growth('build_1', 'Construir uma sala de apoio', 'build_support', 1, 800, 10),
-  roomPart('booking_equipment', 'booking_5', 'Fichamento: equipamentos no nível 5', 5, 1800, 8),
-  ...equipmentBetween(0, 1500),
-  growth('interrogation', 'Construir o Interrogatório', 'unlock_zone', 1, 1500, 15, {}, 'interrogation'),
-  growth('cells_4_5', 'Construir as Celas 4 e 5', 'unlock_zone', 1, 2500, 15, { gems: 5 }, 'cells_south'),
-  roomPart('reception_desks', 'reception_7', 'Recepção: ter 2 balcões', 2, 2500, 15),
+  growth('reception_3', 'Recepção no nível 3', 'upgrade_reception', 3, 300, 0),
+  growth('cells_2_3', 'Construir as Celas 2 e 3', 'unlock_zone', 1, 500, 0, { gems: 5 }, 'cells'),
+  growth('booking_3', 'Fichamento no nível 3', 'upgrade_booking', 3, 600, 0),
+  growth('beds_4', 'Pôr uma cama extra em uma cela', 'add_beds', 4, 1000, 0),
+  growth('build_1', 'Construir uma sala de apoio', 'build_support', 1, 800, 0),
+  roomPart('reception_equipment', 'reception_5', 'Recepção: equipamentos no nível 5', 5, 800, 0),
+  growth('hire_1', 'Contratar um funcionário', 'hire_staff', 1, 1500, 0),
+  roomPart('booking_officers', 'booking_officers_3', 'Fichamento: ter 3 policiais', 3, 600, 0),
+  roomPart('booking_equipment', 'booking_5', 'Fichamento: equipamentos no nível 5', 5, 1800, 0),
+  roomPart('reception_desks', 'reception_7', 'Recepção: ter 2 balcões', 2, 2500, 0),
   // Só depois do 2º balcão: com um só, mais cadeiras atrapalham.
-  roomPart('reception_seats', 'reception_seats_4', 'Recepção: ter 4 cadeiras', 4, 300, 5),
-  roomPart('booking_desks', 'booking_7', 'Fichamento: ter 2 mesas', 2, 5000, 15),
-  ...equipmentBetween(1500, 5000),
-  // Depende de fichas, que demoram: mais cedo, segurava a fila por 25 min.
-  growth('evolve_1', 'Evoluir um funcionário', 'evolve_staff', 1, 800, 10),
-  growth('beds_8', 'Ter 8 camas nas celas', 'add_beds', 8, 10_000, 20),
-  growth('build_3', 'Ter três salas de apoio', 'build_support', 3, 5000, 20),
-  roomPart('reception_desks', 'reception_10', 'Recepção: ter 3 balcões', 3, 10_000, 30),
-  roomPart('booking_desks', 'booking_10', 'Fichamento: ter 3 mesas', 3, 15_000, 30),
-  ...equipmentBetween(5000, Infinity),
-  growth('beds_10', 'Ter 10 camas nas celas', 'add_beds', 10, 60_000, 30),
-  ...lateGrowth(),
-  growth('beds_15', 'Ter 15 camas nas celas', 'add_beds', 15, 3_000_000, 100),
+  roomPart('reception_seats', 'reception_seats_4', 'Recepção: ter 4 cadeiras', 4, 300, 0),
+  roomPart('booking_desks', 'booking_7', 'Fichamento: ter 2 mesas', 2, 5000, 0),
+  ...pricedGrowth(),
 ];
 
 /** Depois da fila, a meta cresce até esta rodada. */
@@ -151,19 +161,19 @@ type Repeatable = Omit<MissionConfig, 'id' | 'category' | 'zoneId'> & { key: str
  */
 export const REPEATABLES: Record<MissionCategory, readonly Repeatable[]> = {
   economy: [
-    { key: 'citizens', title: 'Atender civis', type: 'serve_citizens', target: 150, reward: { money: 5000, reputation: 15 }, grows: 0.2 },
-    { key: 'earn', title: 'Arrecadar dinheiro', type: 'earn_money', target: 60_000, reward: { money: 6000, reputation: 15 }, grows: 0.2 },
+    { key: 'citizens', title: 'Atender civis', type: 'serve_citizens', target: 150, reward: { money: 5000, reputation: 0 }, grows: 0.2 },
+    { key: 'earn', title: 'Arrecadar dinheiro', type: 'earn_money', target: 60_000, reward: { money: 6000, reputation: 0 }, grows: 0.2 },
   ],
   policing: [
-    { key: 'calls', title: 'Concluir chamados simples', type: 'complete_calls', target: 3, reward: { money: 3000, reputation: 15 } },
-    { key: 'patrols', title: 'Finalizar patrulhas', type: 'complete_patrols', target: 4, reward: { money: 3000, reputation: 15 } },
-    { key: 'detainees', title: 'Processar detentos', type: 'process_detainees', target: 30, reward: { money: 5000, reputation: 15 }, grows: 0.2 },
+    { key: 'calls', title: 'Concluir chamados simples', type: 'complete_calls', target: 3, reward: { money: 3000, reputation: 3 } },
+    { key: 'patrols', title: 'Finalizar patrulhas', type: 'complete_patrols', target: 4, reward: { money: 3000, reputation: 3 } },
+    { key: 'detainees', title: 'Processar detentos', type: 'process_detainees', target: 30, reward: { money: 5000, reputation: 0 }, grows: 0.2 },
   ],
   growth: [
-    { key: 'equipment', title: 'Melhorar um equipamento de sala', type: 'upgrade_equipment', target: 1, reward: { money: 2000, reputation: 10 } },
-    { key: 'evolve', title: 'Evoluir um funcionário', type: 'evolve_staff', target: 1, reward: { money: 2000, reputation: 10 } },
-    { key: 'hire', title: 'Contratar um funcionário', type: 'hire_staff', target: 1, reward: { money: 2000, reputation: 10 } },
-    { key: 'reputation', title: 'Ganhar reputação', type: 'earn_reputation', target: 100, reward: { money: 4000, reputation: 10 } },
+    { key: 'equipment', title: 'Melhorar um equipamento de sala', type: 'upgrade_equipment', target: 1, reward: { money: 2000, reputation: 0 } },
+    { key: 'evolve', title: 'Evoluir um funcionário', type: 'evolve_staff', target: 1, reward: { money: 2000, reputation: 0 } },
+    { key: 'hire', title: 'Contratar um funcionário', type: 'hire_staff', target: 1, reward: { money: 2000, reputation: 0 } },
+    { key: 'reputation', title: 'Ganhar reputação', type: 'earn_reputation', target: 100, reward: { money: 4000, reputation: 0 } },
   ],
 };
 

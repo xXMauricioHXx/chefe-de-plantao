@@ -18,7 +18,7 @@ export const SHEET_HEADING = 'm-0 mb-1.5 flex justify-between text-xs font-bold 
 /** Linha discreta no rodapé. Demolir pede um segundo toque; o slot vazio volta a mostrar a escolha de sala. */
 export function Remodel({ zone }: { zone: ZoneConfig }) {
   const [error, setError] = useState<string | null>(null);
-  const { room, levels } = zone.slot!;
+  const { room } = zone.slot!;
   const lead = useStaffStore((s) => leadOf(room!, s.members));
   const { sure, onClick } = useConfirm(() => {
     const result = demolishRoom(zone.id as SupportSlotId);
@@ -27,7 +27,7 @@ export function Remodel({ zone }: { zone: ZoneConfig }) {
   return (
     <div className="flex items-center justify-between gap-2">
       <span role="status" className={`text-[11px] leading-4 ${error && !sure ? 'text-red-700' : 'text-slate-600'}`}>
-        {sure ? `As melhorias também saem${lead ? ' e o chefe fica livre' : ''}. O terreno continua seu.` : error ?? `Trocar sala (devolve ${dollars(refundOf(room!, levels))})`}
+        {sure ? `As melhorias também saem${lead ? ' e o chefe fica livre' : ''}. O terreno continua seu.` : error ?? `Trocar sala (devolve ${dollars(refundOf(zone.slot!))})`}
       </span>
       {/* after: alvo de toque maior que o desenho. */}
       <button onClick={() => { setError(null); onClick(); }}

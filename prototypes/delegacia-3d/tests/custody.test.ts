@@ -72,7 +72,7 @@ test('o primeiro detento passa por todos os estados e paga $30 e $120', () => {
   assert.equal(money.being_booked, ECONOMY.startMoney);
   assert.equal(money.escorted_to_cell, ECONOMY.startMoney + BOOKING_LEVELS[1].reward);
   assert.ok(game().transferred >= 1);
-  assert.ok(game().reputation >= CUSTODY.transferReputation);
+  assert.equal(game().reputation, 0, 'só dinheiro');
   assert.equal(npcs().some((n) => n.id === first), false);
   assert.equal(game().slots.some((s) => s.occupiedByNpcId === first), false, 'a cela ficou presa');
 });
@@ -203,6 +203,9 @@ test('as celas compradas entram em uso; trancadas, não', () => {
   game().resetGame();
   useGameStore.setState({ money: 1500 });
   game().buyZone('cells', { x: 21, z: 21 });
+  assert.deepEqual(take(), ['cell_1', undefined, undefined, undefined], 'em obra');
+  game().releaseSlots('a');
+  map().finishBuilds(Infinity);
   assert.deepEqual(take(), ['cell_1', 'cell_2', 'cell_3', undefined]);
 });
 

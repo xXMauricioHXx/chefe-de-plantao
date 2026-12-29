@@ -74,13 +74,13 @@ function MissionCard({ slot, status: { mission, progress, done }, onOpen }: { sl
           <span className="text-[#7fe07a]">{compactDollars(money)}</span>
           {gems > 0 && <span className="flex items-center"><GameIcon name="gem" label="Gemas" className="size-3" />{gems}</span>}
           {wildcards > 0 && <span className="flex items-center"><GameIcon name="wildcard" label="Fichas coringa" className="size-3" />{wildcards}</span>}
-          <span className="mission-rep">+{reputation} Rep</span>
+          {reputation > 0 && <span className="mission-rep">+{reputation} Rep</span>}
         </span>
       </div>
       {paid && (
         <span key={paid.id} className="popup pointer-events-none absolute inset-x-0 top-full z-10 mt-1 grid justify-items-center text-base leading-tight" onAnimationEnd={() => setPaid(null)}>
           <span>+{dollars(paid.reward.money)}</span>
-          <small className="text-xs text-[#ffd24a]">+{paid.reward.reputation} Rep{!!paid.reward.gems && <> <InlineIcon name="gem" label="Gemas" />{paid.reward.gems}</>}</small>
+          <small className="text-xs text-[#ffd24a]">{paid.reward.reputation > 0 && `+${paid.reward.reputation} Rep`}{!!paid.reward.gems && <> <InlineIcon name="gem" label="Gemas" />{paid.reward.gems}</>}</small>
         </span>
       )}
     </li>

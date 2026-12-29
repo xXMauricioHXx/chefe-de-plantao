@@ -1,18 +1,18 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-/** Obras nos slots de suporte: escolher, acelerar e demolir. */
+/** Obras: escolher a sala, melhorar equipamentos, acelerar e demolir. */
 import { endAfterAd, gemsToFinish } from '../config/monetization.ts';
-import { EQUIPMENT, EQUIPMENT_IDS, type EquipmentId, type EquipmentLevel } from '../config/equipment.ts';
+import { EQUIPMENT, EQUIPMENT_IDS, EQUIPMENT_MAX, upgradeMinutes, type EquipmentId, type EquipmentLevel } from '../config/equipment.ts';
 import { DEMOLISH_REFUND, SUPPORT_ROOM_IDS, SUPPORT_ROOMS, type SupportRoomId } from '../config/rooms.ts';
-import type { SlotState, SupportSlotId, TilePos, ZoneConfig } from '../config/zones.ts';
+import type { SlotState, SupportSlotId, TilePos, ZoneConfig, ZoneId } from '../config/zones.ts';
 import { minutes } from '../store/debugStore.ts';
-import { missingRequirement, useGameStore } from '../store/gameStore.ts';
+import { missingRequirement, useGameStore, worksBlocker } from '../store/gameStore.ts';
 import { equipmentLevel, roomFits, usedRooms, useMapStore } from '../store/mapStore.ts';
 import { useMissionStore } from '../store/missionStore.ts';
 import { useMonetizationStore } from '../store/monetizationStore.ts';
 import { useStaffStore } from '../store/staffStore.ts';
 import { fail, OK, type Result } from './result.ts';
 
-const zoneOf = (id: SupportSlotId) => useMapStore.getState().zones.find((z) => z.id === id)!;
+const zoneOf = (id: ZoneId) => useMapStore.getState().zones.find((z) => z.id === id)!;
 
 /** Terreno, se ainda não foi pago, mais a sala. */
 export const buildCost = (zone: ZoneConfig, room: SupportRoomId) => (zone.slot?.owned ? 0 : zone.unlockCost) + SUPPORT_ROOMS[room].cost;
@@ -27,30 +27,46 @@ export function lowestPrice(zone: ZoneConfig, zones: readonly ZoneConfig[]): num
   return prices.length > 0 ? Math.min(...prices) : null;
 }
 
-/** Metade do que a sala e as melhorias dela custaram. */
-export function refundOf(room: SupportRoomId, levels: SlotState['levels'] = {}) {
-  const upgrades = EQUIPMENT_IDS.reduce((sum, id) => sum + EQUIPMENT[id].costs.slice(0, (levels[id] ?? 1) - 1).reduce((a, b) => a + b, 0), 0);
-  return Math.floor((SUPPORT_ROOMS[room].cost + upgrades) * DEMOLISH_REFUND);
+/** Quanto a sala e as melhorias dela custaram. */
+const paidFor = ({ room, levels = {}, paid }: SlotState) =>
+  paid ?? (room ? SUPPORT_ROOMS[room].cost : 0) + EQUIPMENT_IDS.reduce((sum, id) => sum + EQUIPMENT[id].costs.slice(0, (levels[id] ?? 1) - 1).reduce((a, b) => a + b, 0), 0);
+
+/** Metade do que foi pago pela sala e pelas melhorias dela. */
+export const refundOf = (slot: SlotState) => Math.floor(paidFor(slot) * DEMOLISH_REFUND);
+
+const slotWith = (id: EquipmentId) => useMapStore.getState().zones.find((z) => z.isUnlocked && z.slot?.room === EQUIPMENT[id].room);
+
+/** Melhoria em andamento: nível a caminho e quando fica pronto. Null = nenhuma. */
+export function runningUpgrade(id: EquipmentId): { level: EquipmentLevel; readyAt: number } | null {
+  const readyAt = slotWith(id)?.slot!.upgrades?.[id];
+  return readyAt === undefined ? null : { level: equipmentLevel(id) + 1, readyAt };
 }
 
-/** Próxima melhoria: preço e o que a impede além do dinheiro. Null = nível máximo. */
-export function nextUpgrade(id: EquipmentId): { level: EquipmentLevel; cost: number; blockedBy: string | null } | null {
+/** Próxima melhoria: preço, minutos de obra e o que a impede além do dinheiro. Null = nível máximo. */
+export function nextUpgrade(id: EquipmentId): { level: EquipmentLevel; cost: number; minutes: number; blockedBy: string | null } | null {
   const level = equipmentLevel(id);
-  if (level === 0 || level === 3) return null;
+  if (level === 0 || level === EQUIPMENT_MAX) return null;
   const { costs, cappedBy } = EQUIPMENT[id];
-  const blocked = cappedBy && equipmentLevel(cappedBy) <= level;
-  return { level: (level + 1) as EquipmentLevel, cost: costs[level - 1], blockedBy: blocked ? `Requer ${EQUIPMENT[cappedBy].name} no nível ${level + 1}` : null };
+  const next = level + 1;
+  const time = upgradeMinutes(next);
+  const blockedBy = runningUpgrade(id) ? 'Melhoria em andamento'
+    : cappedBy && equipmentLevel(cappedBy) <= level ? `Requer ${EQUIPMENT[cappedBy].name} no nível ${next}`
+      : time > 0 ? worksBlocker(useMapStore.getState().zones) : null;
+  return { level: next, cost: costs[level - 1], minutes: time, blockedBy };
 }
 
-/** Melhora um equipamento na hora. */
-export function upgradeEquipment(id: EquipmentId): Result {
-  const zone = useMapStore.getState().zones.find((z) => z.isUnlocked && z.slot?.room === EQUIPMENT[id].room);
+/** Paga a melhoria de um equipamento. Até o nível 3 vale na hora; dali em diante leva tempo. */
+export function upgradeEquipment(id: EquipmentId, now = Date.now()): Result {
+  const zone = slotWith(id);
   if (!zone) return fail('Esta sala não está pronta.');
   const next = nextUpgrade(id);
   if (!next) return fail('Já está no nível máximo.');
   if (next.blockedBy) return fail(next.blockedBy);
   if (!useGameStore.getState().spend({ money: next.cost })) return fail('Dinheiro insuficiente.');
-  useMapStore.getState().setSlot(zone.id as SupportSlotId, { ...zone.slot!, levels: { ...zone.slot!.levels, [id]: next.level } });
+  const slot = { ...zone.slot!, paid: paidFor(zone.slot!) + next.cost };
+  useMapStore.getState().setSlot(zone.id as SupportSlotId, next.minutes > 0
+    ? { ...slot, upgrades: { ...slot.upgrades, [id]: now + minutes(next.minutes) } }
+    : { ...slot, levels: { ...slot.levels, [id]: next.level } });
   return OK;
 }
 
@@ -69,32 +85,49 @@ export function buildRoom(id: SupportSlotId, room: SupportRoomId, at: TilePos, n
   if (!availableRooms(zone, useMapStore.getState().zones).includes(room)) return fail(`A delegacia já tem ${SUPPORT_ROOMS[room].name}.`);
   const missing = missingRequirement(zone, game);
   if (missing) return fail(missing);
+  const busy = worksBlocker(useMapStore.getState().zones);
+  if (busy) return fail(busy);
   const cost = buildCost(zone, room);
   if (!game.spend({ money: cost })) return fail('Dinheiro insuficiente.');
   game.showSpend(cost, at);
-  useMapStore.getState().setSlot(id, { owned: true, room, readyAt: now + minutes(SUPPORT_ROOMS[room].buildMinutes) });
+  useMapStore.getState().setSlot(id, { owned: true, room, readyAt: now + minutes(SUPPORT_ROOMS[room].buildMinutes), paid: SUPPORT_ROOMS[room].cost });
   return OK;
 }
 
-/** Quanto da obra já passou, de 0 a 1. */
-export const buildProgress = (room: SupportRoomId, readyAt: number, now: number) =>
-  Math.min(1, Math.max(0, 1 - (readyAt - now) / minutes(SUPPORT_ROOMS[room].buildMinutes)));
+/** Fim da obra da zona, seja área ou slot. Null = sem obra. */
+export const workEnd = ({ slot, readyAt }: ZoneConfig) => slot?.readyAt ?? readyAt ?? null;
+/** Minutos que a obra da zona leva ao todo. */
+export const workMinutes = ({ slot, buildMinutes = 0 }: ZoneConfig) => (slot?.room ? SUPPORT_ROOMS[slot.room].buildMinutes : buildMinutes);
+
+/** Quanto já passou de uma obra de `total` minutos, de 0 a 1. */
+export const buildProgress = (total: number, readyAt: number, now: number) => Math.min(1, Math.max(0, 1 - (readyAt - now) / minutes(total)));
 
 /** Termina a obra agora, pagando em gemas pelo tempo que falta. */
-export function finishBuildWithGems(id: SupportSlotId, now = Date.now()): Result {
-  const { slot } = zoneOf(id);
-  if (!slot?.readyAt) return fail('Não há obra aqui.');
-  if (!useGameStore.getState().spend({ gems: gemsToFinish(slot.readyAt, now) })) return fail('Gemas insuficientes.');
-  useMapStore.getState().setSlot(id, { ...slot, readyAt: null });
+export function finishBuildWithGems(id: ZoneId, now = Date.now()): Result {
+  const end = workEnd(zoneOf(id));
+  if (end === null) return fail('Não há obra aqui.');
+  if (!useGameStore.getState().spend({ gems: gemsToFinish(end, now) })) return fail('Gemas insuficientes.');
+  useMapStore.getState().setWork(id, null);
+  return OK;
+}
+
+/** O mesmo para a melhoria de um equipamento. */
+export function finishUpgradeWithGems(id: EquipmentId, now = Date.now()): Result {
+  const zone = slotWith(id);
+  const running = runningUpgrade(id);
+  if (!zone || !running) return fail('Não há melhoria em andamento.');
+  if (!useGameStore.getState().spend({ gems: gemsToFinish(running.readyAt, now) })) return fail('Gemas insuficientes.');
+  const { upgrades: { [id]: _, ...others } = {}, ...slot } = zone.slot!;
+  useMapStore.getState().setSlot(zone.id as SupportSlotId, { ...slot, levels: { ...slot.levels, [id]: running.level }, ...(Object.keys(others).length > 0 && { upgrades: others }) });
   return OK;
 }
 
 /** Corta metade do tempo que falta. Chamar depois de o anúncio terminar. */
-export function speedBuildWithAd(id: SupportSlotId, now = Date.now()): Result {
-  const { slot } = zoneOf(id);
-  if (!slot?.readyAt) return fail('Não há obra aqui.');
+export function speedBuildWithAd(id: ZoneId, now = Date.now()): Result {
+  const end = workEnd(zoneOf(id));
+  if (end === null) return fail('Não há obra aqui.');
   if (!useMonetizationStore.getState().registerAd('speed_build', now)) return fail('Limite de anúncios de hoje atingido.');
-  useMapStore.getState().setSlot(id, { ...slot, readyAt: endAfterAd(slot.readyAt, now) });
+  useMapStore.getState().setWork(id, endAfterAd(end, now));
   return OK;
 }
 
@@ -104,10 +137,11 @@ export function demolishRoom(id: SupportSlotId): Result {
   if (!slot?.room) return fail('Não há sala para demolir.');
   if (fixedRoom) return fail('Esta sala tem lugar fixo.');
   if (slot.readyAt) return fail('Espere a obra terminar.');
+  if (slot.upgrades) return fail('Espere a melhoria terminar.');
   if (roomInUse(slot.room)) return fail('Há policiais usando a sala. Espere eles terminarem.');
   useStaffStore.getState().removeLead(slot.room);
   useMapStore.getState().setSlot(id, { owned: true, room: null, readyAt: null });
   useMissionStore.getState().refreshMissions();
-  useGameStore.getState().credit({ money: refundOf(slot.room, slot.levels) });
+  useGameStore.getState().credit({ money: refundOf(slot) });
   return OK;
 }

@@ -4,7 +4,10 @@ import { cellsIn } from '../../config/waypoints.ts';
 import type { TilePos, ZoneId } from '../../config/zones.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { useMapStore } from '../../store/mapStore.ts';
+import { BuildProgress } from './BuildProgress.tsx';
 import { BuyButton } from './BuyButton.tsx';
+import { duration } from './labels.ts';
+import { InlineIcon } from './GameIcon.tsx';
 import { GuideText } from './GuideModal.tsx';
 import { Modal } from './Modal.tsx';
 import { SupportSlotModal } from './SupportSlotModal.tsx';
@@ -18,6 +21,7 @@ export function ExpansionModal({ choice, onClose }: { choice: ZoneChoice; onClos
   const buyZone = useGameStore((s) => s.buyZone);
   if (!zone) return null;
   if (zone.slot) return <SupportSlotModal zone={zone} at={choice.at} onClose={onClose} />;
+  if (zone.readyAt) return <BuildProgress zone={zone} onClose={onClose} />;
   const cells = cellsIn(zone.id);
   return (
     <Modal sheet="tall" theme="works" icon="works" title={zone.name.toUpperCase()} detail={`Etapa ${zone.requiredStage}`} onClose={onClose}
@@ -29,6 +33,7 @@ export function ExpansionModal({ choice, onClose }: { choice: ZoneChoice; onClos
             <p className="m-0 mt-1.5 text-left font-semibold">{`Libera ${cells} vagas de cela.`}</p>
           </>
         ) : <GuideText id={zone.id as GuideId} />}
+        {!!zone.buildMinutes && <span className="mt-1.5 inline-block rounded-full bg-white px-2 text-[11px] leading-5 font-semibold"><InlineIcon name="time" />Obra: {duration(zone.buildMinutes * 60_000)}</span>}
       </div>
     </Modal>
   );

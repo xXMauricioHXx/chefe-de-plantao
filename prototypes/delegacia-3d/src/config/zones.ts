@@ -35,6 +35,10 @@ export interface SlotState {
   readyAt: number | null;
   /** Equipamentos melhorados da sala; os demais estão no nível 1. Some ao demolir. */
   levels?: Partial<Record<EquipmentId, EquipmentLevel>>;
+  /** Melhorias em andamento: fim de cada uma (ms, relógio real). Até lá, vale o nível atual. */
+  upgrades?: Partial<Record<EquipmentId, number>>;
+  /** Quanto foi pago pela sala e pelas melhorias; ausente = os preços de hoje. */
+  paid?: number;
 }
 
 export type ExpansionStage = 0 | 1 | 2 | 3 | 4;
@@ -64,6 +68,10 @@ export interface ZoneConfig {
   requiredStage: ExpansionStage;
   /** Preço. Em um slot, é o terreno, pago só na primeira obra. */
   unlockCost: number;
+  /** Tempo da obra de uma zona sem slot; ausente = abre na hora. Em um slot, vale o da sala. */
+  buildMinutes?: number;
+  /** Fim da obra de uma zona sem slot (ms, relógio real); null ou ausente = sem obra. */
+  readyAt?: number | null;
   /** Retângulo que envolve a zona. */
   bounds: Bounds;
   isUnlocked: boolean;
@@ -114,7 +122,7 @@ const BLUE_BAND = '#667c94';
 const CREAM = '#dfd8ca';
 const CELL = { floorColor: '#bcb2a2', wallColor: '#aa9f92', sideColors: { east: BRICK } };
 
-/** Custos provisórios, cobrados ao tocar na área trancada. */
+/** Preços, obras e níveis do chefe da tabela de ritmo: design/balance/ritmo-60-dias.md. */
 export const ZONES: readonly ZoneConfig[] = [
   // Sul
   { id: 'patio', kind: 'structure', name: 'Pátio', ...open, bounds: b(0, 24, 38, 46), floorColor: '#7f7972', walls: [], doors: [] },
@@ -142,7 +150,7 @@ export const ZONES: readonly ZoneConfig[] = [
   },
   // Custódia, a leste: Fichamento → passagem → corredor dos guardas → celas. A cela 1 e o caminho até ela já vêm abertos.
   {
-    id: 'cells', kind: 'essential', name: 'Celas 2 e 3', shortName: 'Celas', description: 'Mais duas celas para deter suspeitos.', ...locked(1, 1500), bounds: b(14, 24, 14, 30), ...CELL,
+    id: 'cells', kind: 'essential', name: 'Celas 2 e 3', shortName: 'Celas', description: 'Mais duas celas para deter suspeitos.', ...locked(1, 1500), buildMinutes: 2, bounds: b(14, 24, 14, 30), ...CELL,
     walls: ['north', 'west', 'east'],
     doors: [{ x: 14, z: 19 }, { x: 15, z: 18 }, { x: 18, z: 18 }, { x: 21, z: 18 }],
     innerWalls: [
@@ -159,7 +167,7 @@ export const ZONES: readonly ZoneConfig[] = [
     ],
   },
   {
-    id: 'cells_south', kind: 'essential', name: 'Celas 4 e 5', shortName: 'Celas', description: 'Mais duas celas, em frente às primeiras.', ...locked(3, 10000), bounds: b(18, 24, 21, 25), ...CELL,
+    id: 'cells_south', kind: 'essential', name: 'Celas 4 e 5', shortName: 'Celas', description: 'Mais duas celas, em frente às primeiras.', ...locked(3, 9_800_000), requirement: { chiefLevel: 8 }, buildMinutes: 120, bounds: b(18, 24, 21, 25), ...CELL,
     walls: ['east'], doors: [{ x: 18, z: 21 }, { x: 21, z: 21 }],
     innerWalls: [
       { kind: 'bars', bounds: b(18, 24, 21, 22) },
@@ -176,37 +184,37 @@ export const ZONES: readonly ZoneConfig[] = [
   {
     id: 'chief_office', kind: 'essential', name: 'Sala do Chefe', shortName: 'Chefe', description: 'Telefone e computador para chamados e casos.', ...open, ...westRoom(20), floorColor: '#a2755e', floorPattern: 'planks', floorRoughness: 0.6, wallColor: CREAM,
   },
-  { ...fixedSlot('slot_radio', 'radio_center', 'Central de Rádio', 'Central de Rádio', 2, 10_000, 3), ...westRoom(15) },
+  { ...fixedSlot('slot_radio', 'radio_center', 'Central de Rádio', 'Central de Rádio', 2, 3_500_000, 5), ...westRoom(15) },
   // Investigação, a oeste, longe da entrada pública
   {
-    id: 'interrogation', kind: 'essential', name: 'Interrogatório', description: 'Obtém provas e libera etapas dos casos especiais.', ...locked(2, 5000), ...westRoom(10), floorColor: '#6c6f78', wallColor: '#7f8583',
+    id: 'interrogation', kind: 'essential', name: 'Interrogatório', description: 'Obtém provas e libera etapas dos casos especiais.', ...locked(2, 2_000_000), requirement: { chiefLevel: 5 }, buildMinutes: 30, ...westRoom(10), floorColor: '#6c6f78', wallColor: '#7f8583',
   },
-  { ...fixedSlot('slot_detectives', 'detectives', 'Sala dos Detetives', 'Detetives', 3, 60_000, 5), ...westRoom(5) },
-  { ...fixedSlot('slot_evidence', 'evidence', 'Provas e Apreensões', 'Provas', 2, 30_000, 4), ...westRoom(0) },
+  { ...fixedSlot('slot_detectives', 'detectives', 'Sala dos Detetives', 'Detetives', 3, 14_000_000, 8), ...westRoom(5) },
+  { ...fixedSlot('slot_evidence', 'evidence', 'Provas e Apreensões', 'Provas', 2, 4_700_000, 5), ...westRoom(0) },
   // Espaços livres ao norte das celas
   {
-    id: 'slot_2', ...slotBase, ...locked(2, 6000), defaultRoom: 'forensic_lab',
+    id: 'slot_2', ...slotBase, ...locked(2, 4_500_000), requirement: { chiefLevel: 5 }, defaultRoom: 'forensic_lab',
     bounds: b(14, 24, 7, 14), wallColor: CREAM, sideColors: { east: BRICK },
     walls: ['north', 'west', 'east'], doors: [{ x: 14, z: 10 }],
   },
   {
-    id: 'slot_3', ...slotBase, ...locked(3, 25_000), defaultRoom: 'kitchen',
+    id: 'slot_3', ...slotBase, ...locked(3, 9_800_000), requirement: { chiefLevel: 8 }, defaultRoom: 'kitchen',
     bounds: b(14, 24, 0, 7), sideColors: { east: BRICK },
     walls: ['north', 'west', 'east'], doors: [{ x: 14, z: 3 }],
   },
   // Topo norte
   {
-    id: 'slot_4', ...slotBase, ...locked(4, 150_000), defaultRoom: 'gym',
+    id: 'slot_4', ...slotBase, ...locked(4, 24_000_000), requirement: { chiefLevel: 13 }, defaultRoom: 'gym',
     bounds: b(0, 8, -8, 0), sideColors: { west: BRICK, east: BLUE_BAND },
     walls: ['north', 'west', 'east'], doors: [{ x: 7, z: -2 }],
   },
   {
-    id: 'slot_5', ...slotBase, ...locked(4, 600_000), defaultRoom: 'infirmary',
+    id: 'slot_5', ...slotBase, ...locked(4, 35_000_000), requirement: { chiefLevel: 13 }, defaultRoom: 'infirmary',
     bounds: b(8, 16, -8, -3), wallColor: CREAM, sideColors: { south: BLUE_BAND },
     walls: ['north', 'south'], doors: [{ x: 11, z: -4 }, { x: 12, z: -4 }],
   },
   {
-    id: 'helipad', kind: 'special', name: 'Heliponto', description: 'Base para as operações especiais.', ...locked(4, 2_000_000), bounds: b(16, 24, -8, 0), floorColor: '#908c87', wallColor: '#9d8c7b', sideColors: { east: BRICK },
+    id: 'helipad', kind: 'special', name: 'Heliponto', description: 'Base para as operações especiais.', ...locked(4, 110_000_000), requirement: { chiefLevel: 18 }, buildMinutes: 720, bounds: b(16, 24, -8, 0), floorColor: '#908c87', wallColor: '#9d8c7b', sideColors: { east: BRICK },
     walls: ['north', 'west', 'east'], doors: [{ x: 16, z: -2 }],
   },
 ];

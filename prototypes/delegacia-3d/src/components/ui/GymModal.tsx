@@ -3,7 +3,7 @@ import { RARITIES, STAFF_RULES } from '../../config/staff.ts';
 import { equipmentValue } from '../../store/mapStore.ts';
 import { canTrainMore, leadBuff, staffConfig, strengthOf, trainingGain, trainingMinutes, useStaffStore, type StaffMember } from '../../store/staffStore.ts';
 import { EquipmentPanel } from './EquipmentPanel.tsx';
-import { decimal } from './labels.ts';
+import { decimal, finePercent } from './labels.ts';
 import { SHEET_HEADING, type RoomModalProps } from './RoomSheet.tsx';
 import { Occupants, StaffRows } from './RoomStaff.tsx';
 import { countdown, useNow } from './useNow.ts';
@@ -26,7 +26,7 @@ export function GymModal(props: RoomModalProps) {
         ['dumbbell', 'Treinando', String(training.length)],
         ['time', 'Sessão', countdown(trainingMinutes() * 60_000, 0)],
         ['strength', 'Força', `+${decimal(equipmentValue('punching_bag', 0) * (1 + leadBuff('gym')))}`],
-        ['treadmill', 'Operações', `-${Math.round(equipmentValue('treadmill', 0) * 100)}% tempo`],
+        ['treadmill', 'Tempo de ação', `-${finePercent(equipmentValue('treadmill', 0))}`],
       ]}
       extraTabs={[{
         id: 'training',

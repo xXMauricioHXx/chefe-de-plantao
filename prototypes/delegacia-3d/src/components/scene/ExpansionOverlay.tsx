@@ -9,7 +9,7 @@ import { currentReach, isAreaOpen, zoneAreas } from '../../store/grid.ts';
 import { SUPPORT_ROOMS } from '../../config/rooms.ts';
 import { missingRequirement, useGameStore } from '../../store/gameStore.ts';
 import { useMapStore } from '../../store/mapStore.ts';
-import { lowestPrice } from '../../systems/construction.ts';
+import { lowestPrice, workEnd } from '../../systems/construction.ts';
 import { InlineIcon } from '../ui/GameIcon.tsx';
 import { compactDollars } from '../ui/labels.ts';
 import { countdown, useNow } from '../ui/useNow.ts';
@@ -48,7 +48,7 @@ function LockedArea({ zone, area, highlighted, labels, onSelect }: LockedAreaPro
   const zones = useMapStore((s) => s.zones);
   const price = lowestPrice(zone, zones);
   const affordable = useGameStore((s) => price !== null && s.money >= price && !missingRequirement(zone, s));
-  const readyAt = zone.slot?.readyAt ?? null;
+  const readyAt = workEnd(zone);
   const now = useNow(readyAt !== null);
   const { bounds: b } = area;
   const boxes = useMemo(() => hoarding(b), [b]);
@@ -68,7 +68,7 @@ function LockedArea({ zone, area, highlighted, labels, onSelect }: LockedAreaPro
         <Html portal={labels} position={center} center pointerEvents="none" zIndexRange={[10, 1]}>
           <div data-tutorial-id={zone.id} className={highlighted ? 'lot highlighted' : 'lot'}>
             {readyAt !== null
-              ? <><InlineIcon name="works" />{SUPPORT_ROOMS[zone.slot!.room!].name} • {countdown(readyAt, now)}</>
+              ? <><InlineIcon name="works" />{zone.slot?.room ? SUPPORT_ROOMS[zone.slot.room].name : zone.shortName ?? zone.name} • {countdown(readyAt, now)}</>
               : <>{(zone.fixedRoom || zone.slot) && <InlineIcon name="lock" />}{zone.slot && !zone.fixedRoom ? 'Sala livre' : zone.shortName ?? zone.name} • <span className={affordable ? 'affordable' : undefined}>{compactDollars(price ?? 0)}</span></>}
           </div>
         </Html>

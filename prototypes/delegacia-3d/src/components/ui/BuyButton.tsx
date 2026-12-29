@@ -1,13 +1,15 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { BUTTON_LOOK } from './buttonLook.ts';
 import type { ZoneConfig } from '../../config/zones.ts';
-import { missingRequirement, useGameStore } from '../../store/gameStore.ts';
+import { useMapStore } from '../../store/mapStore.ts';
+import { missingRequirement, useGameStore, worksBlocker } from '../../store/gameStore.ts';
 import { dollars } from './labels.ts';
 
-/** O que falta para poder comprar: requisito primeiro, depois dinheiro. */
+/** O que falta para poder comprar: requisito, depois equipe de obra livre, depois dinheiro. */
 function useBlocker(zone: ZoneConfig, cost: number) {
   const game = useGameStore();
-  return missingRequirement(zone, game) ?? (game.money < cost ? `Faltam ${dollars(cost - game.money)}` : null);
+  const busy = useMapStore((s) => worksBlocker(s.zones));
+  return missingRequirement(zone, game) ?? busy ?? (game.money < cost ? `Faltam ${dollars(cost - game.money)}` : null);
 }
 
 /** Botão de preço para o rodapé de uma folha, com o motivo acima quando não dá. */
