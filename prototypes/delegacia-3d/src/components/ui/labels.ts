@@ -1,5 +1,6 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 /** Textos compartilhados pelos painéis de frota e chamados. */
+import type { DailyKind } from '../../config/daily.ts';
 import type { CallType, Reward } from '../../config/calls.ts';
 import type { ClueKind } from '../../config/cases.ts';
 import type { EquipmentId } from '../../config/equipment.ts';
@@ -157,6 +158,11 @@ export const EQUIPMENT_SHORT: Record<EquipmentId, string> = {
 const PART_LABEL: Record<RoomPartId, { icon: string; text: string }> = {
   reception_seats: { icon: 'item_chair', text: 'Cadeiras' }, reception_desks: { icon: 'item_counter', text: 'Balcões' }, reception_equipment: { icon: 'item_computer', text: 'Equip. Recepção' },
   booking_desks: { icon: 'item_files', text: 'Mesas Fichamento' }, booking_officers: { icon: 'officer', text: 'Policiais Fichamento' }, booking_equipment: { icon: 'item_computer', text: 'Equip. Fichamento' },
+};
+
+export const DAILY_ICON: Record<DailyKind, string> = {
+  serve: 'citizen', detainees: 'detainee', calls: 'item_phone', patrols: 'car_patrol', reputation: 'reputation',
+  cases: 'folder', steps: 'clue', calm: 'shield', bold: 'bolt',
 };
 
 /** Versão curta para o cartão do HUD, com o nome do ícone em `GameIcon`. O título completo fica em `config/missions.ts`. */

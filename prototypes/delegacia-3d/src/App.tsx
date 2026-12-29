@@ -5,6 +5,7 @@ import { AccountModal } from './components/ui/AccountModal.tsx';
 import { BookingPanel } from './components/ui/BookingPanel.tsx';
 import { CallDispatchModal } from './components/ui/CallDispatchModal.tsx';
 import { CellsModal } from './components/ui/CellsModal.tsx';
+import { DailyPanel } from './components/ui/DailyPanel.tsx';
 import { DevControls } from './components/ui/DevControls.tsx';
 import { ComputerCaseModal } from './components/ui/ComputerCaseModal.tsx';
 import { ExpansionModal, type ZoneChoice } from './components/ui/ExpansionModal.tsx';
@@ -32,6 +33,7 @@ import { InterrogationProps } from './components/scene/InterrogationProps.tsx';
 import { SectorTaps } from './components/scene/SectorTaps.tsx';
 import { SupportRoomProps } from './components/scene/SupportRoomProps.tsx';
 import { VehicleManager } from './components/scene/VehicleManager.tsx';
+import type { DailyKind } from './config/daily.ts';
 import type { MissionConfig } from './config/missions.ts';
 import type { GuideId } from './config/guide.ts';
 import { tutorialStep } from './config/tutorialSteps.ts';
@@ -75,6 +77,7 @@ export function App() {
   const [fleetTab, setFleetTab] = useState<string | null>(null);
   const [staffScreen, setStaffScreen] = useState<StaffScreen | null>(null);
   const [callsOpen, setCallsOpen] = useState(false);
+  const [dailyOpen, setDailyOpen] = useState(false);
   const [guide, setGuide] = useState<GuideId | 'all' | null>(null);
   const focusZone = useTutorialStore((s) => (s.activeStepId ? tutorialStep(s.activeStepId).messages[s.currentMessageIndex]?.focusZone : undefined));
   /** Sala de que a secretária está falando. */
@@ -117,6 +120,17 @@ export function App() {
         return setZoneChoice({ id: to.id, at: to.at });
     }
   };
+  /** Painel em que a tarefa do dia se cumpre. */
+  const openDailyTask = (kind: DailyKind) => {
+    setDailyOpen(false);
+    switch (kind) {
+      case 'serve': return openReception();
+      case 'detainees': return setCellsOpen(true);
+      case 'calls': case 'reputation': return setCallsOpen(true);
+      case 'patrols': return setFleetTab('patrol');
+      default: return openCases();
+    }
+  };
   useEffect(() => {
     if (!highlight) return;
     const timer = setTimeout(() => setHighlight(null), HIGHLIGHT_MS);
@@ -143,7 +157,7 @@ export function App() {
         <FloatingTextManager labels={labels} />
       </Canvas>
       <div ref={labels} className="labels" />
-      <GameHud onOpenCalls={() => setCallsOpen(true)} onOpenFleet={openFleet} onOpenCases={openCases} onOpenWanted={() => setCaseView({ device: 'computer', tab: 'wanted' })} onOpenStaff={() => setStaffScreen('collection')} onOpenMission={openMission} onOpenGuide={() => setGuide('all')}
+      <GameHud onOpenCalls={() => setCallsOpen(true)} onOpenFleet={openFleet} onOpenCases={openCases} onOpenWanted={() => setCaseView({ device: 'computer', tab: 'wanted' })} onOpenStaff={() => setStaffScreen('collection')} onOpenMission={openMission} onOpenGuide={() => setGuide('all')} onOpenDaily={() => setDailyOpen(true)}
         onOpenAccount={account !== 'off' || TESTING ? () => setAccountOpen(true) : undefined} />
       {TESTING && devOpen && <DevControls />}
       {receptionOpen && <ReceptionPanel startItem={panelItem} onClose={() => setReceptionOpen(false)} />}
@@ -156,6 +170,7 @@ export function App() {
       {caseView?.device === 'computer' && <ComputerCaseModal focusId={caseView.id} startTab={caseView.tab} onOpenCalls={() => { setCaseView(null); setCallsOpen(true); }} onClose={() => setCaseView(null)} />}
       {zoneChoice && <ExpansionModal choice={zoneChoice} onClose={() => setZoneChoice(null)} />}
       {guide === 'all' ? <GuideModal onClose={() => setGuide(null)} /> : guide && <SectorGuide id={guide} onClose={() => setGuide(null)} />}
+      {dailyOpen && <DailyPanel onGo={openDailyTask} onClose={() => setDailyOpen(false)} />}
       {accountOpen && <AccountModal onClose={() => setAccountOpen(false)} onToggleDev={TESTING ? () => setDevOpen(!devOpen) : undefined} />}
       <OfflineModal />
       <RewardScreen />

@@ -6,6 +6,7 @@ import { chiefLevel, moneyScale } from '../config/economy.ts';
 import type { TaskKind } from '../config/taskFit.ts';
 import { VEHICLES } from '../config/vehicles.ts';
 import { fail, OK, type Result } from '../systems/result.ts';
+import { useDailyStore } from './dailyStore.ts';
 import { minutes } from './debugStore.ts';
 import { hasFreeCar, useFleetStore } from './fleetStore.ts';
 import { useGameStore } from './gameStore.ts';
@@ -280,8 +281,10 @@ export const useCaseStore = create<CaseState>()((set, get) => {
     }
     const hurt = hurtText(isRisky(step) ? injureTeam(officerIds, (m) => injuryRisk(m, step.kind, tier), endsAt, random).names : '');
     staff.restTired(officerIds, endsAt);
+    const last = record.step + 1 === steps.length;
+    useDailyStore.getState().noteCase({ steps: 1, ...(last && { cases: 1, ...(record.approach && { [record.approach]: 1 }) }) });
     const clues = [...record.clues, ...step.clues.map((c) => c.text).filter((c) => !record.clues.includes(c))];
-    if (record.step + 1 < steps.length) {
+    if (!last) {
       update(record.id, { step: record.step + 1, running: null, clues }, endsAt, `Etapa concluída: ${step.objective}.${hurt}`);
       notify({ icon: 'item_computer', title, text: `Etapa ${record.step + 1} de ${steps.length} concluída ✓${hurt} Escolha a equipe para a próxima: ${steps[record.step + 1].objective}.` });
       return;

@@ -23,6 +23,8 @@ export interface PendingReward {
   items: readonly RewardItem[];
   /** Feridos, oficina e outras notícias do trabalho. */
   notes: string;
+  /** Sem a oferta de dobrar com anúncio. */
+  noAd?: boolean;
   doubled: boolean;
 }
 
@@ -49,7 +51,7 @@ export const useRewardStore = create<RewardState>()((set, get) => ({
   })),
   doubleReward: (id, now = Date.now()) => {
     const reward = get().rewards.find((r) => r.id === id);
-    if (!reward || reward.doubled || !reward.items.some(canDouble) || !useMonetizationStore.getState().registerAd('extra_reward', now)) return false;
+    if (!reward || reward.doubled || reward.noAd || !reward.items.some(canDouble) || !useMonetizationStore.getState().registerAd('extra_reward', now)) return false;
     for (const item of reward.items) {
       // Fora dos totais: o prêmio do anúncio não conta para as missões de ganhar dinheiro.
       if (item.kind === 'money') useGameStore.getState().credit({ money: item.amount });

@@ -1,6 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import type { SupportSlotId } from '../config/zones.ts';
 import { useCaseStore } from '../store/caseStore.ts';
+import { useDailyStore } from '../store/dailyStore.ts';
 import { useDebugStore } from '../store/debugStore.ts';
 import { useDispatchStore } from '../store/dispatchStore.ts';
 import { useFleetStore } from '../store/fleetStore.ts';
@@ -19,6 +20,8 @@ export function advanceAll(now = Date.now(), random: () => number = Math.random)
   // Patrulhas antigas podem ter deixado descansos e reparos que também já venceram.
   useStaffStore.getState().advanceStaff(now);
   useFleetStore.getState().advanceFleet(now);
+  // Por último: o que acabou com o jogo fechado ainda vale para as tarefas em que começou.
+  useDailyStore.getState().advanceDaily(now, random);
 }
 
 /** Confere uma vez por segundo. Devolve a função que desliga. */

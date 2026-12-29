@@ -109,7 +109,7 @@ const doubledText = (items: readonly RewardItem[]) => items.flatMap((i) => {
 
 /** Os ganhos entram um por um; um toque mostra todos. Depois, obter ou ver um anúncio para dobrar. */
 function RewardModal({ reward, onClose }: { reward: PendingReward; onClose: () => void }) {
-  const { icon, title, subtitle, items, notes, doubled } = reward;
+  const { icon, title, subtitle, items, notes, noAd, doubled } = reward;
   const dialog = useRef<HTMLDialogElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -150,7 +150,7 @@ function RewardModal({ reward, onClose }: { reward: PendingReward; onClose: () =
           </div>
           {/* A altura dos botões fica reservada: eles não empurram a lista ao entrar. */}
           <footer className="grid min-h-29 shrink-0 content-end gap-2">
-            {done && !doubled && left > 0 && items.some(canDouble) && (
+            {done && !doubled && !noAd && left > 0 && items.some(canDouble) && (
               <button className="grid h-14 content-center px-1 bg-[#ffd24a] leading-5 text-slate-950 shadow-[0_3px_0_#b45309] active:translate-y-0.5 active:shadow-none" onClick={() => setAd(true)}>
                 <strong className="flex items-center justify-center gap-1.5 text-base font-extrabold whitespace-nowrap max-[340px]:text-sm"><GameIcon name="ad" className="size-6" />DOBRAR: {doubledText(items)}</strong>
                 <small className="text-[11px] leading-4 font-semibold">Ver um anúncio · {left === 1 ? 'resta 1' : `restam ${left}`} hoje</small>

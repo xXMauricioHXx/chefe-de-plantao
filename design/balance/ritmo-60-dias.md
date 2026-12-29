@@ -217,7 +217,28 @@ Até os chefões entrarem, o nível do chefe fazia o papel do capítulo. A tabel
 
 Quem já joga fica com tudo o que comprou, com o nível das salas e com a reputação. As áreas já abertas continuam abertas.
 
-## 11. O que a simulação não cobre
+## 11. Missões do dia
+
+Três tarefas por dia (delegacia, rua e investigação), a partir do nível 2 do chefe. Mudam à meia-noite do aparelho e não repetem as de ontem. Não dão gemas nem reputação.
+
+| O que completa | Prêmio |
+|---|---|
+| Cada tarefa | dinheiro de 3 min de renda |
+| As três no mesmo dia | dinheiro de 6 min de renda e 2 fichas coringa |
+| 5 dias completos na semana | 5 fichas coringa |
+
+São até 15 min de renda por dia. Medido em 24 partidas simuladas, com 1 h por dia:
+
+| Renda por dia | Parte da renda total | O Barão cai no dia | Última compra (equipamento nível 10) |
+|---|---|---|---|
+| Sem missões do dia | 0% | 59 | 51 |
+| **15 min (escolhido)** | 3,9% | 59 | 48 |
+| 30 min | 7,5% | 59 | 45 |
+| 60 min | 13,9% | 59 | 40 |
+
+Os chefões não mudam de dia porque dependem das pistas. As fichas coringa (até 19 por semana) não entram na simulação: elas deixam a equipe mais forte e podem adiantar um pouco os chefões.
+
+## 12. O que a simulação não cobre
 
 - **Chance das equipes:** supõe 85% de sucesso nos casos e 75% nas capturas. A dificuldade dos procurados foi ajustada para dar de 65% a 90% com a equipe esperada em cada capítulo, mas falta medir com gente jogando.
 - **Energia:** não limita os casos; com muita gente cansada, o ritmo real é mais lento.

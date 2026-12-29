@@ -1,6 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import type { SlotState, SupportSlotId, ZoneId } from '../config/zones.ts';
 import { useCaseStore } from '../store/caseStore.ts';
+import { useDailyStore } from '../store/dailyStore.ts';
 import { useDispatchStore } from '../store/dispatchStore.ts';
 import { useFleetStore } from '../store/fleetStore.ts';
 import { useGameStore } from '../store/gameStore.ts';
@@ -38,6 +39,7 @@ export function snapshot(): SaveData {
   const { records: wantedRecords, spareClues, firstDay, clueDay } = useWantedStore.getState();
   const { items, nextId: nextItem } = useSeizureStore.getState();
   const { day, used } = useMonetizationStore.getState();
+  const { day: dailyDay, tasks, totals, week } = useDailyStore.getState();
   const { money: offlineMoney, ms } = useOfflineStore.getState();
   const { completedStepIds, tutorialEnabled } = useTutorialStore.getState();
   return {
@@ -50,6 +52,7 @@ export function snapshot(): SaveData {
     staff: { members, wildcardTokens }, fleet: { vehicles, nextVehicle, extraBays },
     dispatch: { patrols, calls, nextCallAt, nextId, recentCalls }, cases: { records, nextCaseAt, tierSeen, clueDue },
     wanted: { records: wantedRecords, spareClues, firstDay, clueDay }, seizures: { items, nextId: nextItem }, ads: { day, used },
+    daily: { day: dailyDay, tasks, totals, week },
     offline: { money: offlineMoney, ms },
     tutorial: { completedStepIds, tutorialEnabled },
   };
@@ -110,6 +113,7 @@ export function applySave(data: SaveData | null) {
   useNpcStore.getState().resetNpcs();
   // Por último: as missões olham todos os outros.
   useMissionStore.getState().restoreMissions(data?.missions);
+  useDailyStore.getState().resetDaily(data?.daily);
 }
 
 /** Com o armazenamento bloqueado ou cheio, o jogo segue sem salvar. */
@@ -159,7 +163,7 @@ export function startPersistence(storage: Store | null = browserStorage()): () =
   };
   // Não reinicia a contagem a cada mudança: com dinheiro entrando sem parar, nunca salvaria.
   const schedule = () => { timer ??= setTimeout(save, SAVE_DELAY); };
-  const stops = [useGameStore, useMapStore, useMissionStore, useStaffStore, useFleetStore, useDispatchStore, useCaseStore, useWantedStore, useMonetizationStore, useOfflineStore, useTutorialStore]
+  const stops = [useGameStore, useMapStore, useMissionStore, useStaffStore, useFleetStore, useDispatchStore, useCaseStore, useWantedStore, useMonetizationStore, useOfflineStore, useTutorialStore, useDailyStore]
     .map((store) => store.subscribe(schedule));
   // Fechar a aba ou trocar de app no celular não pode perder o último segundo.
   const onVisibility = () => {

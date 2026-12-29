@@ -11,6 +11,7 @@ import { readyToEvolve, useStaffStore } from '../../store/staffStore.ts';
 import { readyWanted, useWantedStore } from '../../store/wantedStore.ts';
 import { ChiefPortrait } from './ChiefPortrait.tsx';
 import { GameIcon, InlineIcon } from './GameIcon.tsx';
+import { readyTasks, useDailyStore } from '../../store/dailyStore.ts';
 import { compactDollars, dollars, missionLabel } from './labels.ts';
 import { NoticeToast } from './NoticeToast.tsx';
 import { usePending } from './usePending.ts';
@@ -106,8 +107,10 @@ const Count = ({ n }: { n: number }) =>
   n > 0 && <b className="absolute -top-1 -left-1 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-[#d3392c] px-1 text-[11px] leading-none">{n}</b>;
 
 const RAIL = 'dock pointer-events-auto relative grid size-11 place-items-center rounded-xl p-0 text-white';
-/** Lateral direita: loja e impulso, que ainda não existem e ficam apagados, o guia e o atalho para os procurados já localizados. */
-function SideRail({ onOpenWanted, onOpenGuide }: Pick<GameHudProps, 'onOpenWanted' | 'onOpenGuide'>) {
+/** Lateral direita: loja e impulso, que ainda não existem e ficam apagados, o guia, as missões do dia e o atalho para os procurados já localizados. */
+function SideRail({ onOpenWanted, onOpenGuide, onOpenDaily }: Pick<GameHudProps, 'onOpenWanted' | 'onOpenGuide' | 'onOpenDaily'>) {
+  const daily = useDailyStore();
+  const prizes = useGameStore((s) => readyTasks(daily, s));
   const located = useWantedStore((s) => readyWanted(s.records).length);
   return (
     <div className="-mr-1 grid gap-2 self-end">
@@ -118,6 +121,11 @@ function SideRail({ onOpenWanted, onOpenGuide }: Pick<GameHudProps, 'onOpenWante
         </button>
       ))}
       <button data-solid data-tutorial-id="guide" aria-label="Guia dos setores" onClick={onOpenGuide} className={RAIL}><GameIcon name="book" className="size-5.5" /></button>
+      {daily.day !== '' && (
+        <button data-solid data-tutorial-id="daily" aria-label={`Missões do dia, prêmios prontos: ${prizes}`} onClick={onOpenDaily} className={RAIL}>
+          <GameIcon name="trophy" className="size-5.5" /><Count n={prizes} />
+        </button>
+      )}
       {located > 0 && (
         <button data-solid aria-label={`Procurados localizados: ${located}`} onClick={onOpenWanted} className={RAIL}>
           <GameIcon name="siren" className="size-5.5" /><Count n={located} />
@@ -166,6 +174,7 @@ export interface GameHudProps {
   onOpenWanted: () => void;
   onOpenStaff: () => void;
   onOpenGuide: () => void;
+  onOpenDaily: () => void;
   /** Painel em que a missão se cumpre. */
   onOpenMission: (mission: MissionConfig) => void;
   /** Ausente = sem login nesta versão. */
@@ -173,7 +182,7 @@ export interface GameHudProps {
 }
 
 /** Interface do jogo nas bordas da tela. O centro fica livre para o mapa; Recepção, Fichamento e salas à venda abrem tocando nelas. */
-export function GameHud({ onOpenCalls, onOpenFleet, onOpenCases, onOpenWanted, onOpenStaff, onOpenGuide, onOpenMission, onOpenAccount }: GameHudProps) {
+export function GameHud({ onOpenCalls, onOpenFleet, onOpenCases, onOpenWanted, onOpenStaff, onOpenGuide, onOpenDaily, onOpenMission, onOpenAccount }: GameHudProps) {
   const money = useGameStore((s) => s.money);
   const gems = useGameStore((s) => s.gems);
   return (
@@ -189,7 +198,7 @@ export function GameHud({ onOpenCalls, onOpenFleet, onOpenCases, onOpenWanted, o
           aria-label="Conta" onClick={onOpenAccount}><GameIcon name="gear" className="size-6 brightness-150" /></button>}
       </header>
       <MissionStrip onOpen={onOpenMission} />
-      <SideRail onOpenWanted={onOpenWanted} onOpenGuide={onOpenGuide} />
+      <SideRail onOpenWanted={onOpenWanted} onOpenGuide={onOpenGuide} onOpenDaily={onOpenDaily} />
       <NoticeToast />
       <BottomNav onOpenCalls={onOpenCalls} onOpenCases={onOpenCases} onOpenFleet={onOpenFleet} onOpenStaff={onOpenStaff} />
     </div>

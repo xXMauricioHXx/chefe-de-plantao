@@ -1,6 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 /** Formato do save: tipos, leitura segura e migração. Sem acesso ao jogo em andamento. */
 import { CALL_RULES, CALLS, type CallType } from '../config/calls.ts';
+import { DAILY_GROUPS, DAILY_TASKS } from '../config/daily.ts';
 import { APPROACHES, CASES, type Approach } from '../config/cases.ts';
 import { CHAPTER_IDS, type Chapter } from '../config/chapters.ts';
 import { EQUIPMENT, EQUIPMENT_MAX, equipmentIn, type EquipmentId } from '../config/equipment.ts';
@@ -25,6 +26,7 @@ import type { OfflineData } from '../store/offlineStore.ts';
 import type { AdUsage } from '../store/monetizationStore.ts';
 import { newMember, type StaffMember, type StaffState } from '../store/staffStore.ts';
 import type { SeizureData } from '../store/seizureStore.ts';
+import type { CaseTotals, DailyData, DailyTask } from '../store/dailyStore.ts';
 import type { TutorialData } from '../store/tutorialStore.ts';
 import { NO_FIRST_DAY, poolClues, type WantedData, type WantedRecord } from '../store/wantedStore.ts';
 
@@ -57,6 +59,8 @@ export interface SaveData extends CoreSave {
   /** O que está nas prateleiras de Provas e Apreensões. */
   seizures?: SeizureData;
   ads?: AdUsage;
+  /** Missões do dia; ausente ou quebrada, vêm novas. */
+  daily?: DailyData;
   /** Ganho com o jogo fechado, ainda não coletado. */
   offline?: OfflineData;
   /** Falas da secretária já vistas; ausente em saves antigos, que veem todas. */
@@ -301,6 +305,18 @@ function readAds(raw: unknown): SaveData['ads'] {
 const readOffline = (raw: unknown): SaveData['offline'] =>
   (isObject(raw) && isCount(raw.money) && isAmount(raw.ms) ? { money: raw.money, ms: raw.ms } : undefined);
 
+function readDaily(raw: unknown): SaveData['daily'] {
+  if (!isObject(raw) || !isText(raw.day) || !Array.isArray(raw.tasks) || !isObject(raw.totals) || !isObject(raw.week)) return undefined;
+  const { cases, steps, calm, bold } = raw.totals;
+  const { start, days } = raw.week;
+  const totals = { cases, steps, calm, bold };
+  if (!Object.values(totals).every(isCount) || !isText(start) || !isCount(days)) return undefined;
+  const kept = { totals: totals as CaseTotals, week: { start, days } };
+  const valid = (t: unknown): t is DailyTask => isObject(t) && isText(t.kind) && Object.hasOwn(DAILY_TASKS, t.kind) && isCount(t.startedAt) && typeof t.claimed === 'boolean';
+  // Uma tarefa que saiu do jogo invalida só o dia: a semana e as contagens ficam.
+  return raw.tasks.length === DAILY_GROUPS.length && raw.tasks.every(valid) ? { day: raw.day, tasks: raw.tasks, ...kept } : { day: '', tasks: [], ...kept };
+}
+
 function readTutorial(raw: unknown): SaveData['tutorial'] {
   if (!isObject(raw) || !isTextList(raw.completedStepIds)) return undefined;
   const done = raw.completedStepIds;
@@ -335,7 +351,7 @@ export function parseSave(text: string | null): SaveData | null {
     slots,
     works: readWorks(d.works, unlockedZones),
     missions: before(d.version, 5) ? withoutOldPrizes(readMissions(d, { served, transferred }), slots) : readMissions(d, { served, transferred }),
-    staff: readStaff(d.staff), fleet: readFleet(d.fleet), dispatch: readDispatch(d.dispatch), cases: readCases(d.cases), wanted: readWanted(d), seizures: readSeizures(d.seizures), ads: readAds(d.ads), offline: readOffline(d.offline), tutorial: readTutorial(d.tutorial),
+    staff: readStaff(d.staff), fleet: readFleet(d.fleet), dispatch: readDispatch(d.dispatch), cases: readCases(d.cases), wanted: readWanted(d), seizures: readSeizures(d.seizures), ads: readAds(d.ads), daily: readDaily(d.daily), offline: readOffline(d.offline), tutorial: readTutorial(d.tutorial),
     ...(isAmount(d.savedAt) && { savedAt: d.savedAt }),
   };
 }

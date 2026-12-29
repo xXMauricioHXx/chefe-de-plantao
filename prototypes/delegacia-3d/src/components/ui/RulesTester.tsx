@@ -1,9 +1,11 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { useState } from 'react';
+import { useDailyStore } from '../../store/dailyStore.ts';
 import { useDebugStore } from '../../store/debugStore.ts';
 import { useDispatchStore } from '../../store/dispatchStore.ts';
 import { policeCars, useFleetStore } from '../../store/fleetStore.ts';
 import { useGameStore } from '../../store/gameStore.ts';
+import { dayOf } from '../../store/monetizationStore.ts';
 import { useNoticeStore } from '../../store/noticeStore.ts';
 import { useOfflineStore } from '../../store/offlineStore.ts';
 import { availableStaff, staffConfig, useStaffStore } from '../../store/staffStore.ts';
@@ -59,6 +61,13 @@ function goAway(): Result {
   return OK;
 }
 
+/** Como se fosse meia-noite: paga o que ficou pronto e troca as missões do dia. */
+function nextDay(): Result {
+  if (!useDailyStore.getState().day) return fail('As missões do dia abrem no nível 2 do chefe.');
+  useDailyStore.setState({ day: dayOf(Date.now() - 86_400_000) });
+  return OK;
+}
+
 /** Provisório: velocidade do tempo e atalhos para o que demora ou é raro. */
 export function RulesTester() {
   const timeScale = useDebugStore((s) => s.timeScale);
@@ -87,6 +96,7 @@ export function RulesTester() {
       </div>
       <div>
         <button onClick={run(addClue)}>+1 Pista Procurado</button>
+        <button onClick={run(nextDay)}>Virar o dia</button>
       </div>
       <p className="rules">
         Ordem {orderPoints} · XP {xp} · Policiais livres {staff.filter((m) => m.status === 'idle').length}/{staff.length}<br />
