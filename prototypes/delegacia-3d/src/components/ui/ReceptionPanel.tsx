@@ -13,8 +13,8 @@ const rows = (level: ReceptionLevel, { reception_desks: desks, reception_seats: 
   return [
     ['time', 'Atendimento', seconds(s.serviceDuration * (1 - buff))],
     ['cash', 'Receita', compactDollars(s.payment, 10_000)],
-    ['item_chair', 'Cadeiras', String(ROOM_ITEMS.reception_seats.count(seats))],
-    ['item_counter', 'Balcões', String(ROOM_ITEMS.reception_desks.count(desks))],
+    ['chair', 'Cadeiras', String(ROOM_ITEMS.reception_seats.count(seats))],
+    ['counter', 'Balcões', String(ROOM_ITEMS.reception_desks.count(desks))],
   ] as const;
 };
 

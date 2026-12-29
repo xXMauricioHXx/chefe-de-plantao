@@ -16,10 +16,10 @@ export function RadioCenterModal(props: RoomModalProps) {
     <EquipmentPanel {...props} title="RÁDIO" sector="radio_center" theme="radio"
       note="O atendente não gasta equipe nem dá fichas, e o que ele resolve conta nas missões. Despachar você mesmo paga o prêmio inteiro. Chamado perigoso ainda expira sem equipe."
       metrics={[
-        ['item_radio', 'Atendente', `${finePercent(share)}`],
-        ['room_radio', 'Na espera', `${waiting}/${CALL_RULES.maxOpen}`],
-        ['item_phone', 'Novo em', `${soonest}–${latest} min`],
-        ['car_patrol', 'Despacho', `-${finePercent(equipmentValue('city_map', 0))}`],
+        ['mic', 'Atendente', `${finePercent(share)}`],
+        ['antenna', 'Na espera', `${waiting}/${CALL_RULES.maxOpen}`],
+        ['phone', 'Novo em', `${soonest}–${latest} min`],
+        ['car', 'Despacho', `-${finePercent(equipmentValue('city_map', 0))}`],
       ]} />
   );
 }

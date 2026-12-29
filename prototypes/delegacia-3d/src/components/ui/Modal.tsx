@@ -52,7 +52,7 @@ export function Modal({ title, icon, detail, onClose, children, tabs, progress, 
       // O React repassa o `close` de uma janela aberta por cima; só o desta conta.
       onClose={(e) => { if (e.target === e.currentTarget) onClose(); }}
       onClick={(e) => { if (e.target === dialog.current) dialog.current.close(); }}>
-      <div className={`screen flex flex-col overflow-hidden ${topBar ? 'h-full' : sheet === 'room' ? 'h-[max(50dvh,336px)]' : sheet === 'half' ? 'max-h-[55dvh]' : sheet === 'tall' ? 'max-h-[75dvh]' : 'max-h-[82dvh]'}`}>
+      <div className={`screen flex flex-col overflow-hidden ${computer ? '' : topBar ? 'h-full' : sheet === 'room' ? 'h-[max(50dvh,336px)]' : sheet === 'half' ? 'max-h-[55dvh]' : sheet === 'tall' ? 'max-h-[75dvh]' : 'max-h-[82dvh]'}`}>
         {topBar && <div className="top shrink-0 px-3 pt-2">{topBar}</div>}
         {tabs}
         <header className={`shrink-0 ${progress ? 'gap-2.5' : ''}`}>

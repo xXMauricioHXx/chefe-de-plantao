@@ -1,7 +1,9 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { chiefLevel } from '../../config/economy.ts';
 import { CASE_RULES, CASE_TIERS, lockedTiers } from '../../config/cases.ts';
+import { TASKS } from '../../config/taskFit.ts';
 import {
   activeCases, caseOf, closedCases, computerView, newCases, openCases, stepBlock, stepMinutes, stepRisk, successChance, useCaseStore,
   type CaseRecord, type ComputerView,
@@ -14,9 +16,10 @@ import { useStaffStore } from '../../store/staffStore.ts';
 import { readyWanted, useWantedStore, wantedConfig } from '../../store/wantedStore.ts';
 import { CaseDecision, CaseSummary } from './CaseDecision.tsx';
 import { GameIcon, InlineIcon } from './GameIcon.tsx';
-import { CASE_STATUS, CLUE_KIND, plural, RISK } from './labels.ts';
+import { CASE_STATUS, CLUE_KIND, RISK } from './labels.ts';
 import { LeadSlot } from './LeadSlot.tsx';
 import { Modal } from './Modal.tsx';
+import { StartBar } from './StartBar.tsx';
 import { TeamPicker } from './TeamPicker.tsx';
 import { VehicleHelp } from './VehicleHelp.tsx';
 import { WantedList, WantedOperation } from './WantedPanel.tsx';
@@ -70,48 +73,71 @@ function CaseRow({ record, onPick }: { record: CaseRecord; onPick: () => void })
 /** Risco de ferimento, em %, que fica em destaque. */
 const RISKY = 15;
 
-/** Escolha da equipe e início da etapa atual. */
-function StepStart({ record, blockedBy }: { record: CaseRecord; blockedBy: string | null }) {
+/** Escolha da equipe da etapa atual. O botão de iniciar vai para `bar`, no pé da tela, sempre à vista. */
+function StepStart({ record, blockedBy, bar }: { record: CaseRecord; blockedBy: string | null; bar: HTMLElement | null }) {
   const { steps, tier } = caseOf(record);
   const step = steps[record.step];
   const startStep = useCaseStore((s) => s.startStep);
   const [vehicleId, setVehicle] = useState<string | null>(null);
   const [officerIds, setOfficers] = useState<readonly string[]>([]);
   const [error, setError] = useState<string | null>(null);
-  if (blockedBy) return <>{step.needsVehicle && (!step.requiredRoom || hasRoom(step.requiredRoom)) && <VehicleHelp minSeats={step.officers} />}<p className="warn" role="status">{blockedBy}</p><button className="upgrade" disabled>INICIAR ETAPA</button></>;
 
-  const missing = step.needsVehicle && !vehicleId ? 'Escolha uma viatura.'
-    : officerIds.length < step.officers ? `Escolha ${plural(step.officers, 'policial', 'policiais')}.` : null;
+  const missing = blockedBy ? `${blockedBy}.` : step.needsVehicle && !vehicleId ? 'Escolha uma viatura' : officerIds.length < step.officers ? 'Selecione a equipe' : null;
   const chance = Math.round(successChance(step, tier, officerIds, vehicleId) * 100);
   const risk = Math.round(stepRisk(step, tier, officerIds, vehicleId) * 100);
   const start = () => {
     const result = startStep(record.id, officerIds, vehicleId);
     if (!result.ok) setError(result.reason);
   };
+  const ready = !missing && !error;
   return (
     <>
-      <TeamPicker task={step.kind} usesStrength={step.difficulty !== undefined} needsVehicle={!!step.needsVehicle} minSeats={step.officers} maxOfficers={step.officers} energy={CASE_RULES.energyCost}
-        vehicleId={vehicleId} officerIds={officerIds} onChange={(v, o) => { setVehicle(v); setOfficers(o); setError(null); }} />
-      {!missing && (
-        <div className="forecast">
-          <span>Chance de sucesso <b>{chance}%</b></span><span>Tempo <b>{countdown(stepMinutes(step, officerIds, vehicleId) * 60_000, 0)}</b></span>
-          {risk > 0 && <span className={risk >= RISKY ? 'font-bold text-[#a1382c]' : ''}><InlineIcon name="bandage" />Ferimento: até <b>{risk}%</b> por policial</span>}
-          <progress max={100} value={chance} aria-label="Chance de sucesso" />
-        </div>
-      )}
-      {(error ?? missing) && <p className="warn" role="status">{error ?? missing}</p>}
-      <button data-tutorial-id="step-start" className="upgrade" disabled={missing !== null} onClick={start}>INICIAR ETAPA</button>
+      {!blockedBy ? (
+        <TeamPicker task={step.kind} usesStrength={step.difficulty !== undefined} needsVehicle={!!step.needsVehicle} minSeats={step.officers} maxOfficers={step.officers} energy={CASE_RULES.energyCost}
+          vehicleId={vehicleId} officerIds={officerIds} onChange={(v, o) => { setVehicle(v); setOfficers(o); setError(null); }} />
+      ) : step.needsVehicle && (!step.requiredRoom || hasRoom(step.requiredRoom)) && <VehicleHelp minSeats={step.officers} />}
+      {bar && createPortal(
+        <StartBar label={`Iniciar Etapa ${record.step + 1}`} tutorialId="step-start" disabled={missing !== null} onStart={start} info={<>
+          <strong className="block text-[13px] leading-[18px] tabular-nums">
+            {ready ? <>Chance {chance}% <span className="whitespace-nowrap"><InlineIcon name="time" label="Tempo" />{countdown(stepMinutes(step, officerIds, vehicleId) * 60_000, 0)}</span></>
+              : blockedBy ? 'Etapa parada' : `Policiais: ${officerIds.length}/${step.officers}`}
+          </strong>
+          <span role="status" className={`block leading-4 ${error || blockedBy ? 'font-semibold text-[#8f4a00]' : ready && risk >= RISKY ? 'font-bold text-[#a1382c]' : 'text-[#4a5768]'}`}>
+            {error ?? missing ?? (risk > 0 ? `Ferimento: até ${risk}% por policial` : 'Equipe pronta')}
+          </span>
+        </>} />, bar)}
     </>
   );
 }
 
-function CurrentStep({ record, step }: { record: CaseRecord; step: NonNullable<ComputerView['step']> }) {
+/** Etapas do caso em linha. Mostra só o tipo de cada uma: o objetivo das próximas adiantaria o que ainda não foi descoberto. */
+function StepLine({ record }: { record: CaseRecord }) {
+  const { steps } = caseOf(record);
+  if (steps.length < 2) return null;
+  return (
+    <ol className="m-0 mb-2 flex list-none items-center gap-1.5 p-0 text-[11px] leading-4">
+      {steps.map((s, i) => {
+        const done = i < record.step;
+        const current = i === record.step;
+        return (
+          <li key={s.id} aria-current={current ? 'step' : undefined} className={`flex items-center gap-1 whitespace-nowrap ${i > 0 ? 'flex-1' : ''} ${current ? 'font-bold' : 'text-[#4a5768]'}`}>
+            {i > 0 && <span className={`mr-0.5 h-0.5 min-w-1.5 flex-1 rounded-full ${i <= record.step ? 'bg-[#1f3d63]' : 'bg-[#cbd4de]'}`} />}
+            <span aria-hidden className={`grid size-3 shrink-0 place-items-center rounded-full border-[1.5px] text-[8px] leading-none text-white ${done || current ? 'border-[#1f3d63] bg-[#1f3d63]' : 'border-[#8d99a8]'}`}>{done && '✓'}</span>
+            {TASKS[s.kind].name}{done && <span className="sr-only"> concluída</span>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function CurrentStep({ record, step, bar }: { record: CaseRecord; step: NonNullable<ComputerView['step']>; bar: HTMLElement | null }) {
   const now = useNow(step.endsAt !== null);
   return (
     <section className="pane">
       <h3>Etapa {step.number} de {step.count}</h3>
-      {step.count > 1 && <progress max={step.count} value={step.number - 1} aria-label="Etapas concluídas" />}
-      <p className="about">{step.objective}</p>
+      <StepLine record={record} />
+      <strong className="block text-[15px] leading-5">{step.objective}</strong>
       <p className="note">Risco {RISK[step.risk]}.</p>
       {step.endsAt !== null
         ? <p className="feedback">Equipe em ação. Termina em {countdown(step.endsAt, now)}.</p>
@@ -120,7 +146,7 @@ function CurrentStep({ record, step }: { record: CaseRecord; step: NonNullable<C
             <ul className="checks">
               {step.requirements.map((q) => <li key={q.text} className={q.ok ? 'ok' : ''}><span aria-label={q.ok ? 'Cumprido' : 'Falta'}>{q.ok ? '✓' : '✕'}</span> {q.text}</li>)}
             </ul>
-            <StepStart key={step.number} record={record} blockedBy={step.blockedBy} />
+            <StepStart key={step.number} record={record} blockedBy={step.blockedBy} bar={bar} />
           </>
         )}
     </section>
@@ -133,18 +159,23 @@ function CaseDetail({ record }: { record: CaseRecord }) {
   useMapStore((s) => s.zones);
   useStaffStore((s) => s.members);
   useFleetStore((s) => s.vehicles);
+  const [bar, setBar] = useState<HTMLElement | null>(null);
   const view = computerView(record);
   const closed = view.step === null && view.status !== 'new';
   return (
     <>
       <section className="pane">
-        <h3>Ocorrência <Badge record={record} /></h3>
+        <h3>
+          <span className="flex-1">Ocorrência: {view.type}</span>
+          <span className={`rounded border bg-white px-1.5 text-[11px] leading-[18px] font-semibold whitespace-nowrap ${view.urgency === 'alta' ? 'border-red-300 text-red-800' : view.urgency === 'média' ? 'border-amber-400 text-amber-900' : 'border-[#b9c4d0] text-[#4a5768]'}`}>Urgência {view.urgency}</span>
+          <Badge record={record} />
+        </h3>
         {closed && <p className={`feedback ${view.status}`}>{view.history.at(-1)?.text}</p>}
         <CaseSummary view={view} />
-        {view.description && <p className="about">{view.description}</p>}
+        {view.description && <p className="note mt-2! mb-0!">{view.description}</p>}
         {view.status === 'new' && <CaseDecision id={view.id} />}
       </section>
-      {view.step && <CurrentStep record={record} step={view.step} />}
+      {view.step && <CurrentStep record={record} step={view.step} bar={bar} />}
       {view.description && (
         <section className="pane">
           <h3>Descobertas</h3>
@@ -160,6 +191,7 @@ function CaseDetail({ record }: { record: CaseRecord }) {
         ))}
       </ol>
       </section>
+      <div ref={setBar} className="contents" />
     </>
   );
 }
@@ -221,7 +253,7 @@ export function ComputerCaseModal({ focusId, startTab, onOpenCalls, onClose }: {
     setWanted(null);
   };
   return (
-    <Modal computer help="chief_office" icon="room_chief" title="Central de Casos" detail="" onClose={onClose} footer={<Taskbar />}>
+    <Modal computer help="chief_office" icon="folder" title="Central de Casos" detail="" onClose={onClose} footer={<Taskbar />}>
       <div className="path">
         {(record || wantedId) && <button onClick={back} aria-label="Voltar para a lista">‹</button>}
         <span>{wantedId ? 'Procurados' : 'Casos'} › <b>{record ? caseOf(record).title : wantedId ? wantedConfig(wantedId).alias : tab === 'wanted' ? 'Procurados' : TABS[tab].label}</b></span>

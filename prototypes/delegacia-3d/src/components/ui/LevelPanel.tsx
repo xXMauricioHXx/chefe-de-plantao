@@ -17,7 +17,7 @@ export interface RoomPart {
   many: string;
   /** Outro efeito do passo, depois da quantidade. */
   extra?: (step: number) => string;
-  /** Por que ainda não vale comprar; null = vale. O ↑ pula o item, mas o botão dele continua liberado. */
+  /** Por que ainda não vale comprar; null = vale. O painel não abre nele, mas o botão continua liberado. */
   notYet?: (steps: RoomItemSteps) => string | null;
 }
 
@@ -41,7 +41,7 @@ export interface LevelPanelProps {
   onClose: () => void;
 }
 
-/** Recepção e Fichamento: cada item tem preço e nível próprios. O nível da sala é o dos Equipamentos, e o ↑ compra a melhoria mais barata. */
+/** Recepção e Fichamento: cada item tem preço e nível próprios. O nível da sala é o dos Equipamentos, e o painel abre no item de melhoria mais barata. */
 export function LevelPanel({ title, sector, level, max, cost, metrics, parts, effect, description, rows, nextRows, onUpgrade, onClose }: LevelPanelProps) {
   const steps = useGameStore((s) => s.roomItems);
   const buy = useGameStore((s) => s.upgradeRoomItem);
@@ -54,22 +54,22 @@ export function LevelPanel({ title, sector, level, max, cost, metrics, parts, ef
     const warning = notYet?.(steps);
     if (warning) later.add(id);
     return {
-      id, icon, name, level: step, progress: step / maxStep(id), action: 'Comprar',
+      id, icon, name, short: name, level: step, progress: step / maxStep(id), action: 'Comprar',
       effect: warning ? <><InlineIcon name="warning" />{warning}</> : `${price === null ? plural(count(step), one, many) : `${count(step)} → ${plural(count(step + 1), one, many)}`}${more}`,
       upgrade: price === null ? undefined : { cost: price, label: `Passar para ${plural(count(step + 1), one, many)}`, onClick: () => buy(id) },
     };
   });
   items.push({
-    id: 'equipment', icon: 'item_computer', name: 'Equipamentos', level, progress: level / max, effect,
+    id: 'equipment', icon: 'item_computer', name: 'Equipamentos', short: 'Equip.', level, progress: level / max, effect,
     upgrade: level < max ? { cost, label: `Melhorar para o nível ${level + 1}`, onClick: onUpgrade } : undefined,
   });
   const cheapest = items.filter((i) => i.upgrade && !later.has(i.id)).sort((a, b) => a.upgrade!.cost - b.upgrade!.cost)[0];
   return (
     <RoomBottomSheet title={title} theme={sector} sector={sector} level={level} progress={level / max} metrics={metrics} items={items} mainTab="Itens" onClose={onClose}
-      upgrade={cheapest && { ...cheapest.upgrade!, label: `${cheapest.name}: ${cheapest.upgrade!.label}` }}
+      startItem={cheapest?.id}
       info={(
         <>
-          <p className="m-0 mb-2 text-left text-xs leading-4 text-slate-600">{description} O nível da sala é o dos Equipamentos: {level} de {max}. O botão ↑ compra a melhoria mais barata.</p>
+          <p className="m-0 mb-2 text-left text-xs leading-4 text-slate-600">{description} O nível da sala é o dos Equipamentos: {level} de {max}.</p>
           <LevelRows rows={rows} next={nextRows} />
         </>
       )} />

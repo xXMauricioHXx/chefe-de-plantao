@@ -1,8 +1,8 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-import { GameIcon } from './GameIcon.tsx';
+import { MetricIcon, type Glyph } from './MetricIcon.tsx';
 
 /** Símbolo, nome e valor de uma linha. */
-export type LevelRow = readonly [icon: string, label: string, value: string];
+export type LevelRow = readonly [icon: Glyph, label: string, value: string];
 
 /** Os valores da sala; com `next`, também os do próximo nível, onde mudam. */
 export function LevelRows({ rows, next }: { rows: readonly LevelRow[]; next?: readonly LevelRow[] }) {
@@ -12,7 +12,7 @@ export function LevelRows({ rows, next }: { rows: readonly LevelRow[]; next?: re
         const after = next?.[i][2];
         return (
           <div key={label} className="items-center border-slate-200 py-2 last:border-0">
-            <dt className="flex items-center gap-2 text-xs font-semibold text-slate-600"><GameIcon name={icon} className="size-5 text-base" />{label}</dt>
+            <dt className="flex items-center gap-2 text-xs font-semibold text-slate-600"><MetricIcon name={icon} className="size-5" />{label}</dt>
             <dd className="flex items-center gap-1.5 text-sm leading-5 font-bold">
               {value}
               {after && after !== value && <><span role="img" aria-label="passa para" className="font-normal text-slate-500">→</span><span className="rounded-md bg-emerald-100 px-1.5 text-emerald-800">{after}</span></>}

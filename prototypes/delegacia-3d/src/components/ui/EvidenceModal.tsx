@@ -23,8 +23,8 @@ export function EvidenceModal(props: RoomModalProps) {
       metrics={[
         ['seizure', 'Guardados', `${items.length}/${space}`],
         ['cash', 'Leilão', compactDollars(total)],
-        ['item_stamp', 'Bônus', `+${finePercent(bonus)}`],
-        ['item_vault', 'Casos', `+${finePercent(equipmentValue('evidence_locker', 0))}`],
+        ['stamp', 'Bônus', `+${finePercent(bonus)}`],
+        ['vault', 'Casos', `+${finePercent(equipmentValue('evidence_locker', 0))}`],
       ]}
       extraTabs={[{
         id: 'seizures',

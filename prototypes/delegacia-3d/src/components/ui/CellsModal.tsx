@@ -29,16 +29,16 @@ export function CellsModal({ onClose }: { onClose: () => void }) {
     const cost = nextBedCost(id, beds);
     const bought = open.includes(id);
     return {
-      id, icon: 'item_bunk', name: `Cela ${i + 1}`, level: now, label: plural(now, 'cama', 'camas'), progress: now / max, action: '+1 cama',
+      id, icon: 'item_bunk', name: `Cela ${i + 1}`, short: `Cela ${i + 1}`, level: now, label: plural(now, 'cama', 'camas'), progress: now / max, action: '+1 cama',
       effect: !bought ? 'Compre esta cela tocando nela no mapa' : cost === null ? plural(now, 'cama', 'camas') : `${now} → ${plural(now + 1, 'cama', 'camas')}`,
       locked: bought ? undefined : 'À venda',
       upgrade: !bought || cost === null ? undefined : { cost, label: `Pôr mais uma cama na cela ${i + 1}`, onClick: () => addBed(id) },
     };
   });
   return (
-    <RoomBottomSheet title="CELAS" theme="booking" sector="cells" badge={plural(total, 'cama', 'camas')} progress={total / most} upgrade={null} mainTab="Celas" items={items} onClose={onClose}
+    <RoomBottomSheet title="CELAS" theme="booking" sector="cells" badge={plural(total, 'cama', 'camas')} progress={total / most} mainTab="Celas" items={items} onClose={onClose}
       metrics={[
-        ['room_cells', 'Ocupação', `${busy}/${total}`],
+        ['cell', 'Ocupação', `${busy}/${total}`],
         ['time', 'Detenção', seconds(CUSTODY.jailDuration)],
         ['cash', 'Transferência', compactDollars(money, 10_000)],
         ['reputation', 'Reputação', `+${reputation}`],
@@ -46,7 +46,7 @@ export function CellsModal({ onClose }: { onClose: () => void }) {
       info={(
         <>
           <p className="m-0 mb-2 text-left text-xs leading-4 text-slate-600">Cada detento ocupa uma cama até embarcar no ônibus. Com mais camas, a viatura traz mais de um por viagem. O valor da transferência sobe com o Fichamento depois do nível 10.</p>
-          <LevelRows rows={[['item_bunk', 'Camas', `${total} de ${most}`], ['room_cells', 'Celas', `${open.length} de ${items.length}`]]} />
+          <LevelRows rows={[['bed', 'Camas', `${total} de ${most}`], ['cell', 'Celas', `${open.length} de ${items.length}`]]} />
         </>
       )} />
   );

@@ -23,10 +23,10 @@ export function GymModal(props: RoomModalProps) {
   return (
     <EquipmentPanel {...props} title="ACADEMIA" sector="gym" theme="gym"
       metrics={[
-        ['item_weights', 'Treinando', String(training.length)],
+        ['dumbbell', 'Treinando', String(training.length)],
         ['time', 'Sessão', countdown(trainingMinutes() * 60_000, 0)],
         ['strength', 'Força', `+${decimal(equipmentValue('punching_bag', 0) * (1 + leadBuff('gym')))}`],
-        ['item_treadmill', 'Operações', `-${Math.round(equipmentValue('treadmill', 0) * 100)}% tempo`],
+        ['treadmill', 'Operações', `-${Math.round(equipmentValue('treadmill', 0) * 100)}% tempo`],
       ]}
       extraTabs={[{
         id: 'training',

@@ -17,7 +17,7 @@ export function CluePill() {
   const useful = useWantedStore((s) => needsClues(s.records));
   const due = useCaseStore((s) => s.clueDue);
   const chance = `${Math.round(clueChance() * 100)}%`;
-  return useful && <Pill color="bg-red-100 text-red-800" label={due ? 'Pista de Procurado garantida' : `${chance} de chance de pista de Procurado`}><InlineIcon name="clue" />{due ? '+1 pista' : `${chance} pista`}</Pill>;
+  return useful && <Pill color="bg-amber-100 text-amber-900" label={due ? 'Pista de Procurado garantida' : `${chance} de chance de pista de Procurado`}><InlineIcon name="clue" />{due ? '+1 Pista' : `+${chance} Pista`}</Pill>;
 }
 
 /** `each`: texto depois das fichas quando vão vários policiais, porque cada um recebe as suas. */

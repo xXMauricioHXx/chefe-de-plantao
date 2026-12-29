@@ -20,7 +20,7 @@ export function KitchenModal(props: RoomModalProps) {
   return (
     <EquipmentPanel {...props} title="COZINHA" sector="kitchen" theme="kitchen"
       metrics={[
-        ['item_table', 'Cadeiras', `${seated}/${seats}`],
+        ['chair', 'Cadeiras', `${seated}/${seats}`],
         ['wait', 'Na fila', String(resting.length - seated)],
         ['time', 'Descanso', time(kitchenFactor())],
         ['bolt', 'Gasto', `-${Math.round((1 - equipmentValue('coffee', 1)) * 100)}%`],

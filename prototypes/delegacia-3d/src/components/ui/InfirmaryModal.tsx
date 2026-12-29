@@ -21,7 +21,7 @@ export function InfirmaryModal({ zone, onClose }: RoomModalProps) {
   return (
     <EquipmentPanel zone={zone} title="ENFERMARIA" sector="infirmary" theme="clinic" onClose={onClose}
       metrics={[
-        ['item_bed', 'Leitos', `${treated}/${equipmentValue('beds', 0)}`],
+        ['bed', 'Leitos', `${treated}/${equipmentValue('beds', 0)}`],
         ['wait', 'Na fila', String(patients.length - treated)],
         ['bandage', 'Cura leve', time('light')],
         ['ambulance', 'Cura grave', time('severe')],

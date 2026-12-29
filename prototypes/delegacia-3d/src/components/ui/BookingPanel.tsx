@@ -14,8 +14,8 @@ const rows = (level: BookingLevel, { booking_desks: desks, booking_officers: off
     ['time', 'Fichamento', seconds(s.duration * (1 - buff))],
     ['cash', 'Receita', compactDollars(s.reward, 10_000)],
     ['officer', 'Policiais', String(ROOM_ITEMS.booking_officers.count(officers))],
-    ['car_patrol', 'Viaturas', `a cada ${s.carInterval} s`],
-    ['item_files', 'Mesas', String(ROOM_ITEMS.booking_desks.count(desks))],
+    ['car', 'Viaturas', `a cada ${s.carInterval} s`],
+    ['desk', 'Mesas', String(ROOM_ITEMS.booking_desks.count(desks))],
   ] as const;
 };
 

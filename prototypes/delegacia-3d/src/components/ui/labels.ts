@@ -83,6 +83,12 @@ export const CALL_LOOK: Record<CallType, { icon: string; color: string }> = {
   parking_dispute: { icon: 'call_parking', color: 'bg-blue-200' }, lost_child: { icon: 'call_lost_child', color: 'bg-teal-200' },
   school_talk: { icon: 'call_school', color: 'bg-yellow-200' }, roof_cat: { icon: 'call_cat', color: 'bg-pink-200' },
 };
+/** Figura de cada caso no telefone. Não pode adiantar nada que só a investigação descobriria. */
+export const CASE_ICON: Record<string, string> = {
+  missing_bikes: 'seized_bicycle', night_graffiti: 'call_school', fake_tickets: 'item_stamp', missing_dog: 'clue',
+  forged_bills: 'cash', stolen_cars: 'seized_car', ghost_guest: 'item_bed', pharmacy_raids: 'item_medicine',
+  museum_heist: 'seized_painting', port_network: 'seized_truck', station_leak: 'item_files', last_train: 'seized_briefcase',
+};
 const PASSIVE_SHORT: Record<PassiveEffect, (value: number) => string> = {
   salary_discount: (v) => `-${percent(v)} salário`,
   training_bonus: (v) => `+${percent(v)} no treino`,
@@ -114,9 +120,9 @@ export const EQUIPMENT_ICON: Record<EquipmentId, string> = {
   shelves: 'item_shelves', seal_desk: 'item_stamp', evidence_locker: 'item_vault',
   clue_board: 'item_clue_board', profiles: 'item_profiles', detective_desks: 'item_detective_desk',
 };
-/** Nome curto do equipamento, para o cartão de missão. */
-const EQUIPMENT_SHORT: Record<EquipmentId, string> = {
-  coffee: 'Café', pantry: 'Geladeiras', tables: 'Mesas', punching_bag: 'Sacos', weights: 'Musculação', treadmill: 'Esteiras',
+/** Nome curto do equipamento, para a grade da sala e o cartão de missão. */
+export const EQUIPMENT_SHORT: Record<EquipmentId, string> = {
+  coffee: 'Café', pantry: 'Geladeira', tables: 'Mesa', punching_bag: 'Sacos', weights: 'Musculação', treadmill: 'Esteiras',
   workbench: 'Bancada', ammo_safe: 'Munição', vests: 'Coletes', research: 'Pesquisa', beds: 'Leitos', medicine: 'Remédios', diagnosis: 'Diagnóstico',
   radio_console: 'Console', phone_lines: 'Linhas', city_map: 'Mapa', shelves: 'Prateleiras', seal_desk: 'Lacres', evidence_locker: 'Cofre',
   clue_board: 'Quadro', profiles: 'Suspeitos', detective_desks: 'Mesas',

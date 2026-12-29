@@ -17,35 +17,41 @@ const duration = (minutes: number) => `${countdown(minutes * 60_000, 0)} min`;
 /** Prazo menor que isto fica vermelho (ms). */
 const HURRY_MS = 120_000;
 
+/** O que o chamado pede, por extenso. */
 function Needs({ vehicles, officers }: CallConfig) {
-  const color = 'bg-slate-200 text-slate-800';
+  const need = 'rounded-md bg-slate-100 px-1.5 py-0.5 whitespace-nowrap text-slate-600';
   return (
     <>
-      {vehicles > 0 && <Pill color={color} label={plural(vehicles, 'viatura', 'viaturas')}><InlineIcon name="car_patrol" />{vehicles}</Pill>}
-      {officers > 0 && <Pill color={color} label={plural(officers, 'policial', 'policiais')}><InlineIcon name="officer" />{officers}</Pill>}
+      {vehicles > 0 && <span className={need}><InlineIcon name="car_patrol" />{plural(vehicles, 'viatura', 'viaturas')}</span>}
+      {officers > 0 && <span className={need}><InlineIcon name="officer" />{plural(officers, 'policial', 'policiais')}</span>}
     </>
   );
 }
 
-const CARD = 'flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white p-2.5 text-left text-slate-900 shadow-sm';
+const CARD = 'flex w-full items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-2.5 text-left text-slate-900 shadow-sm';
 
-/** Miolo do cartão: ícone, título e pílulas; `aside` fica à direita. */
-function CallSummary({ type, pills, aside }: { type: CallType; pills?: ReactNode; aside?: ReactNode }) {
+/** Miolo do cartão: figura; título e `time` na mesma linha; `needs`; e `gains` com `action` à direita. */
+function CallSummary({ type, time, needs, gains, action, note }: { type: CallType; time?: ReactNode; needs?: ReactNode; gains?: ReactNode; action?: ReactNode; note?: string }) {
   const { icon, color } = CALL_LOOK[type];
+  const pills = 'flex min-w-0 flex-wrap items-center gap-1 text-[10px] leading-4 font-semibold min-[380px]:text-[11px]';
   return (
     <>
-      <GameIcon name={icon} className={`size-10 rounded-lg p-0.5 text-xl ${color}`} />
-      <span className="min-w-0 flex-1">
-        <strong className="block truncate text-sm leading-5 font-bold">{CALLS[type].title}</strong>
-        {pills && <span className="mt-1 flex flex-wrap gap-1 text-[10px] font-semibold">{pills}</span>}
+      <GameIcon name={icon} className={`size-12 rounded-lg p-1 text-xl ${color}`} />
+      <span className="grid min-w-0 flex-1 gap-1.5">
+        <span className="flex items-start justify-between gap-2">
+          <strong className="min-w-0 text-sm leading-5 font-bold">{CALLS[type].title}</strong>
+          {time}
+        </span>
+        {needs && <span className={pills}>{needs}</span>}
+        {gains && <span className="flex items-center justify-between gap-1.5"><span className={pills}>{gains}</span>{action}</span>}
+        {note && <span className="text-[11px] leading-4 text-slate-600">{note}</span>}
       </span>
-      {aside && <span className="flex shrink-0 flex-col items-end gap-1">{aside}</span>}
     </>
   );
 }
 
 const TimeLeft = ({ ms, color }: { ms: number; color: string }) => (
-  <span className={`rounded-md px-1.5 py-0.5 text-xs leading-4 font-bold tabular-nums ${color}`}><InlineIcon name="time" />{countdown(ms, 0)}</span>
+  <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-xs leading-4 font-bold tabular-nums ${color}`}><InlineIcon name="time" />{countdown(ms, 0)}</span>
 );
 
 function CallList({ onPick }: { onPick: (id: string) => void }) {
@@ -53,36 +59,40 @@ function CallList({ onPick }: { onPick: (id: string) => void }) {
   const now = useNow(true);
   const open = calls.filter((c) => c.status === 'open');
   const active = calls.filter((c) => c.status === 'active');
-  const list = 'm-0 grid list-none grid-cols-1 gap-2 p-0';
+  const list = 'm-0 grid list-none grid-cols-1 gap-2.5 p-0';
   const heading = 'mt-3 mb-1.5 text-xs font-bold text-slate-600 uppercase';
+  const each = (type: CallType) => (CALLS[type].officers > 1 ? ' cada' : '');
   return (
     <>
       {open.length === 0 && <p className="about">Nenhum chamado à espera. O telefone toca quando chegar um.</p>}
       <ul className={list}>
-        {open.map(({ id, type, endsAt }) => (
-          <li key={id}>
-            <button data-tutorial-id="call" className={CARD} onClick={() => onPick(id)}>
-              <CallSummary type={type} pills={<><Needs {...CALLS[type]} /><Gains reward={withBonus(CALLS[type].reward, null, 'on_call')} tokens={callTokens(type)} each={CALLS[type].officers > 1 ? ' cada' : ''} />{attendantTakes(type) && <Pill color="bg-cyan-100 text-cyan-900"><InlineIcon name="room_radio" />Atendente assume no fim</Pill>}</>}
-                aside={<>
-                  <TimeLeft ms={endsAt - now} color={endsAt - now < HURRY_MS && !attendantTakes(type) ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-700'} />
-                  <span className="text-[10px] font-bold text-[#1E4E8C]">Despachar ›</span>
-                </>} />
-            </button>
-          </li>
-        ))}
+        {open.map(({ id, type, endsAt }) => {
+          const attended = attendantTakes(type);
+          const hurry = endsAt - now < HURRY_MS && !attended;
+          return (
+            <li key={id}>
+              <button data-tutorial-id="call" className={`${CARD} ${hurry ? 'border-l-4 border-l-red-500' : ''}`} onClick={() => onPick(id)}>
+                <CallSummary type={type}
+                  time={<TimeLeft ms={endsAt - now} color={hurry ? 'bg-red-100 text-red-700' : 'bg-slate-200 text-slate-700'} />}
+                  needs={<><Needs {...CALLS[type]} />{attended && <Pill color="bg-cyan-100 text-cyan-900"><InlineIcon name="room_radio" />Atendente assume no fim</Pill>}</>}
+                  gains={<Gains reward={withBonus(CALLS[type].reward, null, 'on_call')} tokens={callTokens(type)} each={each(type)} />}
+                  action={<span className="shrink-0 rounded-lg bg-[#1E4E8C] px-2 py-1.5 text-[11px] leading-4 font-bold text-white shadow-sm min-[380px]:px-2.5 min-[380px]:text-xs">Despachar</span>} />
+              </button>
+            </li>
+          );
+        })}
       </ul>
       {active.length > 0 && <h3 className={heading}>Em andamento</h3>}
       <ul className={list}>
-        {active.map((c) => <li key={c.id} className={CARD}><CallSummary type={c.type} aside={<TimeLeft ms={c.endsAt - now} color="bg-blue-100 text-blue-800" />} /></li>)}
+        {active.map((c) => <li key={c.id} className={CARD}><CallSummary type={c.type} needs={<Needs {...CALLS[c.type]} />} time={<TimeLeft ms={c.endsAt - now} color="bg-blue-100 text-blue-800" />} /></li>)}
       </ul>
       {reports.length > 0 && <h3 className={heading}>Últimos relatórios</h3>}
       <ul className={list}>
         {reports.slice(0, 3).map((r) => (
           <li key={r.id} className={CARD}>
-            <CallSummary type={r.type} pills={<>
-              <Gains reward={r.reward} tokens={r.tokens} each={CALLS[r.type].officers > 1 ? ' cada' : ''} />
+            <CallSummary type={r.type} note={r.text} gains={<>
+              <Gains reward={r.reward} tokens={r.tokens} each={each(r.type)} />
               {r.vehicleBroken && <Pill color="bg-red-100 text-red-700"><InlineIcon name="workshop" />Viatura na oficina</Pill>}
-              <span className="w-full text-[11px] leading-4 font-normal text-slate-600">{r.text}</span>
             </>} />
           </li>
         ))}

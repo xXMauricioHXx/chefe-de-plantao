@@ -10,6 +10,7 @@ import { currentOdds, isRevealed, operationMinutes, trackedWanted, useWantedStor
 import { GameIcon, InlineIcon } from './GameIcon.tsx';
 import { decimal, plural } from './labels.ts';
 import { Gains, Pill } from './Pills.tsx';
+import { StartBar } from './StartBar.tsx';
 import { TeamPicker } from './TeamPicker.tsx';
 import { countdown, useNow } from './useNow.ts';
 
@@ -157,20 +158,16 @@ export function WantedOperation({ id, onSent }: { id: string; onSent: () => void
         <TeamPicker task="operation" usesStrength needsVehicle minSeats={Math.max(min, officerIds.length)} maxOfficers={vehicle ? Math.min(max, capacityOf(vehicle)) : max} energy={WANTED_RULES.energyCost}
           vehicleId={vehicleId} officerIds={officerIds} onChange={(v, o) => { setVehicle(v); setOfficers(o); setError(null); }} />
       </section>
-      <div className="sticky -bottom-2.5 z-1 -mx-2 mt-2 border-t border-[#b9c4d0] bg-[#f4f6f9] px-2.5 pt-2 pb-2.5">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0 flex-1 text-xs">
+      <StartBar label="Iniciar Operação" disabled={missing !== null} onStart={send} info={<>
             <span className="flex items-baseline justify-between gap-1"><span>Chance <b className="text-base tabular-nums" role="status">{chance}%</b></span>
               <span><InlineIcon name="time" /><b className="tabular-nums">{countdown(operationMinutes(config, vehicle, officerIds) * 60_000, 0)}</b></span></span>
             <progress max={100} value={chance} aria-label="Chance de sucesso" />
-          </div>
-          <button className="upgrade w-auto! shrink-0 px-4 text-xs" disabled={missing !== null} onClick={send}>INICIAR OPERAÇÃO</button>
-        </div>
+        </>}>
         <p className="m-0! mt-1! text-left! text-[11px] leading-4 text-[#4a5768]">{parts}</p>
         <p className={`m-0! text-left! text-[11px] leading-4 ${warning ? 'font-bold text-[#8f4a00]' : 'text-[#4a5768]'}`} role="status">
           {warning ?? <><InlineIcon name="bandage" />Ferimento: até {percent(teamRisk(officerIds, 'operation', config.tier, { success: odds.chance, injury: injuryChance }))} por policial.</>}
         </p>
-      </div>
+      </StartBar>
     </>
   );
 }

@@ -253,10 +253,10 @@ export function FleetModal({ startTab, onClose }: { startTab?: string; onClose: 
   items.push(...vehicles.filter((v) => v.category === 'transport_bus').map((v) => ({ ...spot(v), label: 'Ônibus' })));
   if (canGrow) items.push({ id: 'new_bay', icon: 'call_accident', name: 'Ampliar o pátio', label: '+ Vaga', empty: true, card: () => <NewBay key={bays} /> });
   return (
-    <RoomBottomSheet title="PÁTIO & OFICINA" theme="garage" sector="patio" badge={`Vagas ${cars.length}/${bays}`} progress={cars.length / bays} upgrade={null} startTab={startTab} onClose={onClose}
+    <RoomBottomSheet title="PÁTIO & OFICINA" theme="garage" sector="patio" badge={`Vagas ${cars.length}/${bays}`} progress={cars.length / bays} startTab={startTab} onClose={onClose}
       mainTab="Frota" items={items} leadInGrid={false}
       metrics={[
-        ['room_patio', 'No pátio', count((v) => v.status === 'parked')],
+        ['parking', 'No pátio', count((v) => v.status === 'parked')],
         ['siren', 'Em serviço', count((v) => v.status !== 'parked' && v.status !== 'maintenance')],
         ['workshop', 'Na oficina', count((v) => v.status === 'maintenance')],
         ['time', 'Reparo', countdown(maintenanceMinutes * (1 - buff) * 60_000, 0)],
