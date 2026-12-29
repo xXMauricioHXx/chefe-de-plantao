@@ -1,4 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
+import { BUTTON_LOOK } from './buttonLook.ts';
 import { useState, type ReactNode } from 'react';
 import type { SupportSlotId, ZoneConfig } from '../../config/zones.ts';
 import { leadOf, useStaffStore } from '../../store/staffStore.ts';
@@ -30,7 +31,7 @@ export function Remodel({ zone }: { zone: ZoneConfig }) {
       </span>
       {/* after: alvo de toque maior que o desenho. */}
       <button onClick={() => { setError(null); onClick(); }}
-        className={`relative h-8 min-h-0 shrink-0 rounded-lg border px-3 text-xs font-bold after:absolute after:-inset-1.5 ${sure ? 'border-red-700 bg-red-700 text-white' : 'border-red-300 bg-red-50 text-red-600'}`}>
+        className={`relative h-8 min-h-0 shrink-0 px-3 text-xs font-bold after:absolute after:-inset-1.5 ${sure ? BUTTON_LOOK.red : BUTTON_LOOK.softRed}`}>
         {sure ? 'Confirmar' : 'Demolir'}
       </button>
     </div>

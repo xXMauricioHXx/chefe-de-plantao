@@ -1,4 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
+import { BUTTON_LOOK } from './buttonLook.ts';
 import { useState, type ReactNode } from 'react';
 import { PATROL_RULES } from '../../config/calls.ts';
 import { gemsToFinish } from '../../config/monetization.ts';
@@ -267,7 +268,7 @@ export function FleetModal({ startTab, onClose }: { startTab?: string; onClose: 
           footer: (
             <div className="flex items-center gap-2">
               <p role="status" className={`m-0 min-w-0 flex-1 text-left text-xs leading-4 font-semibold ${warning ? 'text-amber-700' : 'text-green-700'}`}>{warning ?? 'Tudo pronto.'}</p>
-              <button data-tutorial-id="patrol-start" className="h-11 min-h-0 shrink-0 rounded-xl bg-emerald-600 px-4 text-xs font-extrabold text-white disabled:cursor-default disabled:bg-slate-300 disabled:text-slate-500"
+              <button data-tutorial-id="patrol-start" className={`h-11 min-h-0 shrink-0 px-4 text-xs font-extrabold ${BUTTON_LOOK.green}`}
                 disabled={draft.missing !== null} onClick={draft.start}>INICIAR PATRULHA</button>
             </div>
           ),

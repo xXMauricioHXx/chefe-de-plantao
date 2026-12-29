@@ -1,4 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
+import { BUTTON_LOOK } from './buttonLook.ts';
 import { useEffect } from 'react';
 import { useAccountStore } from '../../store/accountStore.ts';
 import { InlineIcon } from './GameIcon.tsx';
@@ -8,9 +9,9 @@ import { SaveChoice } from './SaveChoice.tsx';
 import { useConfirm } from './useConfirm.ts';
 import { useNow } from './useNow.ts';
 
-const BUTTON = 'min-h-12 w-full rounded-xl px-3 text-sm leading-5 font-bold';
-const PRIMARY = `${BUTTON} bg-emerald-600 text-white shadow-sm hover:bg-emerald-700 disabled:cursor-default disabled:bg-slate-300 disabled:text-slate-600`;
-const PLAIN = `${BUTTON} border border-slate-300 bg-white text-slate-800`;
+const BUTTON = 'min-h-12 w-full px-3 text-sm leading-5 font-bold';
+const PRIMARY = `${BUTTON} ${BUTTON_LOOK.green}`;
+const PLAIN = `${BUTTON} ${BUTTON_LOOK.gray}`;
 const TEXT = 'm-0 text-left text-sm leading-5 text-slate-600';
 
 /** Conta do jogador: entrar com Google, situação do save na nuvem e a escolha entre dois progressos. */

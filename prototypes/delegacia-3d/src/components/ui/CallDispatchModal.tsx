@@ -1,4 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
+import { BUTTON_LOOK } from './buttonLook.ts';
 import { useState, type ReactNode } from 'react';
 import { CALLS, type CallConfig, type CallType } from '../../config/calls.ts';
 import { attendantTakes, callMinutes, callTokens, useDispatchStore, withBonus, type Call } from '../../store/dispatchStore.ts';
@@ -136,8 +137,8 @@ function CallDetail({ call, onBack, onClose }: { call: Call; onBack: () => void;
       {/* Sempre ocupa a linha: sem ela, a lista andaria sob o dedo ao completar a equipe. */}
       <p className={`m-0 mb-2 text-center text-xs font-semibold ${warning ? 'text-amber-700' : 'text-green-700'}`} role="status">{warning ?? 'Tudo pronto.'}</p>
       <div className="flex gap-2">
-        <button className="h-11 flex-1 rounded-xl bg-slate-200 text-sm font-bold text-slate-800" onClick={onBack}>Voltar</button>
-        <button data-tutorial-id="call-send" className="h-11 flex-1 rounded-xl bg-emerald-600 text-sm font-extrabold text-white disabled:cursor-default disabled:bg-slate-300 disabled:text-slate-500"
+        <button className={`h-11 flex-1 text-sm font-bold ${BUTTON_LOOK.gray}`} onClick={onBack}>Voltar</button>
+        <button data-tutorial-id="call-send" className={`h-11 flex-1 text-sm font-extrabold ${BUTTON_LOOK.green}`}
           disabled={missing !== null} onClick={send}>DESPACHAR</button>
       </div>
     </>

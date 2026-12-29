@@ -1,4 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
+import { BUTTON_LOOK } from './buttonLook.ts';
 import { useState } from 'react';
 import { gemsToFinish } from '../../config/monetization.ts';
 import { SUPPORT_ROOMS, type SupportRoomId } from '../../config/rooms.ts';
@@ -79,7 +80,7 @@ function BuildProgress({ zone, readyAt, onClose }: { zone: ZoneConfig; readyAt: 
           </div>
         </div>
         <button disabled={short > 0} onClick={onClick}
-          className={`h-11 rounded-xl text-sm font-extrabold text-white shadow-sm disabled:cursor-default disabled:bg-slate-300 disabled:text-slate-600 ${sure ? 'bg-red-700' : 'bg-blue-600 hover:bg-blue-700'}`}>
+          className={`h-11 text-sm font-extrabold ${sure ? BUTTON_LOOK.red : BUTTON_LOOK.blue}`}>
           {sure ? 'CONFIRMAR?' : 'TERMINAR AGORA'} • <InlineIcon name="gem" label="gemas" />{price}
         </button>
         {short > 0 && <p className="m-0 text-center text-xs font-semibold text-amber-700">{short === 1 ? 'Falta 1 gema.' : `Faltam ${short} gemas.`}</p>}

@@ -1,4 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
+import { BUTTON_LOOK } from './buttonLook.ts';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { buffText, getSectorLeadBuff, SECTORS, type SectorId } from '../../config/sectorBuffs.ts';
@@ -78,7 +79,7 @@ export function LeadChoices({ sector, current, onChosen }: { sector: SectorId; c
 function RemoveLead({ sector, lead, className = '', onRemoved }: { sector: SectorId; lead: StaffMember; className?: string; onRemoved?: () => void }) {
   const removeLead = useStaffStore((s) => s.removeLead);
   return (
-    <button className={`h-11 w-full rounded-xl border border-red-300 bg-red-50 text-sm font-bold text-red-700 ${className}`} onClick={() => { removeLead(sector); onRemoved?.(); }}>
+    <button className={`h-11 w-full text-sm font-bold ${BUTTON_LOOK.softRed} ${className}`} onClick={() => { removeLead(sector); onRemoved?.(); }}>
       Remover {staffConfig(lead.id).name}
     </button>
   );
@@ -113,7 +114,7 @@ export function LeadSlot({ sector, className = '', onPick }: {
             <strong className="truncate text-sm leading-5 font-bold">{staffConfig(lead.id).name}</strong>
             <Buff sector={sector} member={lead} />
           </div>
-          <button className={`${BUTTON} bg-slate-200 text-slate-800`} aria-label="Trocar o chefe do setor" onClick={pick}>Trocar</button>
+          <button className={`${BUTTON} ${BUTTON_LOOK.gray}`} aria-label="Trocar o chefe do setor" onClick={pick}>Trocar</button>
         </div>
       ) : (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 bg-white/70 p-2.5 text-slate-900">

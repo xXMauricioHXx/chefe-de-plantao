@@ -1,4 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
+import { BUTTON_LOOK } from './buttonLook.ts';
 import { useEffect, useState, type ComponentType } from 'react';
 import { useAccountStore } from '../../store/accountStore.ts';
 import { startClock } from '../../systems/gameClock.ts';
@@ -12,7 +13,7 @@ const MIN_MS = 1500;
 const SLOW_MS = 8000;
 
 const BUTTON = 'min-h-13 w-full rounded-xl px-4 text-base font-extrabold';
-const PRIMARY = `${BUTTON} bg-emerald-600 text-white shadow-lg hover:bg-emerald-700`;
+const PRIMARY = `min-h-13 w-full px-4 text-base font-extrabold ${BUTTON_LOOK.green}`;
 const PLAIN = 'min-h-11 w-full rounded-xl bg-transparent text-sm font-bold text-slate-200 underline underline-offset-4';
 
 const GoogleLogo = () => (

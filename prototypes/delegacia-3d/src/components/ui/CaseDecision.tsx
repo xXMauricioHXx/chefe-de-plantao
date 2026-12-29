@@ -1,4 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
+import { BUTTON_LOOK } from './buttonLook.ts';
 import { Clock } from 'lucide-react';
 import { useState } from 'react';
 import { CASE_RULES } from '../../config/cases.ts';
@@ -22,7 +23,7 @@ export function CaseSummary({ view }: { view: PhoneView }) {
   );
 }
 
-const ACTION = 'min-h-0 h-11 flex-1 rounded-xl text-sm font-extrabold';
+const ACTION = 'min-h-0 h-11 flex-1 text-sm font-extrabold';
 
 /** Aceitar ou recusar. Recusar pede um segundo toque, porque o caso só volta depois de um tempo. */
 export function CaseDecision({ id, onDecided }: { id: string; onDecided?: (status: 'accepted' | 'rejected') => void }) {
@@ -37,8 +38,8 @@ export function CaseDecision({ id, onDecided }: { id: string; onDecided?: (statu
   return (
     <>
       <div className="mt-2.5 flex gap-2">
-        <button onClick={onClick} className={`${ACTION} border ${sure ? 'border-red-700 bg-red-700 text-white' : 'border-red-200 bg-red-50 text-red-700'}`}>{sure ? 'Confirmar recusa' : 'Recusar'}</button>
-        <button data-tutorial-id="case-accept" onClick={() => decide('accepted')} className={`${ACTION} bg-emerald-600 text-white shadow-sm hover:bg-emerald-700`}>Aceitar</button>
+        <button onClick={onClick} className={`${ACTION} ${sure ? BUTTON_LOOK.red : BUTTON_LOOK.softRed}`}>{sure ? 'Confirmar recusa' : 'Recusar'}</button>
+        <button data-tutorial-id="case-accept" onClick={() => decide('accepted')} className={`${ACTION} ${BUTTON_LOOK.green}`}>Aceitar</button>
       </div>
       <p role="status" className={`m-0 mt-2 flex min-h-4 items-center justify-center gap-1 text-center text-[11px] leading-4 font-semibold ${error || sure ? 'text-red-700' : 'text-slate-600'}`}>{!error && <Clock aria-hidden className="size-3.5 shrink-0" />}{error ?? `Um caso recusado só volta depois de ${CASE_RULES.repeatMinutes} min.`}</p>
     </>

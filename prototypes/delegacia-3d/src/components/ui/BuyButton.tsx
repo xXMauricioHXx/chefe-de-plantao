@@ -1,4 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
+import { BUTTON_LOOK } from './buttonLook.ts';
 import type { ZoneConfig } from '../../config/zones.ts';
 import { missingRequirement, useGameStore } from '../../store/gameStore.ts';
 import { dollars } from './labels.ts';
@@ -16,7 +17,7 @@ export function PriceButton({ action, cost, blocker, onClick }: { action: string
       {/* A linha fica reservada: sem ela, a folha mudaria de altura quando o motivo aparece ou some. */}
       <p className="m-0 mb-1.5 min-h-4 text-center text-xs leading-4 font-bold text-red-600">{blocker}</p>
       <button data-tutorial-id="build" disabled={blocker !== null} onClick={onClick}
-        className="h-11 w-full rounded-xl bg-emerald-600 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-700 disabled:cursor-default disabled:bg-slate-300 disabled:text-slate-500">
+        className={`h-11 w-full text-sm font-extrabold ${BUTTON_LOOK.green}`}>
         {action} • {dollars(cost)}
       </button>
     </>

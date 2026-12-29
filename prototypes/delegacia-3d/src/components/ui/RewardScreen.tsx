@@ -1,4 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
+import { BUTTON_LOOK } from './buttonLook.ts';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { AD_SECONDS } from '../../config/monetization.ts';
 import { SEIZED_ITEMS } from '../../config/seizures.ts';
@@ -149,13 +150,13 @@ function RewardModal({ reward, onClose }: { reward: PendingReward; onClose: () =
           {/* A altura dos botões fica reservada: eles não empurram a lista ao entrar. */}
           <footer className="grid min-h-29 shrink-0 content-end gap-2">
             {done && !doubled && left > 0 && items.some(canDouble) && (
-              <button className="grid h-14 content-center px-1 bg-[#ffd24a] leading-5 text-slate-950" onClick={() => setAd(true)}>
+              <button className="grid h-14 content-center px-1 bg-[#ffd24a] leading-5 text-slate-950 shadow-[0_3px_0_#b45309] active:translate-y-0.5 active:shadow-none" onClick={() => setAd(true)}>
                 <strong className="flex items-center justify-center gap-1.5 text-base font-extrabold whitespace-nowrap max-[340px]:text-sm"><GameIcon name="ad" className="size-6" />DOBRAR: {doubledText(items)}</strong>
                 <small className="text-[11px] leading-4 font-semibold">Ver um anúncio · {left === 1 ? 'resta 1' : `restam ${left}`} hoje</small>
               </button>
             )}
             {done
-              ? <button className="h-13 bg-emerald-700 text-base font-extrabold text-white" onClick={() => dialog.current?.close()}>{doubled ? 'CONTINUAR' : 'OBTER'}</button>
+              ? <button className={`h-13 text-base font-extrabold ${BUTTON_LOOK.green}`} onClick={() => dialog.current?.close()}>{doubled ? 'CONTINUAR' : 'OBTER'}</button>
               : <p className="m-0 text-center text-xs leading-5 text-slate-300">Toque para ver tudo</p>}
           </footer>
         </div>

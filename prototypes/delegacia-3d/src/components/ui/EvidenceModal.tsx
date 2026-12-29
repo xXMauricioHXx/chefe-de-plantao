@@ -1,4 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
+import { BUTTON_LOOK } from './buttonLook.ts';
 import { SEIZED_ITEMS, SEIZURE_RULES } from '../../config/seizures.ts';
 import { equipmentValue } from '../../store/mapStore.ts';
 import { auctionQuote, shelfSpace, useSeizureStore } from '../../store/seizureStore.ts';
@@ -52,7 +53,7 @@ export function EvidenceModal(props: RoomModalProps) {
         ),
         footer: (
           <button disabled={items.length === 0} onClick={() => auction()}
-            className="grid h-12 w-full content-center rounded-xl bg-emerald-600 text-white disabled:cursor-default disabled:bg-slate-300 disabled:text-slate-600">
+            className={`grid h-12 w-full content-center ${BUTTON_LOOK.green}`}>
             <strong className="text-sm leading-5 font-extrabold">LEILOAR TUDO{items.length > 0 && ` • ${dollars(total)}`}</strong>
             {items.length > 0 && <span className="text-[11px] leading-4 font-semibold">{dollars(base)} + {finePercent(bonus)} de bônus</span>}
           </button>

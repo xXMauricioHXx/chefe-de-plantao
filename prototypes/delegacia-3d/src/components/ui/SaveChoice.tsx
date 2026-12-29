@@ -1,4 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
+import { BUTTON_LOOK } from './buttonLook.ts';
 import { useAccountStore, type SaveSummary } from '../../store/accountStore.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { InlineIcon } from './GameIcon.tsx';
@@ -23,7 +24,7 @@ function Progress({ icon, name, save, onPick }: { icon: string; name: string; sa
           </>
         ) : <span className="block text-amber-800">Não foi possível ler este progresso.</span>}
       </div>
-      <button className="min-h-12 w-full rounded-xl bg-emerald-600 px-3 text-sm leading-5 font-bold text-white shadow-sm hover:bg-emerald-700 disabled:cursor-default disabled:bg-slate-300 disabled:text-slate-600"
+      <button className={`min-h-12 w-full px-3 text-sm leading-5 font-bold ${BUTTON_LOOK.green}`}
         disabled={!save} aria-label={`Usar o progresso: ${name}`} onClick={onPick}>Usar este</button>
     </section>
   );

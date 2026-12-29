@@ -1,4 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
+import { BUTTON_LOOK } from './buttonLook.ts';
 import { GUIDE, GUIDE_IDS, type GuideId } from '../../config/guide.ts';
 import { SUPPORT_ROOMS } from '../../config/rooms.ts';
 import { useMapStore } from '../../store/mapStore.ts';
@@ -32,8 +33,8 @@ export function GuideModal({ onClose }: { onClose: () => void }) {
     <Modal sheet="tall" icon="book" title="GUIA DOS SETORES" detail="" onClose={onClose}
       footer={(
         <div className="flex gap-2">
-          <button className="h-11 flex-1 rounded-xl bg-slate-200 text-xs font-bold text-slate-900" onClick={() => setTutorialEnabled(!enabled)}>Dicas da Clara: {enabled ? 'ligadas' : 'desligadas'}</button>
-          <button className="h-11 flex-1 rounded-xl bg-blue-700 text-xs font-bold text-white" onClick={(e) => { e.currentTarget.closest('dialog')?.close(); resetTutorial(); }}>Rever as dicas</button>
+          <button className={`h-11 flex-1 text-xs font-bold ${BUTTON_LOOK.gray}`} onClick={() => setTutorialEnabled(!enabled)}>Dicas da Clara: {enabled ? 'ligadas' : 'desligadas'}</button>
+          <button className={`h-11 flex-1 text-xs font-bold ${BUTTON_LOOK.blue}`} onClick={(e) => { e.currentTarget.closest('dialog')?.close(); resetTutorial(); }}>Rever as dicas</button>
         </div>
       )}>
       <ul className="m-0 grid list-none gap-1.5 p-0">

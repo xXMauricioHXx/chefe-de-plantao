@@ -1,4 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
+import { BUTTON_LOOK } from './buttonLook.ts';
 import { offlineRate, RECEPTION_MAX } from '../../config/economy.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { isCapped, offlineCap, offlinePerMinute, useOfflineStore } from '../../store/offlineStore.ts';
@@ -18,7 +19,7 @@ export function OfflineModal() {
     <Modal sheet="half" theme="blue" icon="night" title="ENQUANTO VOCÊ ESTAVA FORA" detail="" onClose={collect}
       footer={(
         <button onClick={(e) => e.currentTarget.closest('dialog')?.close()}
-          className="h-12 w-full rounded-xl bg-emerald-600 text-base font-extrabold text-white shadow-sm hover:bg-emerald-700">COLETAR</button>
+          className={`h-12 w-full text-base font-extrabold ${BUTTON_LOOK.green}`}>COLETAR</button>
       )}>
       <p className="m-0 text-center text-sm leading-5 text-slate-600">A delegacia continuou trabalhando e rendeu</p>
       <p className="m-0 mb-2 text-center text-4xl leading-12 font-extrabold text-emerald-700 tabular-nums" title={dollars(money)}>+{compactDollars(money, 1_000_000)}</p>
