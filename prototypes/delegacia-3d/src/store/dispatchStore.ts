@@ -1,7 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { moneyScale } from '../config/economy.ts';
 import { create } from 'zustand';
-import { CALL_RULES, CALL_TYPES, CALLS, PATROL_RULES, type CallType, type Reward } from '../config/calls.ts';
+import { callBand, CALL_RULES, CALL_TYPES, CALLS, PATROL_RULES, type CallType, type Reward } from '../config/calls.ts';
 import { VEHICLES, type VehicleTask } from '../config/vehicles.ts';
 import { fail, OK, type Result } from '../systems/result.ts';
 import { minutes } from './debugStore.ts';
@@ -77,10 +77,19 @@ export function withBonus(reward: Reward, vehicleId: string | null, task: Vehicl
   return Object.fromEntries(Object.entries(reward).map(([key, value]) => [key, Math.round(value * bonus * team * (key === 'money' ? scale : 1))]));
 }
 
-/** Tipos que podem tocar agora: nenhum dos últimos, e só pede viatura se houver uma livre no pátio que leve a equipe. */
+/**
+ * Tipos que podem tocar agora: da faixa da reputação, nenhum dos últimos, e só pede viatura se houver uma livre no pátio que leve a equipe.
+ * Se todos os que servem tocaram há pouco, volta o mais antigo.
+ */
 export function possibleCalls(recent: readonly CallType[]) {
   const { vehicles } = useFleetStore.getState();
-  return CALL_TYPES.filter((type) => !recent.includes(type) && (CALLS[type].vehicles === 0 || hasFreeCar(vehicles, CALLS[type].officers)));
+  const band = callBand(useGameStore.getState().reputation);
+  const types = CALL_TYPES.filter((type) => {
+    const { bands: [first, last], vehicles: cars, officers } = CALLS[type];
+    return band >= first && band <= last && (cars === 0 || hasFreeCar(vehicles, officers));
+  });
+  const fresh = types.filter((type) => !recent.includes(type));
+  return fresh.length > 0 ? fresh : recent.filter((type) => types.includes(type)).slice(0, 1);
 }
 
 /** Parte do prêmio que o atendente da Central de Rádio rende, com o chefe do setor; 0 sem a sala. */

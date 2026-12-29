@@ -229,9 +229,8 @@ test('todo chamado pede a equipe certa e, no começo do jogo, não fere ninguém
   CALL_TYPES.forEach((type, i) => {
     for (const roll of [0, 0.05, 0.5, 0.999]) {
       applySave(null);
-      dispatch().advanceDispatch(NOW, () => i / CALL_TYPES.length);
+      useDispatchStore.setState({ nextCallAt: Infinity, calls: [{ id: `call_${i}`, type, status: 'open', endsAt: NOW + MIN, vehicleId: null, officerIds: [] }] });
       const [call] = dispatch().calls;
-      assert.equal(call.type, type);
       const { vehicles, officers, reward } = CALLS[type];
       const vehicle = vehicles ? 'vehicle_1' : null;
       assert.equal(dispatch().dispatchCall(call.id, vehicle, ['ana_prado', 'beto_lima', 'carla_nunes'], NOW).ok, false, 'gente demais');
@@ -256,14 +255,15 @@ test('chamados acumulam até o limite e vencem sem resposta', () => {
   assert.equal(dispatch().dispatchCall(first.id, 'vehicle_1', TEAM, NOW).ok, false);
 });
 
-test('um chamado a cada 5 a 8 min, e um tipo só volta depois de 4 outros, mesmo ao recarregar', () => {
+test('um chamado a cada 5 a 8 min, e um tipo só volta depois de 10 outros, mesmo ao recarregar', () => {
   for (const [roll, wait] of [[0, 5], [0.999999, 8]] as const) {
     applySave(null);
     dispatch().advanceDispatch(NOW, () => roll);
     assert.equal(Math.round((dispatch().nextCallAt - NOW) / MIN), wait);
   }
-  for (const roll of [0, 0.5, 0.999999]) {
+  for (const chief of [1, 5, 8, 13, 18]) for (const roll of [0, 0.5, 0.999999]) {
     applySave(null);
+    useGameStore.setState({ reputation: reputationForChief(chief) });
     const types: string[] = [];
     for (let i = 0; i < 30; i++) {
       useDispatchStore.setState({ calls: [], nextCallAt: 0 });
@@ -283,11 +283,27 @@ test('save antigo, sem os últimos chamados, abre com a lista vazia', () => {
 });
 
 test('sem viatura livre no pátio, só tocam chamados que não usam viatura', () => {
-  assert.equal(possibleCalls([]).length, CALL_TYPES.length);
   useFleetStore.setState((s) => ({ vehicles: s.vehicles.map((v) => ({ ...v, status: 'on_patrol' as const })) }));
   const types = possibleCalls([]);
-  assert.ok(types.every((t) => CALLS[t].vehicles === 0));
-  assert.ok(types.length > CALL_RULES.noRepeat, 'sempre sobra um para sortear');
+  assert.ok(types.length > 0 && types.every((t) => CALLS[t].vehicles === 0));
+  assert.deepEqual(possibleCalls([...types].reverse()), [types.at(-1)], 'todos tocaram há pouco: volta o mais antigo');
+});
+
+test('faixas de reputação: os fáceis param, os novos chegam e sempre há o que tocar', () => {
+  const at = (chief: number) => { useGameStore.setState({ reputation: reputationForChief(chief) }); return possibleCalls([]); };
+  const chiefs = [1, 5, 8, 13, 18];
+  const pools = chiefs.map(at);
+  assert.equal(new Set(pools.flat()).size, CALL_TYPES.length, 'todo chamado toca em alguma faixa');
+  pools.forEach((pool, i) => {
+    assert.ok(pool.length > CALL_RULES.noRepeat, `faixa ${i + 1}: ${pool.length}`);
+    assert.ok(pool.filter((t) => CALLS[t].vehicles === 0).length >= 5, `faixa ${i + 1} sem viatura`);
+    // A tabela de ritmo conta com 8 de reputação por chamado, em média.
+    const mean = pool.reduce((sum, t) => sum + CALLS[t].reward.reputation!, 0) / pool.length;
+    assert.ok(mean >= 7 && mean <= 10, `faixa ${i + 1}: ${mean}`);
+    if (i > 0) assert.ok(pool.filter((t) => !pools[i - 1].includes(t)).length >= 5, `novidades na faixa ${i + 1}`);
+  });
+  assert.ok(at(4).includes('roof_cat'));
+  assert.ok(!at(5).includes('roof_cat'));
 });
 
 // ---- casos ----
