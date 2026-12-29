@@ -1,23 +1,27 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { roomOfPart, type MissionConfig } from '../config/missions.ts';
+import type { RoomItemId } from '../config/roomItems.ts';
 import type { TilePos, ZoneConfig, ZoneId } from '../config/zones.ts';
 import { missingRequirement, type GameState } from '../store/gameStore.ts';
 import { lowestPrice, nextUpgrade } from './construction.ts';
 import { EQUIPMENT, equipmentIn } from '../config/equipment.ts';
 
+/** Item em que o painel da Recepção ou do Fichamento abre. */
+export type PanelItem = RoomItemId | 'equipment';
+
 /** Painel em que a missão se cumpre. `zone` é uma sala de apoio, um espaço livre ou uma área à venda. */
 export type MissionDestination =
-  | { panel: 'reception' | 'booking' | 'cells' | 'calls' | 'patrol' | 'staff' | 'hire' }
+  | { panel: 'reception' | 'booking'; item?: PanelItem }
+  | { panel: 'cells' | 'calls' | 'patrol' | 'staff' | 'hire' }
   | { panel: 'zone'; id: ZoneId; at: TilePos };
 
 const zonePanel = ({ id, bounds: b }: ZoneConfig): MissionDestination =>
   ({ panel: 'zone', id, at: { x: (b.xStart + b.xEnd - 1) / 2, z: (b.zStart + b.zEnd - 1) / 2 } });
 
 /** Para onde a missão leva o jogador. */
-export function missionDestination({ type, zoneId, part, equipment }: MissionConfig, zones: readonly ZoneConfig[], game: Pick<GameState, 'reputation' | 'transferred'>): MissionDestination {
+export function missionDestination({ type, zoneId, part, equipment }: MissionConfig, zones: readonly ZoneConfig[], game: Pick<GameState, 'chapter' | 'transferred'>): MissionDestination {
   switch (type) {
-    case 'upgrade_booking': return { panel: 'booking' };
-    case 'room_part': return { panel: roomOfPart(part!) };
+    case 'room_part': return { panel: roomOfPart(part!), item: part === 'reception_equipment' || part === 'booking_equipment' ? 'equipment' : part };
     case 'equipment_level': {
       const zone = zones.find((z) => z.slot?.room === EQUIPMENT[equipment!].room);
       return zone ? zonePanel(zone) : { panel: 'reception' };

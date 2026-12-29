@@ -35,3 +35,9 @@ test('nenhuma missão fica sem destino, com o mapa fechado ou todo aberto', () =
     for (const m of all) assert.ok(missionDestination(m, useMapStore.getState().zones, useGameStore.getState()).panel, m.id);
   }
 });
+
+test('missão da Recepção ou do Fichamento abre o painel no item que ela pede, com o nome que ele tem lá', () => {
+  assert.deepEqual(['reception_3', 'reception_28', 'booking_28', 'reception_7'].map(go),
+    [{ panel: 'reception', item: 'equipment' }, { panel: 'reception', item: 'equipment' }, { panel: 'booking', item: 'equipment' }, { panel: 'reception', item: 'reception_desks' }]);
+  for (const m of MISSIONS) if (/^(reception|booking)_/.test(m.id)) assert.ok(m.part, m.id);
+});

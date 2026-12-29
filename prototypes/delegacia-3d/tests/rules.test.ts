@@ -203,7 +203,7 @@ test('patrulha: ciclos de 5 a 10 min, paga dinheiro e ordem, e 10% de chance de 
     const money = game().money;
     dispatch().startPatrol('vehicle_1', TEAM, NOW, () => 0);
     dispatch().advanceDispatch(NOW + 5 * MIN, sequence(roll, 0.5, 0));
-    assert.deepEqual([useWantedStore.getState().records.nico_dedos.clues, dispatch().patrols[0].cycles, game().money - money, game().orderPoints],
+    assert.deepEqual([useWantedStore.getState().records.tito_moto.clues, dispatch().patrols[0].cycles, game().money - money, game().orderPoints],
       [clues, 1, Math.round(PATROL_RULES.reward.money * 1.1), Math.round(PATROL_RULES.reward.orderPoints * 1.1)]);
   }
 });

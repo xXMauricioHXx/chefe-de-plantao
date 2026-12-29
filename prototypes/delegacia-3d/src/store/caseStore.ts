@@ -1,6 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { create } from 'zustand';
 import { CASE_RULES, CASE_TIERS, CASES, unlockedTier, type CaseConfig, type CaseStep, type CaseTier, type Clue } from '../config/cases.ts';
+import { CHAPTERS } from '../config/chapters.ts';
 import { chiefLevel, moneyScale } from '../config/economy.ts';
 import type { TaskKind } from '../config/taskFit.ts';
 import { VEHICLES } from '../config/vehicles.ts';
@@ -14,7 +15,7 @@ import { useRewardStore } from './rewardStore.ts';
 import { seize } from './seizureStore.ts';
 import { availableStaff, leadBuff, passiveValue, teamBoost, useStaffStore } from './staffStore.ts';
 import { failureRisk, hurtText, injureTeam, injuryRisk, investigationFactor, reserveTeam, strengthOfTeam, teamRisk } from './team.ts';
-import { needsClues, useWantedStore } from './wantedStore.ts';
+import { cluesLeftToday, needsClues, useWantedStore } from './wantedStore.ts';
 
 export type CaseStatus = 'new' | 'accepted' | 'in_progress' | 'completed' | 'failed' | 'rejected' | 'expired';
 
@@ -44,10 +45,13 @@ export interface CaseRecord {
   history: readonly { at: number; text: string }[];
 }
 
+/** O caso como ele é agora, com o prêmio completo. */
+export type OpenCase = Omit<CaseConfig, 'reward'> & { reward: CaseConfig['reward'] & { reputation: number } };
+
 /** O que o telefone mostra. Não tem campo de pistas nem de etapas: elas só existem no computador. */
 export interface PhoneView {
   id: string; title: string; type: string; summary: string; urgency: CaseConfig['urgency'];
-  decideBy: number | null; reward: CaseConfig['reward'];
+  decideBy: number | null; reward: OpenCase['reward'];
 }
 
 /** `low` = não falha; `medium` = pode falhar; `high` = pode falhar e ferir a equipe. */
@@ -92,16 +96,17 @@ export const caseConfig = (id: string): CaseConfig => {
   return config;
 };
 
-/** O caso como ele é desta vez: a cada volta, mais difícil e com prêmio maior. O dinheiro também acompanha a renda da delegacia. */
-export function caseOf({ id, round }: Pick<CaseRecord, 'id' | 'round'>): CaseConfig {
+/** O caso como ele é desta vez: a cada volta, mais difícil e com prêmio maior. O dinheiro também acompanha a renda da delegacia, e a reputação, o capítulo. */
+export function caseOf({ id, round }: Pick<CaseRecord, 'id' | 'round'>): OpenCase {
   const config = caseConfig(id);
   const times = Math.min(round, CASE_RULES.maxRound);
   const [harder, richer] = [1 + CASE_RULES.repeatDifficulty * times, 1 + CASE_RULES.repeatReward * times];
-  const { money, reputation, xp } = config.reward;
-  const scale = moneyScale(useGameStore.getState().receptionLevel) * (1 + leadBuff('detectives'));
+  const { money, xp } = config.reward;
+  const { receptionLevel, chapter } = useGameStore.getState();
+  const scale = moneyScale(receptionLevel) * (1 + leadBuff('detectives'));
   return {
     ...config, title: round > 0 ? `${config.title} (${round + 1}ª vez)` : config.title,
-    reward: { money: Math.round(money * richer * scale), reputation: Math.round(reputation * richer), xp: Math.round(xp * richer) },
+    reward: { money: Math.round(money * richer * scale), reputation: CHAPTERS[chapter].stepReputation * config.steps.length, xp: Math.round(xp * richer) },
     steps: config.steps.map((s) => (s.difficulty ? { ...s, difficulty: Math.round(s.difficulty * harder) } : s)),
   };
 }
@@ -190,9 +195,9 @@ export const stepRisk = (step: CaseStep, tier: CaseTier, officerIds: readonly st
 /** Chance de um caso resolvido dar uma pista de Procurado, com o quadro dos detetives. */
 export const clueChance = () => equipmentValue('clue_board', CASE_RULES.clueChance);
 
-/** Minutos da etapa com laboratório, mesas de detetive, esteiras, negociador, pausa na Cozinha e velocidade da viatura. */
+/** Minutos da etapa: os do capítulo, com laboratório, mesas de detetive, esteiras, negociador, pausa na Cozinha e velocidade da viatura. */
 export function stepMinutes(step: CaseStep, officerIds: readonly string[], vehicleId: string | null) {
-  let time = step.minutes * (1 - teamBoost(officerIds));
+  let time = CHAPTERS[useGameStore.getState().chapter].stepMinutes * (1 - teamBoost(officerIds));
   if (step.kind === 'operation') time *= 1 - equipmentValue('treadmill', 0);
   if (step.kind === 'investigation' && hasRoom('forensic_lab')) time *= CASE_RULES.labTimeFactor;
   if (step.kind === 'investigation') time *= investigationFactor(officerIds) * (1 - leadBuff('forensic_lab')) * (1 - leadBuff('chief_office')) * (1 - equipmentValue('detective_desks', 0));
@@ -220,7 +225,7 @@ export const useCaseStore = create<CaseState>()((set, get) => {
     return OK;
   };
 
-  const finishStep = (record: CaseRecord, random: () => number) => {
+  const finishStep = (record: CaseRecord, random: () => number, now: number) => {
     const { steps, tier, reward, tokens, title } = caseOf(record);
     const step = steps[record.step];
     const { endsAt, officerIds, vehicleId } = record.running!;
@@ -252,13 +257,14 @@ export const useCaseStore = create<CaseState>()((set, get) => {
     useGameStore.getState().tally({ earned: reward.money });
     officerIds.forEach((id) => staff.addTokens(id, tokens));
     update(record.id, { status: 'completed', running: null, clues }, endsAt, `Caso concluído.${hurt}`);
-    // Sem procurado à espera de pistas, o sorteio nem acontece e a garantia fica para depois.
+    // Sem procurado à espera de pistas, ou com o limite do dia atingido, o sorteio nem acontece e a garantia fica para depois.
     const wanted = useWantedStore.getState();
-    const useful = needsClues(wanted.records);
+    const missing = needsClues(wanted);
+    const useful = missing && cluesLeftToday(wanted, now) > 0;
     const found = useful && (get().clueDue || random() < clueChance());
     if (useful) set({ clueDue: !found });
     const seized = seize(tier, reward.money, title);
-    const miss = useful && !found ? ' Sem pista de Procurado: o próximo caso resolvido traz uma.' : '';
+    const miss = useful && !found ? ' Sem pista de Procurado: o próximo caso resolvido traz uma.' : missing && !useful ? ' As pistas de hoje acabaram: amanhã há mais.' : '';
     useRewardStore.getState().showReward({
       icon: 'success', title: 'CASO CONCLUÍDO', subtitle: title,
       items: [
@@ -268,7 +274,7 @@ export const useCaseStore = create<CaseState>()((set, get) => {
       ],
       notes: `${hurt}${seized.item ? '' : seized.text}${miss}`.trim(),
     });
-    if (found) wanted.addClues(1, `O caso "${title}"`);
+    if (found) wanted.addClues(1, `O caso "${title}"`, now);
   };
 
   return {
@@ -309,18 +315,18 @@ export const useCaseStore = create<CaseState>()((set, get) => {
     },
     advanceCases: (now, random = Math.random) => {
       for (const record of get().records) {
-        if (record.running && record.running.endsAt <= now) finishStep(record, random);
+        if (record.running && record.running.endsAt <= now) finishStep(record, random, now);
         else if (record.status === 'new' && record.decideBy !== null && record.decideBy <= now) {
           update(record.id, { status: 'expired' }, record.decideBy, 'O prazo para responder acabou.');
         }
       }
-      const { reputation } = useGameStore.getState();
-      const tier = unlockedTier(reputation);
+      const { reputation, chapter } = useGameStore.getState();
+      const tier = unlockedTier(chapter);
       if (tier > get().tierSeen) {
         set({ tierSeen: tier });
-        notify({ icon: 'reputation', title: `${CASE_TIERS[tier].minReputation} de reputação!`, text: `Novos casos mais complexos foram liberados na Sala do Chefe.` });
+        notify({ icon: 'folder', title: `${CASE_TIERS[tier].name} liberados!`, text: 'A cidade confia mais em você: casos maiores vão chegar à Sala do Chefe.' });
       }
-      // Casos vêm da progressão: precisam de nível de chefe e de reputação. Primeiro os inéditos, na ordem da lista; depois voltam os encerrados há mais tempo.
+      // Casos vêm da progressão: precisam de nível de chefe e do capítulo. Primeiro os inéditos, na ordem da lista; depois voltam os encerrados há mais tempo.
       if (now < get().nextCaseAt || chiefLevel(reputation) < CASE_RULES.minChiefLevel || openCases(get().records).length >= CASE_RULES.maxOpen) return;
       const back = closedCases(get().records)
         .filter((r) => caseConfig(r.id).tier <= tier && closedAt(r) + minutes(CASE_RULES.repeatMinutes) <= now)

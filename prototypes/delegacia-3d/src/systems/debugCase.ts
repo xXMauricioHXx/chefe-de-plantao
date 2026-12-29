@@ -4,7 +4,7 @@ import { closedCases, useCaseStore } from '../store/caseStore.ts';
 import { hasRoom } from '../store/mapStore.ts';
 import { fail, type Result } from './result.ts';
 
-/** Teste: faz chegar o próximo caso, ignorando reputação e intervalo. Sem casos inéditos, repete o encerrado há mais tempo. */
+/** Teste: faz chegar o próximo caso, ignorando capítulo e intervalo. Sem casos inéditos, repete o encerrado há mais tempo. */
 export function generateTestCase(now = Date.now()): Result {
   if (!hasRoom('chief_office')) return fail('Requer a Sala do Chefe (Etapa 3).');
   const { records, receiveCase } = useCaseStore.getState();

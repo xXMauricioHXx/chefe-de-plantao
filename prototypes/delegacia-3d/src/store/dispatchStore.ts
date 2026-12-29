@@ -150,7 +150,7 @@ export const useDispatchStore = create<DispatchState>()((set, get) => {
     const team = names(patrol.officerIds);
     const ending = { tired: `${team}: fim da patrulha por cansaço.`, broken: 'A viatura foi para a oficina e a patrulha terminou.', hurt: 'A patrulha terminou.' };
     notify({ icon: end === 'broken' ? 'workshop' : 'car_patrol', title: vehicle, text: `${end ? ending[end] : 'Ciclo de patrulha concluído.'}${hurt} ${tokenText(tokens)}.`, reward: total });
-    if (clues > 0) useWantedStore.getState().addClues(clues, `Patrulha (${team})`);
+    if (clues > 0) useWantedStore.getState().addClues(clues, `Patrulha (${team})`, now);
     if (end) {
       endPatrol(patrol, patrol.endsAt, end === 'broken');
       useStaffStore.getState().restTired(patrol.officerIds, patrol.endsAt);

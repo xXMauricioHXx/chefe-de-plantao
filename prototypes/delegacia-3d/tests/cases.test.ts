@@ -1,8 +1,9 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { CHAPTER_IDS, CHAPTERS } from '../src/config/chapters.ts';
 import { CASE_RULES, CASE_TIERS, CASES } from '../src/config/cases.ts';
-import { activeCases, caseOf, closedCases, computerView, newCases, useCaseStore } from '../src/store/caseStore.ts';
+import { activeCases, caseOf, closedCases, computerView, newCases, stepMinutes, useCaseStore } from '../src/store/caseStore.ts';
 import { useFleetStore } from '../src/store/fleetStore.ts';
 import { useGameStore } from '../src/store/gameStore.ts';
 import { useMapStore } from '../src/store/mapStore.ts';
@@ -62,7 +63,7 @@ test('cada mudança importante avisa o jogador', () => {
   cases().acceptCase('forged_bills', NOW);
   assert.deepEqual(titles(), [], 'atendido, o aviso some');
   cases().startStep('forged_bills', ['ana_prado'], null, NOW);
-  // Patrulheiro fora da área: 4 min viram 5,6.
+  // Patrulheiro fora da área: 3 min viram 4,2.
   cases().advanceCases(NOW + 6 * MIN, () => 0);
   assert.match(useNoticeStore.getState().notices.at(-1)!.text, /Escolha a equipe para a próxima: Interrogar/);
   assert.deepEqual(view('forged_bills').clues.map((c) => c.kind), ['evidence', 'suspect']);
@@ -93,7 +94,7 @@ test('Gerar Caso Teste: enche a fila sem repetir e depois recicla um encerrado',
   assert.deepEqual([record('forged_bills').status, cases().records.length], ['new', CASES.length]);
 });
 
-test('marco de reputação libera o tier, avisa uma vez e não repete ao recarregar', () => {
+test('cada capítulo libera um tier de casos, avisa uma vez e não repete ao recarregar', () => {
   let now = NOW;
   /** Recusa o que chega, para a fila do telefone não encher. */
   const arrive = () => {
@@ -103,23 +104,21 @@ test('marco de reputação libera o tier, avisa uma vez e não repete ao recarre
     }
     return new Set(cases().records.map((r) => CASES.find((c) => c.id === r.id)!.tier).sort());
   };
-  const milestones = () => titles().filter((t) => t.includes('de reputação!'));
-  const next = CASE_TIERS[2].minReputation;
-  useGameStore.setState({ reputation: next - 1 });
+  const milestones = () => titles().filter((t) => t.includes('liberados!'));
+  useGameStore.setState({ reputation: 1e6, chapter: 1 });
   assert.deepEqual([...arrive()], [1]);
   assert.deepEqual(milestones(), []);
   useNoticeStore.getState().clearNotices();
-  useGameStore.setState({ reputation: next });
+  useGameStore.setState({ chapter: CASE_TIERS[2].chapter });
   cases().advanceCases(now, () => 0);
-  assert.deepEqual(milestones(), [`${next} de reputação!`]);
-  assert.match(useNoticeStore.getState().notices.find((n) => n.title.startsWith(String(next)))!.text, /liberados na Sala do Chefe/);
+  assert.deepEqual(milestones(), ['Casos intermediários liberados!']);
   assert.deepEqual([...arrive()], [1, 2]);
   const text = JSON.stringify(snapshot());
   applySave(null);
   applySave(parseSave(text));
   cases().advanceCases(now, () => 0);
   assert.deepEqual(milestones(), []);
-  useGameStore.setState({ reputation: CASE_TIERS[3].minReputation });
+  useGameStore.setState({ chapter: CASE_TIERS[3].chapter });
   assert.deepEqual([...arrive()], [1, 2, 3]);
 });
 
@@ -129,23 +128,25 @@ test('Tier 1 é simples; todo tier tem mais de um caso', () => {
 });
 
 test('sem casos inéditos, o encerrado há mais tempo volta mais difícil e pagando mais', () => {
-  useGameStore.setState({ reputation: CASE_TIERS[2].minReputation });
+  useGameStore.setState({ reputation: 500, chapter: CASE_TIERS[2].chapter });
+  const step = CHAPTERS[2].stepMinutes * MIN;
   const wait = CASE_RULES.repeatMinutes * MIN;
   // Todos os outros recusados um minuto depois: não sobra inédito, e a volta deles ainda não venceu.
   const others = CASES.filter((c) => c.tier <= 2 && c.id !== 'stolen_cars');
-  others.forEach((c) => { cases().receiveCase(c.id, NOW); cases().rejectCase(c.id, NOW + 5 * MIN); });
+  others.forEach((c) => { cases().receiveCase(c.id, NOW); cases().rejectCase(c.id, NOW + step + MIN); });
   accept('stolen_cars');
   useCaseStore.setState({ records: cases().records.map((r) => (r.id === 'stolen_cars' ? { ...r, step: 1 } : r)) });
   const base = caseOf(record('stolen_cars'));
   assert.ok(cases().startStep('stolen_cars', ['ana_prado', 'beto_lima'], 'vehicle_1', NOW).ok);
-  cases().advanceCases(NOW + 4 * MIN, () => 0);
+  cases().advanceCases(NOW + step, () => 0);
   assert.equal(record('stolen_cars').status, 'completed');
-  cases().advanceCases(NOW + 4 * MIN + wait - 1, () => 0);
+  cases().advanceCases(NOW + step + wait - 1, () => 0);
   assert.equal(record('stolen_cars').status, 'completed', 'ainda não deu o tempo');
-  cases().advanceCases(NOW + 4 * MIN + wait, () => 0);
+  cases().advanceCases(NOW + step + wait, () => 0);
   assert.deepEqual([record('stolen_cars').status, record('stolen_cars').round, cases().records.length], ['new', 1, others.length + 1]);
   const again = caseOf(record('stolen_cars'));
   assert.ok(again.steps[1].difficulty! > base.steps[1].difficulty! && again.reward.money > base.reward.money);
+  assert.equal(again.reward.reputation, base.reward.reputation, 'a reputação é a do capítulo, sem crescer na repetição');
   assert.match(again.title, /2ª vez/);
   assert.equal(cases().receiveCase('stolen_cars', NOW).ok, false, 'em aberto não duplica');
   cases().rejectCase('stolen_cars', NOW + 60 * MIN);
@@ -160,4 +161,14 @@ test('prêmios em dinheiro acompanham a renda da delegacia', () => {
   const after = view('missing_bikes').reward;
   assert.ok(after.money > before.money * 3);
   assert.equal(after.reputation, before.reputation);
+});
+
+test('capítulo define o tempo da etapa e a reputação do caso', () => {
+  accept('night_graffiti');
+  const { steps } = caseOf(record('night_graffiti'));
+  const found = CHAPTER_IDS.map((chapter) => {
+    useGameStore.setState({ chapter });
+    return [stepMinutes(steps[1], ['ana_prado'], null), caseOf(record('night_graffiti')).reward.reputation];
+  });
+  assert.deepEqual(found, CHAPTER_IDS.map((c) => [CHAPTERS[c].stepMinutes, 2 * CHAPTERS[c].stepReputation]));
 });

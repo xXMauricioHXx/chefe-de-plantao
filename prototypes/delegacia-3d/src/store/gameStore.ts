@@ -1,6 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { create } from 'zustand';
-import { BED_COSTS, BOOKING_LEVELS, BOOKING_MAX, CELL_IDS, CUSTODY, chiefLevel, ECONOMY, moneyScale, RECEPTION_LEVELS, RECEPTION_MAX, type BookingLevel, type ReceptionLevel } from '../config/economy.ts';
+import { CHAPTERS, type Chapter } from '../config/chapters.ts';
+import { BED_COSTS, BOOKING_LEVELS, BOOKING_MAX, CELL_IDS, CUSTODY, ECONOMY, moneyScale, RECEPTION_LEVELS, RECEPTION_MAX, type BookingLevel, type ReceptionLevel } from '../config/economy.ts';
 import { MAX_WORKS } from '../config/rooms.ts';
 import { itemsAtLevels, nextStepCost, type RoomItemId, type RoomItemSteps } from '../config/roomItems.ts';
 import { COUNTERS, FIXTURES, SLOTS, type InteractionSlot, type SlotType } from '../config/waypoints.ts';
@@ -32,6 +33,8 @@ export interface Totals {
 }
 
 export interface GameEconomyState extends Resources, Totals {
+  /** Capítulo da história, que abre áreas e define os casos. Só sobe: quem o muda é a prisão de um chefão. */
+  chapter: Chapter;
   receptionLevel: ReceptionLevel;
   bookingLevel: BookingLevel;
   /** Passo de cada item comprado à parte: balcões, cadeiras, mesas e policiais. */
@@ -55,7 +58,7 @@ export type PopupTone = 'service' | 'booking' | 'transfer' | 'spend';
 export interface Popup { id: number; x: number; z: number; text: string; tone: PopupTone }
 
 /** O que o save guarda do gameStore. */
-export type GameProgress = Pick<GameState, keyof Resources | keyof Totals | 'receptionLevel' | 'bookingLevel' | 'roomItems' | 'beds'>;
+export type GameProgress = Pick<GameState, keyof Resources | keyof Totals | 'chapter' | 'receptionLevel' | 'bookingLevel' | 'roomItems' | 'beds'>;
 
 export interface GameState extends GameEconomyState {
   slots: readonly InteractionSlot[];
@@ -103,6 +106,7 @@ export const totalBeds = (beds: GameState['beds'], zones: ReturnType<typeof useM
 export const nextBedCost = (cellId: string, beds: GameState['beds']): number | null => BED_COSTS[cellId][beds[cellId] - 1] ?? null;
 
 const initial = () => ({
+  chapter: 1 as Chapter,
   money: ECONOMY.startMoney as number,
   gems: 0,
   reputation: ECONOMY.startReputation as number,
@@ -145,8 +149,8 @@ const changed = (game: Resources, delta: Partial<Resources>, sign: 1 | -1) =>
   Object.fromEntries(RESOURCES.map((key) => [key, game[key] + sign * (delta[key] ?? 0)])) as unknown as Resources;
 
 /** O que ainda falta para poder comprar a zona, além do dinheiro. Null = liberada. */
-export function missingRequirement({ requirement }: ZoneConfig, game: Pick<GameState, 'reputation' | 'transferred'>): string | null {
-  if (requirement?.chiefLevel && chiefLevel(game.reputation) < requirement.chiefLevel) return `Requer chefe no nível ${requirement.chiefLevel}`;
+export function missingRequirement({ requirement }: ZoneConfig, game: Pick<GameState, 'chapter' | 'transferred'>): string | null {
+  if (requirement?.chapter && game.chapter < requirement.chapter) return `Requer derrubar a ${CHAPTERS[(requirement.chapter - 1) as Chapter].gang}`;
   if (requirement?.arrests && game.transferred < requirement.arrests) return `Requer ${requirement.arrests} prisões (${game.transferred}/${requirement.arrests})`;
   return null;
 }
@@ -236,8 +240,8 @@ export const useGameStore = create<GameState>()((set, get) => ({
   resetGame: (progress) => {
     const start = initial();
     // Campo a campo: o save tem dados que não são deste store.
-    const { money, gems, reputation, orderPoints, xp, receptionLevel, bookingLevel, roomItems, beds, served, transferred, earned, calls, patrols } = progress ?? start;
-    set({ ...start, money, gems, reputation, orderPoints, xp, receptionLevel, bookingLevel, roomItems, beds, served, transferred, earned, calls, patrols });
+    const { chapter, money, gems, reputation, orderPoints, xp, receptionLevel, bookingLevel, roomItems, beds, served, transferred, earned, calls, patrols } = progress ?? start;
+    set({ ...start, chapter, money, gems, reputation, orderPoints, xp, receptionLevel, bookingLevel, roomItems, beds, served, transferred, earned, calls, patrols });
     placeFurniture(roomItems);
   },
 }));

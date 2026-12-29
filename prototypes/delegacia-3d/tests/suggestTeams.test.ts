@@ -8,7 +8,7 @@ import { successChance } from '../src/store/caseStore.ts';
 import { useDispatchStore } from '../src/store/dispatchStore.ts';
 import { useFleetStore, type FleetVehicle } from '../src/store/fleetStore.ts';
 import { useStaffStore } from '../src/store/staffStore.ts';
-import { currentOdds } from '../src/store/wantedStore.ts';
+import { currentOdds, useWantedStore } from '../src/store/wantedStore.ts';
 import { WANTED, WANTED_TIERS } from '../src/config/wanted.ts';
 import { applySave } from '../src/systems/persistence.ts';
 import { suggestStepTeams, suggestTeams, suggestWantedTeams } from '../src/systems/suggestTeams.ts';
@@ -86,16 +86,18 @@ test('casos: etapa que pode falhar leva a viatura tática, que aumenta a chance'
   assert.equal(suggestStepTeams(step, 1)[0].vehicleId, 'vehicle_2');
 });
 
-test('procurados: vai o máximo de gente que cabe, da maior chance para a menor', () => {
+test('procurados: vai o máximo de gente que cabe, ou o mínimo na investigação, da maior chance para a menor', () => {
   useFleetStore.setState({ vehicles: [car(1, 'patrol'), car(2, 'tactical')] });
-  for (const config of WANTED) {
+  for (const config of WANTED) for (const [stage, { difficulty }] of config.stages.entries()) {
+    useWantedStore.setState((s) => ({ records: { ...s.records, [config.id]: { ...s.records[config.id], stage } } }));
+    const { min, max } = WANTED_TIERS[config.tier].officers;
     const teams = suggestWantedTeams(config);
     assert.ok(teams.length > 0 && teams.length <= TEAM_SUGGESTIONS, config.id);
     const chances = teams.map((t) => currentOdds(config, t.vehicleId, t.officerIds).odds.chance);
     assert.deepEqual(chances, chances.toSorted((a, b) => b - a), config.id);
     for (const { officerIds, vehicleId } of teams) {
-      assert.equal(new Set(officerIds).size, WANTED_TIERS[config.tier].officers.max, config.id);
-      assert.equal(vehicleId, 'vehicle_2');
+      assert.equal(new Set(officerIds).size, difficulty === null ? min : max, config.id);
+      if (difficulty !== null) assert.equal(vehicleId, 'vehicle_2');
     }
   }
   // Só com a viatura de dois lugares, a equipe encolhe até o que cabe; sem nenhuma, não há sugestão.

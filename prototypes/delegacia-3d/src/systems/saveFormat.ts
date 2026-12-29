@@ -2,8 +2,9 @@
 /** Formato do save: tipos, leitura segura e migração. Sem acesso ao jogo em andamento. */
 import { CALL_RULES, CALLS, type CallType } from '../config/calls.ts';
 import { CASES } from '../config/cases.ts';
+import { CHAPTER_IDS, type Chapter } from '../config/chapters.ts';
 import { EQUIPMENT, EQUIPMENT_MAX, equipmentIn, type EquipmentId } from '../config/equipment.ts';
-import { BED_COSTS, BOOKING_MAX, CELL_IDS, RECEPTION_MAX, type BookingLevel, type ReceptionLevel } from '../config/economy.ts';
+import { BED_COSTS, BOOKING_MAX, CELL_IDS, chiefLevel, RECEPTION_MAX, type BookingLevel, type ReceptionLevel } from '../config/economy.ts';
 import { itemsAtLevels, maxStep, ROOM_ITEM_IDS, type RoomItemSteps } from '../config/roomItems.ts';
 import { findMission, MISSION_CATEGORIES, MISSIONS } from '../config/missions.ts';
 import { SUPPORT_ROOMS, type SupportRoomId } from '../config/rooms.ts';
@@ -12,7 +13,7 @@ import { STAFF } from '../config/staff.ts';
 import { TUTORIAL_STEP_IDS } from '../config/tutorialSteps.ts';
 import { SEIZED_ITEMS } from '../config/seizures.ts';
 import { FLEET_RULES, VEHICLES } from '../config/vehicles.ts';
-import { WANTED, WANTED_TIERS } from '../config/wanted.ts';
+import { WANTED } from '../config/wanted.ts';
 import { isSlotId, ZONES, type SlotState, type SupportSlotId, type ZoneId } from '../config/zones.ts';
 import { TRANSITIONS, type CaseData, type CaseRecord } from '../store/caseStore.ts';
 import type { Call, DispatchData, Patrol } from '../store/dispatchStore.ts';
@@ -25,12 +26,13 @@ import type { AdUsage } from '../store/monetizationStore.ts';
 import { newMember, type StaffMember, type StaffState } from '../store/staffStore.ts';
 import type { SeizureData } from '../store/seizureStore.ts';
 import type { TutorialData } from '../store/tutorialStore.ts';
-import type { WantedData, WantedRecord } from '../store/wantedStore.ts';
+import { NO_FIRST_DAY, poolClues, type WantedData, type WantedRecord } from '../store/wantedStore.ts';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 /** Parte que existe desde o formato 1. Se ela estiver ruim, o save inteiro é ignorado. */
 interface CoreSave extends Resources, Totals {
+  chapter: Chapter;
   receptionLevel: ReceptionLevel;
   bookingLevel: BookingLevel;
   roomItems: RoomItemSteps;
@@ -214,6 +216,14 @@ function readCases(raw: unknown): SaveData['cases'] {
   return { records: raw.records.filter(valid).map((r) => ({ ...r, round: isCount(r.round) ? r.round : 0 })), nextCaseAt: raw.nextCaseAt, tierSeen, clueDue: raw.clueDue === true };
 }
 
+/** Até o formato 5, o nível do chefe abria as áreas. Quem já tinha direito a elas não perde. */
+const OLD_CHAPTER_CHIEF = [1, 5, 8, 13, 18];
+function readChapter(d: Raw, reputation: number): Chapter {
+  const saved = CHAPTER_IDS.find((c) => c === d.chapter);
+  if (!before(d.version, 6)) return saved ?? 1;
+  return OLD_CHAPTER_CHIEF.filter((level) => chiefLevel(reputation) >= level).length as Chapter;
+}
+
 /** Procurado por procurado: um novo no jogo ou um registro quebrado começa do zero. */
 function readWanted(d: Raw): SaveData['wanted'] {
   const raw = isObject(d.wanted) ? d.wanted : {};
@@ -222,16 +232,17 @@ function readWanted(d: Raw): SaveData['wanted'] {
   const old = isObject(d.dispatch) ? d.dispatch.wantedClues : 0;
   const spare = isObject(d.wanted) ? raw.spareClues : old;
   const running = (r: unknown): r is NonNullable<WantedRecord['running']> => isObject(r) && isAmount(r.endsAt) && isTeam(r.officerIds) && isText(r.vehicleId) && isAmount(r.chance) && r.chance <= 1;
-  return {
-    records: Object.fromEntries(WANTED.map(({ id, tier }): [string, WantedRecord] => {
-      const r = isObject(saved[id]) ? saved[id] : {};
-      return [id, {
-        clues: isCount(r.clues) ? Math.min(r.clues, WANTED_TIERS[tier].clues) : 0, running: running(r.running) ? r.running : null,
-        capturedAt: isAmount(r.capturedAt) ? r.capturedAt : null, report: isText(r.report) ? r.report : null,
-      }];
-    })),
-    spareClues: isCount(spare) ? spare : 0,
-  };
+  const records = Object.fromEntries(WANTED.map(({ id, clues, stages }): [string, WantedRecord] => {
+    const r = isObject(saved[id]) ? saved[id] : {};
+    return [id, {
+      clues: isCount(r.clues) ? Math.min(r.clues, clues) : 0, stage: isCount(r.stage) && r.stage < stages.length ? r.stage : 0, running: running(r.running) ? r.running : null,
+      capturedAt: isAmount(r.capturedAt) ? r.capturedAt : null, report: isText(r.report) ? r.report : null,
+    }];
+  }));
+  const day = isObject(raw.clueDay) && isText(raw.clueDay.day) && isCount(raw.clueDay.found) ? { day: raw.clueDay.day, found: raw.clueDay.found } : { day: '', found: 0 };
+  const data = { records, spareClues: isCount(spare) ? spare : 0, firstDay: isText(raw.firstDay) ? raw.firstDay : NO_FIRST_DAY, clueDay: day };
+  // Até o formato 5, a ordem era outra: as pistas de quem ainda está solto vão para quem é investigado agora.
+  return before(d.version, 6) ? poolClues(data) : data;
 }
 
 /** Ordem das missões até o formato 3, quando havia uma por vez e o save guardava só a posição. */
@@ -314,7 +325,7 @@ export function parseSave(text: string | null): SaveData | null {
   const slots = readSlots(d.slots, unlockedZones, d.version);
   return {
     version: SAVE_VERSION,
-    money, gems, reputation, served, transferred, receptionLevel, bookingLevel, roomItems: readRoomItems(d.roomItems, itemsAtLevels(receptionLevel, bookingLevel)), beds: readBeds(d.beds),
+    chapter: readChapter(d, reputation), money, gems, reputation, served, transferred, receptionLevel, bookingLevel, roomItems: readRoomItems(d.roomItems, itemsAtLevels(receptionLevel, bookingLevel)), beds: readBeds(d.beds),
     // Contagens criadas no formato 4.
     earned: isCount(d.earned) ? d.earned : 0, calls: isCount(d.calls) ? d.calls : 0, patrols: isCount(d.patrols) ? d.patrols : 0,
     orderPoints: isCount(d.orderPoints) ? d.orderPoints : 0,

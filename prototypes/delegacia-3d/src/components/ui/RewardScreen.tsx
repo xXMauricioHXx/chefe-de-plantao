@@ -62,6 +62,7 @@ function Row({ icon, label, value, boosted, children }: { icon: string; label: s
 function Item({ item, doubled }: { item: RewardItem; doubled: boolean }) {
   const members = useStaffStore((s) => s.members);
   if (item.kind === 'clue') return <Row icon="clue" label="Pista de Procurado" value="+1" />;
+  if (item.kind === 'news') return <Row icon={item.icon} label={item.title}><p className="m-0 mt-1.5 text-left text-[13px] leading-[18px]">{item.text}</p></Row>;
   if (item.kind === 'seized') return <Row icon={SEIZED_ITEMS[item.item].icon} label={`Apreensão: ${SEIZED_ITEMS[item.item].name}`} />;
   const boosted = doubled && canDouble(item);
   const amount = item.amount * (boosted ? 2 : 1);
@@ -143,7 +144,7 @@ function RewardModal({ reward, onClose }: { reward: PendingReward; onClose: () =
           </header>
           <div ref={list} className="min-h-0 flex-1 overflow-y-auto py-4 [scrollbar-color:#ffffff55_transparent] [scrollbar-width:thin]">
             <ul className="m-0 grid list-none gap-2 p-0" role="status">
-              {items.slice(0, shown).map((item) => <Item key={item.kind} item={item} doubled={doubled} />)}
+              {items.slice(0, shown).map((item, i) => <Item key={i} item={item} doubled={doubled} />)}
             </ul>
             {done && notes && <p className="m-0 mt-3 text-center text-xs leading-4 text-slate-300">{notes}</p>}
           </div>

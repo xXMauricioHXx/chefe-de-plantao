@@ -4,7 +4,6 @@ import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { CALL_RULES, CALLS, type CallType } from '../src/config/calls.ts';
 import { CASE_RULES, CASES } from '../src/config/cases.ts';
-import { reputationForChief } from '../src/config/economy.ts';
 import type { EquipmentLevel } from '../src/config/equipment.ts';
 import { EQUIPMENT } from '../src/config/equipment.ts';
 import { SEIZED_ITEMS, SEIZED_KINDS, SEIZURE_RULES } from '../src/config/seizures.ts';
@@ -50,10 +49,10 @@ test('cada sala tem o seu lugar: não vai para outro slot, e nenhuma outra entra
   assert.equal(buildRoom('slot_radio', 'gym', AT, NOW).ok, false);
 });
 
-test('comprar pede nível de chefe, cobra terreno mais sala e abre no fim da obra; não se demole', () => {
+test('comprar pede a queda da quadrilha anterior, cobra terreno mais sala e abre no fim da obra; não se demole', () => {
   useGameStore.setState({ money: 5_200_000, reputation: 0 });
-  assert.match((buildRoom('slot_radio', 'radio_center', AT, NOW) as { reason: string }).reason, /nível 5/);
-  useGameStore.setState({ reputation: reputationForChief(5) });
+  assert.match((buildRoom('slot_radio', 'radio_center', AT, NOW) as { reason: string }).reason, /derrubar a Quadrilha do Asfalto/);
+  useGameStore.setState({ chapter: 2 });
   assert.ok(buildRoom('slot_radio', 'radio_center', AT, NOW).ok);
   assert.equal(game().money, 0);
   useMapStore.getState().finishBuilds(NOW + 60 * MIN);

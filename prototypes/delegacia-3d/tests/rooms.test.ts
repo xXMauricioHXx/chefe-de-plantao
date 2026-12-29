@@ -190,7 +190,7 @@ test('Arsenal e esteiras mudam a operação, e só ela', () => {
   assert.equal(successChance(questioning, 2, ['ana_prado'], null), before[1]);
   build('gym', { treadmill: 4 });
   assert.equal(stepMinutes(stakeout, ['ana_prado', 'beto_lima'], 'vehicle_1'), 3 * 0.9);
-  assert.equal(stepMinutes(evidence, ['ana_prado'], null), 4 * FIT_RULES.investigationTime.wrong);
+  assert.equal(stepMinutes(evidence, ['ana_prado'], null), 3 * FIT_RULES.investigationTime.wrong);
 });
 
 test('falha crítica fere com gravidade; os cofres reduzem a chance dela', () => {

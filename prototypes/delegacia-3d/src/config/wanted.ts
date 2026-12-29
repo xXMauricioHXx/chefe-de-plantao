@@ -1,5 +1,6 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-import { CASE_TIERS, type CaseTier } from './cases.ts';
+import type { CaseTier, StepKind } from './cases.ts';
+import { CHAPTERS, type Chapter } from './chapters.ts';
 
 export interface WantedReward {
   money: number;
@@ -10,61 +11,119 @@ export interface WantedReward {
   wildcards?: number;
 }
 
-/** O que muda de um tier para outro. A reputação é a mesma que libera os casos. */
+/** O que muda de um tier para outro. O tier é o do capítulo. */
 export const WANTED_TIERS: Record<CaseTier, {
-  minReputation: number;
-  /** Pistas até a operação ficar pronta. */
-  clues: number;
   risk: string;
   officers: { min: number; max: number };
-  minutes: number;
   /** Chance de cada policial se ferir quando a operação falha, antes dos coletes. */
   injuryChance: number;
   advice?: string;
 }> = {
-  1: { minReputation: CASE_TIERS[1].minReputation, clues: 3, risk: 'Risco médio', officers: { min: 1, max: 2 }, minutes: 4, injuryChance: 0.3 },
-  2: { minReputation: CASE_TIERS[2].minReputation, clues: 4, risk: 'Risco alto', officers: { min: 2, max: 3 }, minutes: 6, injuryChance: 0.45 },
-  3: { minReputation: CASE_TIERS[3].minReputation, clues: 5, risk: 'Perigoso', officers: { min: 2, max: 4 }, minutes: 8, injuryChance: 0.6, advice: 'Recomendado: viatura tática e uma equipe forte.' },
+  1: { risk: 'Risco médio', officers: { min: 1, max: 2 }, injuryChance: 0.3 },
+  2: { risk: 'Risco alto', officers: { min: 2, max: 3 }, injuryChance: 0.45, advice: 'Recomendado: viatura tática, que leva três policiais.' },
+  3: { risk: 'Perigoso', officers: { min: 2, max: 4 }, injuryChance: 0.6, advice: 'Recomendado: viatura tática e uma equipe forte.' },
 };
+
+export type WantedRole = 'runner' | 'lieutenant' | 'boss';
+
+/** Uma parte da captura. Só o chefão tem mais de uma. */
+export interface WantedStage {
+  kind: StepKind;
+  objective: string;
+  /** Força da equipe que dá 50% de chance, sem bônus. Null = não falha. */
+  difficulty: number | null;
+  /** Pistas perdidas quando esta parte falha. */
+  failClues: number;
+}
 
 export interface WantedConfig {
   id: string;
   name: string;
   alias: string;
+  chapter: Chapter;
+  role: WantedRole;
   tier: CaseTier;
   crime: string;
-  /** Força da equipe que dá 50% de chance, sem bônus. */
-  difficulty: number;
+  /** Pistas até a operação ficar pronta. */
+  clues: number;
+  stages: readonly WantedStage[];
   /** Fichas para cada policial da captura. */
   tokens: number;
   reward: WantedReward;
+  /** O que conta no interrogatório: leva ao próximo. */
+  testimony: string;
 }
 
 /** Máximo de gemas que todas as capturas juntas podem dar. Cada procurado só é capturado uma vez. */
 export const WANTED_GEM_BUDGET = 15;
 
-const wanted = (id: string, name: string, alias: string, tier: CaseTier, crime: string, difficulty: number, tokens: number, reward: WantedReward): WantedConfig =>
-  ({ id, name, alias, tier, crime, difficulty, tokens, reward });
+type Base = Omit<WantedConfig, 'chapter' | 'role' | 'tier' | 'stages'> & { difficulty: number };
+/** Cerco ao chefão: um pouco mais fácil que a prisão. */
+const SIEGE = 0.85;
+const single = (role: WantedRole, chapter: Chapter, failClues: number) => ({ difficulty, ...base }: Base): WantedConfig =>
+  ({ ...base, chapter, role, tier: CHAPTERS[chapter].tier, stages: [{ kind: 'operation', objective: `Prender ${base.alias}`, difficulty, failClues }] });
+/** `plan`: achar o esconderijo, cercar e prender. */
+const boss = (chapter: Chapter, plan: readonly [string, string, string], { difficulty, ...base }: Base): WantedConfig => ({
+  ...base, chapter, role: 'boss', tier: CHAPTERS[chapter].tier,
+  stages: [
+    { kind: 'investigation', objective: plan[0], difficulty: null, failClues: 0 },
+    { kind: 'operation', objective: plan[1], difficulty: Math.round(difficulty * SIEGE), failClues: 2 },
+    { kind: 'operation', objective: plan[2], difficulty, failClues: 3 },
+  ],
+});
+const gang = (chapter: Chapter, runner: Base, lieutenant: Base, plan: readonly [string, string, string], chief: Base) =>
+  [single('runner', chapter, 1)(runner), single('lieutenant', chapter, 2)(lieutenant), boss(chapter, plan, chief)];
 
-/** Doze procurados, quatro por tier. As pistas vão para o primeiro da lista que ainda precisa delas. */
+/**
+ * Na ordem da história: comparsa, braço direito e chefão de cada quadrilha. Só um é investigado por vez.
+ * A dificuldade supõe a equipe que o jogador costuma ter em cada capítulo; é provisória.
+ */
 export const WANTED: readonly WantedConfig[] = [
-  wanted('nico_dedos', 'Nico Farias', 'Dedos Leves', 1, 'Furta carteiras no metrô.', 14, 4, { money: 2500, reputation: 20 }),
-  wanted('duda_spray', 'Duda Rangel', 'Fumaça', 1, 'Arromba lojas durante a madrugada.', 17, 4, { money: 3000, reputation: 22 }),
-  wanted('tito_moto', 'Tito Paiva', 'Duas Rodas', 1, 'Rouba celulares de moto.', 20, 5, { money: 3500, reputation: 25 }),
-  wanted('lola_cartas', 'Lola Vidigal', 'Carta Marcada', 1, 'Aplica golpes em turistas.', 23, 5, { money: 4000, reputation: 28 }),
-
-  wanted('bruno_chave', 'Bruno Sá', 'Chave Mestra', 2, 'Lidera roubos de carros no centro.', 30, 7, { money: 8000, reputation: 45, wildcards: 1 }),
-  wanted('neide_cofre', 'Neide Lago', 'Cofre', 2, 'Abriu três cofres de joalherias.', 34, 7, { money: 9500, reputation: 50, wildcards: 1 }),
-  wanted('rui_faisca', 'Rui Mattos', 'Faísca', 2, 'Explode caixas eletrônicos.', 38, 8, { money: 11_000, reputation: 55, wildcards: 2 }),
-  wanted('gil_sombra', 'Gil Peçanha', 'Sombra', 2, 'Fugiu de duas prisões.', 42, 8, { money: 13_000, reputation: 60, wildcards: 2 }),
-
-  wanted('madame_x', 'Helena Prates', 'Madame X', 3, 'Comanda a venda de arte roubada.', 60, 12, { money: 22_000, reputation: 100, gems: 3, wildcards: 4 }),
-  wanted('capitao_mare', 'Otto Bastos', 'Capitão Maré', 3, 'Controla o contrabando do porto.', 72, 12, { money: 27_000, reputation: 115, gems: 3, wildcards: 5 }),
-  wanted('doutor_zero', 'Igor Lemos', 'Doutor Zero', 3, 'Desviou milhões de bancos.', 86, 15, { money: 33_000, reputation: 130, gems: 4, wildcards: 6 }),
-  wanted('o_barao', 'Augusto Leal', 'O Barão', 3, 'Chefia o crime organizado da cidade.', 105, 15, { money: 45_000, reputation: 160, gems: 5, wildcards: 8 }),
+  ...gang(1,
+    { id: 'tito_moto', name: 'Tito Paiva', alias: 'Duas Rodas', crime: 'Rouba celulares de moto.', clues: 2, difficulty: 17, tokens: 4, reward: { money: 2500, reputation: 20 },
+      testimony: 'As motos não são minhas. Quem abre qualquer porta na cidade é o Chave Mestra.' },
+    { id: 'bruno_chave', name: 'Bruno Sá', alias: 'Chave Mestra', crime: 'Copia chaves e leva carros do centro.', clues: 2, difficulty: 21, tokens: 5, reward: { money: 3500, reputation: 25 },
+      testimony: 'Eu só entrego os carros. O desmanche é da Dona Asfalto, e ela não perdoa atraso.' },
+    ['Achar o desmanche escondido', 'Fechar as saídas do galpão', 'Prender Dona Asfalto'],
+    { id: 'dona_asfalto', name: 'Rita Navalha', alias: 'Dona Asfalto', crime: 'Manda em todos os roubos de veículos.', clues: 3, difficulty: 23, tokens: 8, reward: { money: 6000, reputation: 40, wildcards: 1 },
+      testimony: 'Carro é troco. O dinheiro de verdade está pendurado na parede de gente fina.' }),
+  ...gang(2,
+    { id: 'lola_cartas', name: 'Lola Vidigal', alias: 'Carta Marcada', crime: 'Engana turistas para entrar em mansões.', clues: 4, difficulty: 46, tokens: 6, reward: { money: 8000, reputation: 40 },
+      testimony: 'Eu descubro onde as joias ficam. Quem abre o cofre é uma senhora muito calma.' },
+    { id: 'neide_cofre', name: 'Neide Lago', alias: 'Cofre', crime: 'Abriu três cofres de joalherias.', clues: 5, difficulty: 53, tokens: 7, reward: { money: 9500, reputation: 50, wildcards: 1 },
+      testimony: 'As peças vão para um leilão sem convite. A anfitriã usa coroa. Procure Madame X.' },
+    ['Descobrir o endereço do leilão', 'Cercar a mansão', 'Prender Madame X'],
+    { id: 'madame_x', name: 'Helena Prates', alias: 'Madame X', crime: 'Comanda a venda de arte roubada.', clues: 6, difficulty: 60, tokens: 10, reward: { money: 15_000, reputation: 80, gems: 3, wildcards: 3 },
+      testimony: 'Meus quadros viajam de navio, querido. E no porto não sou eu quem manda.' }),
+  ...gang(3,
+    { id: 'duda_spray', name: 'Duda Rangel', alias: 'Fumaça', crime: 'Apaga as câmeras do cais com tinta.', clues: 7, difficulty: 92, tokens: 8, reward: { money: 18_000, reputation: 60, wildcards: 1 },
+      testimony: 'Eu pinto as câmeras, e o Sombra tira as caixas. Nem eu vejo o rosto dele.' },
+    { id: 'gil_sombra', name: 'Gil Peçanha', alias: 'Sombra', crime: 'Fugiu de duas prisões e move a carga à noite.', clues: 8, difficulty: 105, tokens: 9, reward: { money: 22_000, reputation: 80, wildcards: 2 },
+      testimony: 'Tem um barco que nunca atraca. O Capitão Maré dá as ordens de lá, pelo rádio.' },
+    ['Rastrear o rádio do barco', 'Bloquear a saída da baía', 'Prender Capitão Maré'],
+    { id: 'capitao_mare', name: 'Otto Bastos', alias: 'Capitão Maré', crime: 'Controla o contrabando do porto.', clues: 9, difficulty: 118, tokens: 12, reward: { money: 30_000, reputation: 120, gems: 3, wildcards: 5 },
+      testimony: 'Nunca vi o dinheiro. Um doutor fazia ele sumir e aparecer limpo do outro lado.' }),
+  ...gang(4,
+    { id: 'bom_papo', name: 'Caio Brandão', alias: 'Bom de Papo', crime: 'Vende casas e prêmios que não existem.', clues: 8, difficulty: 160, tokens: 10, reward: { money: 30_000, reputation: 90, wildcards: 1 },
+      testimony: 'Eu distraio o gerente com uma boa conversa. A parte que faz barulho é do Faísca.' },
+    { id: 'rui_faisca', name: 'Rui Mattos', alias: 'Faísca', crime: 'Explode caixas eletrônicos.', clues: 9, difficulty: 185, tokens: 11, reward: { money: 35_000, reputation: 120, wildcards: 2 },
+      testimony: 'As senhas chegam prontas no meu telefone. Quem manda assina só com um zero.' },
+    ['Localizar os servidores', 'Cortar a rede do prédio', 'Prender Doutor Zero'],
+    { id: 'doutor_zero', name: 'Igor Lemos', alias: 'Doutor Zero', crime: 'Desviou milhões de bancos.', clues: 10, difficulty: 208, tokens: 14, reward: { money: 45_000, reputation: 180, gems: 4, wildcards: 6 },
+      testimony: 'Quatro quadrilhas, uma só conta. Eu era o contador, e o dono da conta é barão.' }),
+  ...gang(5,
+    { id: 'nico_dedos', name: 'Nico Farias', alias: 'Dedos Leves', crime: 'Parece ladrão de carteiras, mas leva recados do Sindicato.', clues: 10, difficulty: 240, tokens: 12, reward: { money: 45_000, reputation: 130, wildcards: 2 },
+      testimony: 'Os bilhetes vão para uma senhora de véu, no cemitério, todo domingo.' },
+    { id: 'viuva', name: 'Vera Montes', alias: 'Viúva', crime: 'Cuida dos segredos e das ameaças do Sindicato.', clues: 11, difficulty: 275, tokens: 13, reward: { money: 55_000, reputation: 160, wildcards: 3 },
+      testimony: 'Ele janta no mesmo teatro há trinta anos. Vá de gala, Chefe, ele gosta de modos.' },
+    ['Vigiar o velho teatro', 'Cercar o quarteirão', 'Prender O Barão'],
+    { id: 'o_barao', name: 'Augusto Leal', alias: 'O Barão', crime: 'Chefia o crime organizado da cidade.', clues: 13, difficulty: 320, tokens: 18, reward: { money: 80_000, reputation: 300, gems: 5, wildcards: 8 },
+      testimony: 'Trinta anos, e só a sua delegacia chegou até aqui. Meus parabéns, Chefe.' }),
 ];
 
 export const WANTED_RULES = {
+  /** Pistas que contam por dia. No primeiro dia de jogo não há limite. */
+  cluesPerDay: 3,
   energyCost: 25,
   /** Risco de a viatura ir para a oficina, antes da resistência dela. */
   wearRisk: { success: 0.25, failure: 0.6 },

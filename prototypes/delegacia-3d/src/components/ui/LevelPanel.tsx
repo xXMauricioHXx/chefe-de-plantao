@@ -3,6 +3,7 @@ import type { ModalProps } from './Modal.tsx';
 import { maxStep, nextStepCost, ROOM_ITEMS, type RoomItemId, type RoomItemSteps } from '../../config/roomItems.ts';
 import type { SectorId } from '../../config/sectorBuffs.ts';
 import { useGameStore } from '../../store/gameStore.ts';
+import type { PanelItem } from '../../systems/missionDestination.ts';
 import { InlineIcon } from './GameIcon.tsx';
 import { plural } from './labels.ts';
 import { LevelRows, type LevelRow } from './LevelRows.tsx';
@@ -22,6 +23,8 @@ export interface RoomPart {
 }
 
 export interface LevelPanelProps {
+  /** Item em que o painel abre, como o que a missão pede; sem ele, o de melhoria mais barata. */
+  startItem?: PanelItem;
   title: string;
   sector: SectorId & ModalProps['theme'];
   /** Nível dos Equipamentos, que é o da sala. */
@@ -42,7 +45,7 @@ export interface LevelPanelProps {
 }
 
 /** Recepção e Fichamento: cada item tem preço e nível próprios. O nível da sala é o dos Equipamentos, e o painel abre no item de melhoria mais barata. */
-export function LevelPanel({ title, sector, level, max, cost, metrics, parts, effect, description, rows, nextRows, onUpgrade, onClose }: LevelPanelProps) {
+export function LevelPanel({ startItem, title, sector, level, max, cost, metrics, parts, effect, description, rows, nextRows, onUpgrade, onClose }: LevelPanelProps) {
   const steps = useGameStore((s) => s.roomItems);
   const buy = useGameStore((s) => s.upgradeRoomItem);
   const later = new Set<string>();
@@ -66,7 +69,7 @@ export function LevelPanel({ title, sector, level, max, cost, metrics, parts, ef
   const cheapest = items.filter((i) => i.upgrade && !later.has(i.id)).sort((a, b) => a.upgrade!.cost - b.upgrade!.cost)[0];
   return (
     <RoomBottomSheet title={title} theme={sector} sector={sector} level={level} progress={level / max} metrics={metrics} items={items} mainTab="Itens" onClose={onClose}
-      startItem={cheapest?.id}
+      startItem={startItem ?? cheapest?.id}
       info={(
         <>
           <p className="m-0 mb-2 text-left text-xs leading-4 text-slate-600">{description} O nível da sala é o dos Equipamentos: {level} de {max}.</p>

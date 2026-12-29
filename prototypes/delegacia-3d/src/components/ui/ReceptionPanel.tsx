@@ -4,6 +4,7 @@ import { desksBeforeSeats, nextItems, ROOM_ITEMS, spawnInterval, type RoomItemSt
 import { useGameStore } from '../../store/gameStore.ts';
 import { leadBuff, useStaffStore } from '../../store/staffStore.ts';
 import { compactDollars, duration, finePercent } from './labels.ts';
+import type { PanelItem } from '../../systems/missionDestination.ts';
 import { LevelPanel, type RoomPart } from './LevelPanel.tsx';
 import { seconds } from './LevelRows.tsx';
 
@@ -31,7 +32,7 @@ const offlineRows = (level: ReceptionLevel) => [
 ] as const;
 
 /** Painel da recepção. */
-export function ReceptionPanel({ onClose }: { onClose: () => void }) {
+export function ReceptionPanel({ startItem, onClose }: { startItem?: PanelItem; onClose: () => void }) {
   const level = useGameStore((s) => s.receptionLevel);
   const items = useGameStore((s) => s.roomItems);
   const upgrade = useGameStore((s) => s.upgradeReception);
@@ -40,7 +41,7 @@ export function ReceptionPanel({ onClose }: { onClose: () => void }) {
   const now = rows(level, items, buff);
   const after = rows(next, nextItems(items), buff);
   return (
-    <LevelPanel title="RECEPÇÃO" sector="reception" level={level} max={RECEPTION_MAX} cost={RECEPTION_LEVELS[next].upgradeCost} metrics={now} parts={PARTS}
+    <LevelPanel startItem={startItem} title="RECEPÇÃO" sector="reception" level={level} max={RECEPTION_MAX} cost={RECEPTION_LEVELS[next].upgradeCost} metrics={now} parts={PARTS}
       effect={next > level ? `${now[0][2]} → ${after[0][2]} · ${now[1][2]} → ${after[1][2]}` : `${now[0][2]} · ${now[1][2]}`}
       description="Atende os cidadãos e cobra por atendimento." rows={[...now, ...offlineRows(level)]} nextRows={[...after, ...offlineRows(next)]} onUpgrade={upgrade} onClose={onClose} />
   );

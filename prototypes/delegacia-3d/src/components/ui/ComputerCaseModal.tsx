@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { chiefLevel } from '../../config/economy.ts';
+import { CHAPTERS, type Chapter } from '../../config/chapters.ts';
 import { CASE_RULES, CASE_TIERS, lockedTiers } from '../../config/cases.ts';
 import { TASKS } from '../../config/taskFit.ts';
 import {
@@ -219,26 +220,24 @@ function CaseDetail({ record }: { record: CaseRecord }) {
   );
 }
 
-/** O que a reputação ainda vai liberar. Some quando não falta nada. */
+/** O que a história ainda vai liberar. Some quando não falta nada. */
 function NextTiers() {
-  const reputation = useGameStore((s) => s.reputation);
-  const locked = lockedTiers(reputation);
+  const locked = lockedTiers(useGameStore((s) => s.chapter));
   if (locked.length === 0) return null;
   return (
     <section className="pane">
       <h3>Próximos casos</h3>
       <ul className="tiers">
         {locked.map((tier) => {
-          const { name, minReputation } = CASE_TIERS[tier];
+          const { name, chapter } = CASE_TIERS[tier];
           return (
             <li key={tier}>
-              <span><b><InlineIcon name="lock" />{name}</b> <span className="whitespace-nowrap">(Tier {tier})</span></span><span className="whitespace-nowrap">Requer {minReputation} Rep</span>
-              <progress max={minReputation} value={reputation} aria-label={`Reputação para ${name}`} /><small>{reputation}/{minReputation}</small>
+              <span><b><InlineIcon name="lock" />{name}</b> <span className="whitespace-nowrap">(Tier {tier})</span></span><span className="text-right">Derrube a {CHAPTERS[(chapter - 1) as Chapter].gang}</span>
             </li>
           );
         })}
       </ul>
-      <p className="note">Chamados, casos, capturas e patrulhas dão reputação.</p>
+      <p className="note">Prender o chefão de cada quadrilha traz casos maiores e novas áreas.</p>
     </section>
   );
 }
@@ -258,7 +257,7 @@ export function ComputerCaseModal({ focusId, startTab, onOpenCalls, onClose }: {
   const [chosenTab, setTab] = useState<Tab | null>(startTab ?? null);
   const [wantedId, setWanted] = useState<string | null>(null);
   const reputation = useGameStore((s) => s.reputation);
-  const located = useWantedStore((s) => readyWanted(s.records, reputation).length);
+  const located = useWantedStore((s) => readyWanted(s.records).length);
   const pending = usePending();
   /** Abas que esperam o jogador. */
   const asks: Partial<Record<Tab, 'ready' | 'stuck'>> = {

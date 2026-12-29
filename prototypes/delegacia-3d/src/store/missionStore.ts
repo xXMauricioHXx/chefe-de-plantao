@@ -44,7 +44,7 @@ export interface MissionStatus { mission: MissionConfig; progress: number; done:
 
 /** O que as missões observam. */
 export interface MissionWorld {
-  game: Pick<GameState, 'served' | 'transferred' | 'earned' | 'calls' | 'patrols' | 'reputation' | 'receptionLevel' | 'bookingLevel' | 'roomItems' | 'beds'>;
+  game: Pick<GameState, 'served' | 'transferred' | 'earned' | 'calls' | 'patrols' | 'reputation' | 'chapter' | 'receptionLevel' | 'bookingLevel' | 'roomItems' | 'beds'>;
   zones: ReturnType<typeof useMapStore.getState>['zones'];
   members: Record<string, StaffMember>;
 }
@@ -81,8 +81,6 @@ export function totalFor(type: MissionType, { game, zones, members }: MissionWor
 
 function progressOf(mission: MissionConfig, startedAt: number, w: MissionWorld): number {
   switch (mission.type) {
-    case 'upgrade_reception': return w.game.receptionLevel;
-    case 'upgrade_booking': return w.game.bookingLevel;
     case 'add_beds': return totalBeds(w.game.beds, w.zones);
     case 'build_support': return supportRooms(w.zones);
     case 'unlock_zone': return w.zones.some((z) => z.id === mission.zoneId && z.isUnlocked) ? 1 : 0;

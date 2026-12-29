@@ -30,6 +30,7 @@ function breakVehicle(): Result {
 }
 
 function addClue(): Result {
+  useWantedStore.setState({ clueDay: { day: '', found: 0 } });
   useWantedStore.getState().addClues(1);
   return OK;
 }

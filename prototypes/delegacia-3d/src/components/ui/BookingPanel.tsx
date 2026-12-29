@@ -4,6 +4,7 @@ import { nextItems, ROOM_ITEMS, type RoomItemSteps } from '../../config/roomItem
 import { useGameStore } from '../../store/gameStore.ts';
 import { leadBuff, useStaffStore } from '../../store/staffStore.ts';
 import { compactDollars } from './labels.ts';
+import type { PanelItem } from '../../systems/missionDestination.ts';
 import { LevelPanel, type RoomPart } from './LevelPanel.tsx';
 import { seconds } from './LevelRows.tsx';
 
@@ -25,7 +26,7 @@ const PARTS: readonly RoomPart[] = [
 ];
 
 /** Painel do fichamento. */
-export function BookingPanel({ onClose }: { onClose: () => void }) {
+export function BookingPanel({ startItem, onClose }: { startItem?: PanelItem; onClose: () => void }) {
   const level = useGameStore((s) => s.bookingLevel);
   const items = useGameStore((s) => s.roomItems);
   const upgrade = useGameStore((s) => s.upgradeBooking);
@@ -35,7 +36,7 @@ export function BookingPanel({ onClose }: { onClose: () => void }) {
   const after = rows(next, nextItems(items), buff);
   const [time, income, officers, cars] = now;
   return (
-    <LevelPanel title="FICHAMENTO" sector="booking" level={level} max={BOOKING_MAX} cost={BOOKING_LEVELS[next].upgradeCost} metrics={[time, income, officers, cars]} parts={PARTS}
+    <LevelPanel startItem={startItem} title="FICHAMENTO" sector="booking" level={level} max={BOOKING_MAX} cost={BOOKING_LEVELS[next].upgradeCost} metrics={[time, income, officers, cars]} parts={PARTS}
       effect={next > level ? `${time[2]} → ${after[0][2]} · ${income[2]} → ${after[1][2]}` : `${time[2]} · ${income[2]}`}
       description="Registra os detentos antes de irem para a cela." rows={now} nextRows={after} onUpgrade={upgrade} onClose={onClose} />
   );

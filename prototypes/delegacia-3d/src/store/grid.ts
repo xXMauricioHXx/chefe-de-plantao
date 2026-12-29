@@ -1,5 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-import { GRID, type Bounds, type ExpansionStage, type Side, type ZoneArea, type ZoneConfig, type ZoneId } from '../config/zones.ts';
+import { FLEET_YARD, GRID, type Bounds, type ExpansionStage, type Side, type ZoneArea, type ZoneConfig, type ZoneId } from '../config/zones.ts';
 
 export interface GridTile {
   x: number;
@@ -70,7 +70,7 @@ export function buildGrid(zones: readonly ZoneConfig[], furniture: Furniture = n
   return tiles;
 }
 
-/** Área em que a câmera pode ficar: o que está aberto mais a próxima etapa. */
+/** Área em que a câmera pode ficar: o que está aberto mais a próxima etapa, e a leste até a oficina, para dar para vê-la de perto. */
 export function cameraBounds(zones: readonly ZoneConfig[]): Bounds {
   const reach = currentReach(zones);
   const seen = zones.flatMap((zone) => zoneAreas(zone)
@@ -78,7 +78,7 @@ export function cameraBounds(zones: readonly ZoneConfig[]): Bounds {
     .map((a) => a.bounds));
   return {
     xStart: Math.min(...seen.map((s) => s.xStart)),
-    xEnd: Math.max(...seen.map((s) => s.xEnd)),
+    xEnd: Math.max(FLEET_YARD.workshopSpots[1].xStart, ...seen.map((s) => s.xEnd)),
     zStart: Math.min(...seen.map((s) => s.zStart)),
     zEnd: Math.max(...seen.map((s) => s.zEnd)),
   };

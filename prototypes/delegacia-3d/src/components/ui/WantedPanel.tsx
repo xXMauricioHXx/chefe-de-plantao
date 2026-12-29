@@ -1,12 +1,13 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { useState, type ReactNode } from 'react';
-import { WANTED, WANTED_RULES, WANTED_TIERS, type WantedConfig } from '../../config/wanted.ts';
+import { CHAPTERS, CHAPTER_IDS, type Chapter } from '../../config/chapters.ts';
+import { WANTED, WANTED_RULES, WANTED_TIERS, type WantedConfig, type WantedRole } from '../../config/wanted.ts';
 import { capacityOf, hasFreeCar, useFleetStore } from '../../store/fleetStore.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { useMapStore } from '../../store/mapStore.ts';
 import { useStaffStore } from '../../store/staffStore.ts';
 import { teamRisk } from '../../store/team.ts';
-import { currentOdds, isRevealed, operationMinutes, trackedWanted, useWantedStore, wantedConfig, wantedReward, wantedStatus, type WantedStatus } from '../../store/wantedStore.ts';
+import { cluesLeftToday, currentOdds, currentWanted, isRevealed, needsClues, operationMinutes, stageOf, useWantedStore, wantedConfig, wantedReward, wantedStatus, type WantedStatus } from '../../store/wantedStore.ts';
 import { suggestWantedTeams } from '../../systems/suggestTeams.ts';
 import { BUTTON_LOOK } from './buttonLook.ts';
 import { GameIcon, InlineIcon } from './GameIcon.tsx';
@@ -17,31 +18,30 @@ import { scrollHere, TeamOptions, useTeams } from './TeamOptions.tsx';
 import { TeamPicker } from './TeamPicker.tsx';
 import { countdown, useNow } from './useNow.ts';
 
-/** Ordem na lista: primeiro o que pede atenção. */
-const ORDER: readonly WantedStatus[] = ['ready', 'in_operation', 'tracking', 'locked', 'captured'];
 const LOOK: Record<WantedStatus, { label: string; badge: string }> = {
   ready: { label: 'Localizado', badge: 'bg-[#a1382c]' }, in_operation: { label: 'Em operação', badge: 'bg-[#2f6fb5]' },
-  tracking: { label: 'Na fila', badge: 'bg-[#46505f]' }, locked: { label: 'Trancado', badge: 'bg-[#46505f]' }, captured: { label: 'Capturado', badge: 'bg-[#3d7a2a]' },
+  tracking: { label: 'Investigando', badge: 'bg-[#2f6fb5]' }, locked: { label: 'Trancado', badge: 'bg-[#46505f]' }, captured: { label: 'Capturado', badge: 'bg-[#3d7a2a]' },
 };
+const ROLE: Record<WantedRole, string> = { runner: 'Comparsa', lieutenant: 'Braço direito', boss: 'Chefão' };
 const percent = (n: number) => `${Math.round(n * 100)}%`;
 
-/** Topo da ficha: retrato, vulgo, crime e recompensa. Trancado, só a silhueta. */
-function Poster({ config, status, badge, children }: { config: WantedConfig; status: WantedStatus; badge: string; children?: ReactNode }) {
+/** Topo da ficha: retrato, vulgo, crime e recompensa. */
+function Poster({ config, status, children }: { config: WantedConfig; status: WantedStatus; children?: ReactNode }) {
   const receptionLevel = useGameStore((s) => s.receptionLevel);
-  const { id, tier, name, alias, crime, tokens } = config;
+  const { id, tier, role, name, alias, crime, tokens } = config;
   const reward = wantedReward(config, receptionLevel);
   return (
     <div className="flex gap-2.5 text-left">
       <span aria-hidden className={`grid h-18 w-14 shrink-0 grid-rows-[1fr_auto] overflow-hidden rounded border-2 text-center ${status === 'ready' ? 'border-[#a1382c]' : 'border-[#8d99a8]'} bg-[#e4e9ef]`}>
-        <GameIcon name={status === 'locked' ? 'person_empty' : `wanted_${id}`} className={`size-13 self-end justify-self-center ${status === 'captured' ? 'grayscale' : ''}`} />
+        <GameIcon name={`wanted_${id}`} className={`size-13 self-end justify-self-center ${status === 'captured' ? 'grayscale' : ''}`} />
         <span className={`text-[8px] leading-3 font-extrabold text-white ${LOOK[status].badge}`}>{status === 'captured' ? 'PRESO' : 'PROCURADO'}</span>
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-1.5">
           <strong className="min-w-0 text-sm leading-4.5">{alias}</strong>
-          <span className={`shrink-0 rounded-[3px] px-1.5 text-[11px] leading-4.5 font-bold text-white ${LOOK[status].badge}`}>{badge}</span>
+          <span className={`shrink-0 rounded-[3px] px-1.5 text-[11px] leading-4.5 font-bold text-white ${LOOK[status].badge}`}>{LOOK[status].label}</span>
         </div>
-        <span className="block text-[11px] leading-4 text-[#4a5768]">{name} · Tier {tier} · {WANTED_TIERS[tier].risk}</span>
+        <span className="block text-[11px] leading-4 text-[#4a5768]">{name} · {ROLE[role]} · {WANTED_TIERS[tier].risk}</span>
         <span className="block text-xs leading-4">{crime}</span>
         {status !== 'captured' && (
           <span className="mt-1 flex flex-wrap gap-1 text-[10px] font-semibold">
@@ -56,71 +56,116 @@ function Poster({ config, status, badge, children }: { config: WantedConfig; sta
   );
 }
 
-const TIERS = [1, 2, 3] as const;
-
-/** Quem ainda não tem pista: só interrogações, por tier. Em destaque, a que recebe a próxima pista. */
-function Unknown({ list, target, reputation }: { list: readonly WantedConfig[]; target: WantedConfig | undefined; reputation: number }) {
-  return TIERS.map((tier) => {
-    const hidden = list.filter((w) => w.tier === tier);
-    const { minReputation } = WANTED_TIERS[tier];
-    const locked = reputation < minReputation;
-    if (hidden.length === 0) return null;
-    return (
-      <section key={tier} className="mt-2 rounded border border-[#b9c4d0] bg-white p-2 text-left">
-        <div className="flex items-baseline justify-between gap-2 text-xs leading-4">
-          <strong>Tier {tier} · {plural(hidden.length, 'desconhecido', 'desconhecidos')}</strong>
-          {locked && <span className="font-bold text-[#a1382c]"><InlineIcon name="lock" />Requer {minReputation} Rep ({reputation}/{minReputation})</span>}
-        </div>
-        <ul className="m-0 mt-1.5 grid list-none grid-cols-4 gap-2 p-0">
-          {hidden.map((w) => {
-            const hunting = w === target;
-            return (
-              <li key={w.id} data-tutorial-id={hunting ? 'wanted' : undefined} aria-label={hunting ? 'Procurado desconhecido, recebe a próxima pista' : 'Procurado desconhecido'}
-                className={`grid h-16 grid-rows-[1fr_auto] overflow-hidden rounded border-2 text-center ${hunting ? 'border-[#2f6fb5] bg-[#e3eefa] text-[#1f4f86]' : 'border-[#8d99a8] bg-[#e4e9ef] text-[#4a5768]'}`}>
-                <span aria-hidden className="self-center text-3xl leading-none font-extrabold">?</span>
-                <span aria-hidden className={`text-[9px] leading-3.5 font-bold text-white ${hunting ? 'bg-[#2f6fb5]' : 'bg-[#46505f]'}`}>{hunting ? 'Próximo' : 'Sem pistas'}</span>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-    );
-  });
+/** Partes da captura do chefão. As que faltam ficam em segredo, menos a próxima. */
+function Stages({ config, done }: { config: WantedConfig; done: number }) {
+  if (config.stages.length < 2) return null;
+  return (
+    <ol className="m-0 mt-1.5 grid list-none gap-0.5 p-0 text-[11px] leading-4">
+      {config.stages.map((stage, i) => (
+        <li key={stage.objective} className={i === done ? 'font-bold' : 'text-[#4a5768]'}>
+          <span aria-hidden>{i < done ? '✓' : `${i + 1}.`}</span> {i <= done ? stage.objective : '???'}{i < done && <span className="sr-only"> concluída</span>}
+        </li>
+      ))}
+    </ol>
+  );
 }
 
-/** Aba Procurados: uma ficha para cada criminoso com pista; os outros ficam em segredo. */
-export function WantedList({ onStart }: { onStart: (id: string) => void }) {
+const Clues = ({ found, needed, name }: { found: number; needed: number; name: string }) => (
+  <span className="mt-1.5 flex items-center gap-2 text-[11px] font-bold whitespace-nowrap tabular-nums">
+    <progress className="min-w-0 flex-1" max={needed} value={found} aria-label={`Pistas de ${name}`} />{found}/{needed} pistas
+  </span>
+);
+
+/** Ficha aberta de um membro da quadrilha. */
+function Dossier({ config, onStart }: { config: WantedConfig; onStart: (id: string) => void }) {
   const records = useWantedStore((s) => s.records);
-  const reputation = useGameStore((s) => s.reputation);
-  const target = trackedWanted(records, reputation);
-  const list = WANTED.filter((w) => isRevealed(records[w.id])).map((config) => ({ config, record: records[config.id], status: wantedStatus(config, records[config.id], reputation) }))
-    .sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
-  const now = useNow(list.some((w) => w.status === 'in_operation'));
+  const record = records[config.id];
+  const status = wantedStatus(config, records);
+  const now = useNow(status === 'in_operation');
+  const active = status === 'tracking' || status === 'ready';
+  if (!isRevealed(config, records)) {
+    return (
+      <div data-tutorial-id="wanted" className="mt-2 border-t border-[#cbd4de] pt-2 text-xs leading-4">
+        <strong className="block text-sm">Suspeito desconhecido</strong>
+        A primeira pista revela quem é.
+        <Clues found={0} needed={config.clues} name="suspeito desconhecido" />
+      </div>
+    );
+  }
   return (
-    <>
-      <p className="note">Patrulhas e casos resolvidos podem dar pistas. A primeira pista revela quem é o procurado.</p>
-      <ul className="m-0 grid list-none gap-2 p-0">
-        {list.map(({ config, record, status }) => {
-          const { clues, minReputation } = WANTED_TIERS[config.tier];
-          const hunting = config === target;
+    <div data-tutorial-id={active ? 'wanted' : undefined} className="mt-2 border-t border-[#cbd4de] pt-2">
+      <Poster config={config} status={status}>
+        {status !== 'captured' && <Stages config={config} done={record.stage} />}
+        {active && <Clues found={record.clues} needed={config.clues} name={config.alias} />}
+        {status === 'in_operation' && <span className="mt-1.5 block text-xs font-bold text-[#1f4f86]">Equipe em campo. Termina em {countdown(record.running!.endsAt, now)}.</span>}
+        {status === 'captured' && <span className="mt-1 block text-xs leading-4 italic">“{config.testimony}”</span>}
+        {status !== 'in_operation' && record.report && <span className="mt-1 block text-[11px] leading-4 text-[#4a5768]">{record.report}</span>}
+      </Poster>
+      {status === 'ready' && <button className="upgrade mt-2" onClick={() => onStart(config.id)} aria-label={`Montar operação: ${config.alias}`}>Montar Operação</button>}
+    </div>
+  );
+}
+
+/** Uma quadrilha no mural: os três retratos em fila e a ficha de quem está em destaque. Um toque em um preso mostra a ficha dele. */
+function Gang({ chapter, target, onStart }: { chapter: Chapter; target: WantedConfig | undefined; onStart: (id: string) => void }) {
+  const records = useWantedStore((s) => s.records);
+  const [picked, setPicked] = useState<string | null>(null);
+  const { gang, intro, fallen } = CHAPTERS[chapter];
+  const members = WANTED.filter((w) => w.chapter === chapter);
+  const down = members.every((w) => records[w.id].capturedAt !== null);
+  const active = target?.chapter === chapter;
+  // Em campo, a ficha aparece sempre: em um save antigo, pode não ser a do alvo da vez.
+  const open = members.find((w) => w.id === picked) ?? members.find((w) => records[w.id].running) ?? (active ? target : undefined);
+  const [label, color] = down ? ['Derrubada', 'bg-[#3d7a2a]'] : active ? ['Investigando', 'bg-[#2f6fb5]'] : ['Trancada', 'bg-[#46505f]'];
+  return (
+    <section className={`rounded border bg-white p-2 text-left ${active ? 'border-[#2f6fb5]' : 'border-[#b9c4d0]'}`}>
+      <div className="flex items-center justify-between gap-2">
+        <h4 className="m-0 text-sm leading-5 font-bold">{chapter}. {gang}</h4>
+        <span className={`shrink-0 rounded-[3px] px-1.5 text-[11px] leading-4.5 font-bold text-white ${color}`}>{!down && !active && <InlineIcon name="lock" />}{label}</span>
+      </div>
+      {(down || active) && <p className="m-0! mt-0.5! text-left! text-xs leading-4 text-[#4a5768]">{down ? fallen : intro}</p>}
+      <ul className="m-0 mt-2 grid list-none grid-cols-3 gap-2 p-0">
+        {members.map((w) => {
+          const status = wantedStatus(w, records);
+          const known = isRevealed(w, records);
+          const hunting = w === target;
+          const caught = status === 'captured';
+          const who = known ? w.alias : '???';
           return (
-            <li key={config.id} data-tutorial-id={hunting || status === 'ready' ? 'wanted' : undefined} className={`rounded border bg-white p-2 ${status === 'ready' ? 'border-[#a1382c]' : 'border-[#b9c4d0]'}`}>
-              <Poster config={config} status={status} badge={hunting ? 'Investigando' : LOOK[status].label}>
-                {status === 'locked' && <span className="mt-1.5 block text-xs font-bold text-[#a1382c]">Requer {minReputation} Rep ({reputation}/{minReputation})</span>}
-                {(status === 'tracking' || status === 'ready') && (
-                  <span className="mt-1.5 flex items-center gap-2 text-[11px] font-bold whitespace-nowrap tabular-nums">
-                    <progress className="min-w-0 flex-1" max={clues} value={record.clues} aria-label={`Pistas de ${config.alias}`} />{record.clues}/{clues} pistas
-                  </span>
-                )}
-                {status === 'in_operation' && <span className="mt-1.5 block text-xs font-bold text-[#1f4f86]">Equipe em campo. Termina em {countdown(record.running!.endsAt, now)}.</span>}
-                {status !== 'in_operation' && record.report && <span className="mt-1 block text-[11px] leading-4 text-[#4a5768]">{record.report}</span>}
-              </Poster>
-              {status === 'ready' && <button className="upgrade mt-2" onClick={() => onStart(config.id)} aria-label={`Iniciar Operação: ${config.alias}`}>Iniciar Operação</button>}
+            <li key={w.id}>
+              <button disabled={!caught && !hunting && status !== 'in_operation'} aria-pressed={w === open} onClick={() => setPicked(w.id === picked ? null : w.id)} aria-label={`${ROLE[w.role]}: ${known ? `${w.alias}, ${LOOK[status].label.toLowerCase()}` : 'desconhecido'}`}
+                className={`grid w-full grid-rows-[auto_56px_auto] overflow-hidden rounded border-2 p-0 text-center font-bold text-[#22303f] opacity-100! ${w === open ? 'border-[#1f3d63]' : hunting ? 'border-[#2f6fb5]' : 'border-[#8d99a8]'} ${hunting ? 'bg-[#e3eefa]' : 'bg-[#e4e9ef]'}`}>
+                <span className={`text-[10px] leading-4 text-white ${caught ? 'bg-[#3d7a2a]' : hunting ? 'bg-[#2f6fb5]' : 'bg-[#46505f]'}`}>{caught ? 'PRESO' : ROLE[w.role]}</span>
+                {known ? <GameIcon name={`wanted_${w.id}`} className={`size-13 self-end justify-self-center ${caught ? 'grayscale' : ''}`} />
+                  : <span aria-hidden className="self-center text-3xl leading-none font-extrabold text-[#4a5768]">?</span>}
+                <span className="truncate border-t border-[#b9c4d0] bg-white px-0.5 text-[10px] leading-4">{who}</span>
+              </button>
             </li>
           );
         })}
       </ul>
-      <Unknown list={WANTED.filter((w) => !isRevealed(records[w.id]))} target={target} reputation={reputation} />
+      {open && <Dossier config={open} onStart={onStart} />}
+    </section>
+  );
+}
+
+/** Aba Procurados: o mural das cinco quadrilhas. A da vez vem primeiro; as derrubadas vão para o fim. */
+export function WantedList({ onStart }: { onStart: (id: string) => void }) {
+  const wanted = useWantedStore();
+  const target = currentWanted(wanted.records);
+  const down = (chapter: Chapter) => WANTED.every((w) => w.chapter !== chapter || wanted.records[w.id].capturedAt !== null);
+  const order = [...CHAPTER_IDS.filter((c) => !down(c)), ...CHAPTER_IDS.filter(down)];
+  const left = cluesLeftToday(wanted, Date.now());
+  return (
+    <>
+      <p className="note">Casos e patrulhas dão pistas. Cada preso entrega o próximo, até o chefão.</p>
+      {needsClues(wanted) && (
+        <p className="m-0! mb-2! flex justify-between gap-2 rounded bg-white px-2 py-1.5 text-xs! leading-4 font-bold text-[#22303f]">
+          <span><InlineIcon name="clue" />{left === Infinity ? 'Pistas sem limite hoje' : left > 0 ? `Pistas de hoje: ${WANTED_RULES.cluesPerDay - left}/${WANTED_RULES.cluesPerDay}` : 'Pistas de hoje: todas achadas. Amanhã há mais.'}</span>
+          {wanted.spareClues > 0 && <span>Guardadas: {wanted.spareClues}</span>}
+        </p>
+      )}
+      <div className="grid gap-2">{order.map((c) => <Gang key={c} chapter={c} target={target} onStart={onStart} />)}</div>
     </>
   );
 }
@@ -137,7 +182,10 @@ export function WantedOperation({ id, onSent }: { id: string; onSent: () => void
   const [error, setError] = useState<string | null>(null);
   const [manual, setManual] = useState(false);
   const config = wantedConfig(id);
-  const teams = useTeams(id, WANTED_RULES.energyCost, () => suggestWantedTeams(config));
+  const stageIndex = useWantedStore((s) => s.records[id].stage);
+  const stage = stageOf(config, useWantedStore.getState().records);
+  const safe = stage.difficulty === null;
+  const teams = useTeams(`${id}:${stageIndex}`, WANTED_RULES.energyCost, () => suggestWantedTeams(config));
   // Sem equipe pronta, a escolha manual mostra o que falta e como resolver.
   const picking = manual || teams.length === 0;
   const swap = (toManual: boolean) => { setManual(toManual); setError(null); };
@@ -147,11 +195,11 @@ export function WantedOperation({ id, onSent }: { id: string; onSent: () => void
   const usable = hasFreeCar(vehicles, min);
   const missing = !vehicle ? (usable ? 'Escolha uma viatura.' : `Nenhuma viatura com ${plural(min, 'lugar', 'lugares')} no pátio.`)
     : officerIds.length < min ? `Escolha pelo menos ${plural(min, 'policial', 'policiais')}.` : null;
-  const parts = [
-    `Força ${decimal(Math.round(odds.strength * 10) / 10)} de ${config.difficulty}`, odds.vehicle > 0 && `Viatura +${percent(odds.vehicle)}`,
+  const parts = safe ? 'Investigação: a equipe não falha nem se fere.' : [
+    `Força ${decimal(Math.round(odds.strength * 10) / 10)} de ${stage.difficulty}`, odds.vehicle > 0 && `Viatura +${percent(odds.vehicle)}`,
     odds.armory > 0 && `Arsenal +${percent(odds.armory)}`, odds.passives > 0 && `Habilidades +${percent(odds.passives)}`,
   ].filter(Boolean).join(' · ');
-  const riskOf = (team: readonly string[], success: number) => teamRisk(team, 'operation', config.tier, { success, injury: injuryChance });
+  const riskOf = (team: readonly string[], success: number) => (safe ? 0 : teamRisk(team, stage.kind, config.tier, { success, injury: injuryChance }));
   const send = (car: string | null, team: readonly string[]) => {
     const result = startOperation(id, car!, team);
     if (result.ok) onSent();
@@ -160,33 +208,34 @@ export function WantedOperation({ id, onSent }: { id: string; onSent: () => void
   const warning = error ?? missing;
   return (
     <>
-      <section className="pane pt-2.5"><Poster config={config} status="ready" badge={LOOK.ready.label} /></section>
+      <section className="pane pt-2.5"><Poster config={config} status="ready"><Stages config={config} done={stageIndex} /></Poster></section>
       <section className="pane">
-        <h3>Equipe de captura <span>{min} a {max} policiais</span></h3>
-        {advice && <p className="note">{advice}</p>}
-        {!picking && <TeamOptions teams={teams} task="operation" action="INICIAR" onSend={send}
+        <h3>{config.stages.length > 1 ? `Etapa ${stageIndex + 1} de ${config.stages.length}` : 'Equipe de captura'} <span>{min} a {max} policiais</span></h3>
+        {config.stages.length > 1 && <strong className="mb-1.5 block text-[15px] leading-5">{stage.objective}</strong>}
+        {safe ? <p className="note">Investigação: a equipe não falha nem se fere.</p> : <p className="note">Se falhar, {config.alias} foge e a busca pede mais {plural(stage.failClues, 'pista', 'pistas')}. {advice}</p>}
+        {!picking && <TeamOptions teams={teams} task={stage.kind} action="INICIAR" onSend={send}
           riskOf={(t) => riskOf(t.officerIds, currentOdds(config, t.vehicleId, t.officerIds).odds.chance)}
           facts={(t) => {
             const { vehicle: car, odds: { chance: success } } = currentOdds(config, t.vehicleId, t.officerIds);
             return <>
-              <Pill color="bg-green-100 text-green-800">Chance {percent(success)}</Pill>
-              <Pill color="bg-slate-200 text-slate-800"><InlineIcon name="time" />{countdown(operationMinutes(config, car, t.officerIds) * 60_000, 0)} min</Pill>
+              {!safe && <Pill color="bg-green-100 text-green-800">Chance {percent(success)}</Pill>}
+              <Pill color="bg-slate-200 text-slate-800"><InlineIcon name="time" />{countdown(operationMinutes(config, stage, car, t.officerIds) * 60_000, 0)} min</Pill>
             </>;
           }} />}
         {!picking && error && <p className="m-0 mt-2 text-center text-xs font-semibold text-[#8f4a00]" role="status">{error}</p>}
         {picking && teams.length > 0 && <button ref={scrollHere} className={`mb-2 h-11 w-full text-sm font-bold ${BUTTON_LOOK.gray}`} onClick={() => swap(false)}>Ver equipes prontas</button>}
-        {picking && <TeamPicker task="operation" usesStrength needsVehicle minSeats={Math.max(min, officerIds.length)} maxOfficers={vehicle ? Math.min(max, capacityOf(vehicle)) : max} energy={WANTED_RULES.energyCost}
+        {picking && <TeamPicker task={stage.kind} usesStrength={!safe} needsVehicle minSeats={Math.max(min, officerIds.length)} maxOfficers={vehicle ? Math.min(max, capacityOf(vehicle)) : max} energy={WANTED_RULES.energyCost}
           vehicleId={vehicleId} officerIds={officerIds} onChange={(v, o) => { setVehicle(v); setOfficers(o); setError(null); }} />}
       </section>
       {!picking && <button className={`mt-3 mb-1 h-11 w-full text-sm font-bold ${BUTTON_LOOK.gray}`} onClick={() => swap(true)}>Montar equipe</button>}
       {picking && <StartBar label="Iniciar Operação" disabled={missing !== null} onStart={() => send(vehicleId, officerIds)} info={<>
             <span className="flex items-baseline justify-between gap-1"><span>Chance <b className="text-base tabular-nums" role="status">{chance}%</b></span>
-              <span><InlineIcon name="time" /><b className="tabular-nums">{countdown(operationMinutes(config, vehicle, officerIds) * 60_000, 0)}</b></span></span>
+              <span><InlineIcon name="time" /><b className="tabular-nums">{countdown(operationMinutes(config, stage, vehicle, officerIds) * 60_000, 0)}</b></span></span>
             <progress max={100} value={chance} aria-label="Chance de sucesso" />
         </>}>
         <p className="m-0! mt-1! text-left! text-[11px] leading-4 text-[#4a5768]">{parts}</p>
         <p className={`m-0! text-left! text-[11px] leading-4 ${warning ? 'font-bold text-[#8f4a00]' : 'text-[#4a5768]'}`} role="status">
-          {warning ?? <><InlineIcon name="bandage" />Ferimento: até {percent(riskOf(officerIds, odds.chance))} por policial.</>}
+          {warning ?? (safe ? null : <><InlineIcon name="bandage" />Ferimento: até {percent(riskOf(officerIds, odds.chance))} por policial.</>)}
         </p>
       </StartBar>}
     </>

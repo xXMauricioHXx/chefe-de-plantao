@@ -1,7 +1,9 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { CASES, CASE_TIERS } from '../src/config/cases.ts';
+import { CASES } from '../src/config/cases.ts';
+import { CHAPTERS } from '../src/config/chapters.ts';
+import { WANTED } from '../src/config/wanted.ts';
 import { CALLS } from '../src/config/calls.ts';
 import { chiefLevel, reputationForChief } from '../src/config/economy.ts';
 import { HIRING } from '../src/config/staff.ts';
@@ -50,7 +52,10 @@ test('investigação e casos de Tier 1 não ferem ninguém', () => {
 });
 
 test('dá para contratar investigadores antes de os casos de Tier 2 chegarem', () => {
-  assert.ok(chiefLevel(CASE_TIERS[2].minReputation) >= HIRING.rare.chiefLevel);
+  // O mínimo do capítulo 1: as três capturas e um caso de duas etapas para cada pista.
+  const gang = WANTED.filter((w) => w.chapter === 1);
+  const reputation = gang.reduce((sum, w) => sum + w.reward.reputation + w.clues * 2 * CHAPTERS[1].stepReputation, 0);
+  assert.ok(chiefLevel(reputation) >= HIRING.rare.chiefLevel);
 });
 
 test('operação que dá certo também pode ferir, de leve, e o histórico diz quem', () => {

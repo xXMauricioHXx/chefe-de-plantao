@@ -166,8 +166,6 @@ export function missionLabel({ type, target, title, part, equipment }: MissionCo
     case 'earn_reputation': return { icon: 'reputation', text: 'Reputação' };
     case 'add_beds': return { icon: 'item_bunk', text: 'Camas' };
     case 'build_support': return { icon: 'build', text: 'Sala de apoio' };
-    case 'upgrade_reception': return { icon: 'room_reception', text: `Recepção nv.\u00a0${target}` };
-    case 'upgrade_booking': return { icon: 'room_booking', text: `Fichamento nv.\u00a0${target}` };
     case 'room_part': return PART_LABEL[part!];
     case 'equipment_level': return { icon: EQUIPMENT_ICON[equipment!], text: `${EQUIPMENT_SHORT[equipment!]} nv.\u00a0${target}` };
     case 'unlock_zone': return { icon: 'build', text: title.replace(/^Construir (as|a|o) /, '') };

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { Reward } from '../../config/calls.ts';
 import { tokenText } from '../../store/dispatchStore.ts';
 import { clueChance, useCaseStore } from '../../store/caseStore.ts';
-import { needsClues, useWantedStore } from '../../store/wantedStore.ts';
+import { cluesLeftToday, needsClues, useWantedStore } from '../../store/wantedStore.ts';
 import { InlineIcon } from './GameIcon.tsx';
 import { dollars } from './labels.ts';
 
@@ -14,10 +14,12 @@ export const Pill = ({ color, label, children }: { color: string; label?: string
 
 /** Chance de o caso dar uma pista de Procurado; garantida se o anterior não deu. Some quando já não falta nenhuma. */
 export function CluePill() {
-  const useful = useWantedStore((s) => needsClues(s.records));
+  const wanted = useWantedStore();
   const due = useCaseStore((s) => s.clueDue);
   const chance = `${Math.round(clueChance() * 100)}%`;
-  return useful && <Pill color="bg-amber-100 text-amber-900" label={due ? 'Pista de Procurado garantida' : `${chance} de chance de pista de Procurado`}><InlineIcon name="clue" />{due ? '+1 Pista' : `+${chance} Pista`}</Pill>;
+  if (!needsClues(wanted)) return null;
+  if (cluesLeftToday(wanted, Date.now()) === 0) return <Pill color="bg-slate-200 text-slate-800" label="As pistas de Procurado de hoje acabaram"><InlineIcon name="clue" />Pista só amanhã</Pill>;
+  return <Pill color="bg-amber-100 text-amber-900" label={due ? 'Pista de Procurado garantida' : `${chance} de chance de pista de Procurado`}><InlineIcon name="clue" />{due ? '+1 Pista' : `+${chance} Pista`}</Pill>;
 }
 
 /** `each`: texto depois das fichas quando vão vários policiais, porque cada um recebe as suas. */

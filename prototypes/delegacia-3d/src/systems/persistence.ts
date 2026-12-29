@@ -30,26 +30,26 @@ export function snapshot(): SaveData {
   const game = useGameStore.getState();
   const { zones } = useMapStore.getState();
   const { activeMissions, completed, rounds } = useMissionStore.getState();
-  const { money, gems, reputation, orderPoints, xp, receptionLevel, bookingLevel, roomItems, beds, served, transferred, earned, calls: callsDone, patrols: patrolsDone } = game;
+  const { chapter, money, gems, reputation, orderPoints, xp, receptionLevel, bookingLevel, roomItems, beds, served, transferred, earned, calls: callsDone, patrols: patrolsDone } = game;
   const { members, wildcardTokens } = useStaffStore.getState();
   const { vehicles, nextVehicle, extraBays } = useFleetStore.getState();
   const { patrols, calls, nextCallAt, nextId, recentCalls } = useDispatchStore.getState();
   const { records, nextCaseAt, tierSeen, clueDue } = useCaseStore.getState();
-  const { records: wantedRecords, spareClues } = useWantedStore.getState();
+  const { records: wantedRecords, spareClues, firstDay, clueDay } = useWantedStore.getState();
   const { items, nextId: nextItem } = useSeizureStore.getState();
   const { day, used } = useMonetizationStore.getState();
   const { money: offlineMoney, ms } = useOfflineStore.getState();
   const { completedStepIds, tutorialEnabled } = useTutorialStore.getState();
   return {
     version: SAVE_VERSION,
-    money, gems, reputation, orderPoints, xp, receptionLevel, bookingLevel, roomItems, beds, served, transferred, earned, calls: callsDone, patrols: patrolsDone,
+    chapter, money, gems, reputation, orderPoints, xp, receptionLevel, bookingLevel, roomItems, beds, served, transferred, earned, calls: callsDone, patrols: patrolsDone,
     unlockedZones: zones.filter((z) => z.isUnlocked && !z.unlockedByDefault && !z.slot).map((z) => z.id),
     slots: Object.fromEntries(zones.flatMap((z) => (z.slot?.owned ? [[z.id, z.slot]] : []))),
     works: Object.fromEntries(zones.flatMap((z) => (z.readyAt ? [[z.id, z.readyAt]] : []))),
     missions: { activeMissions, completed, rounds },
     staff: { members, wildcardTokens }, fleet: { vehicles, nextVehicle, extraBays },
     dispatch: { patrols, calls, nextCallAt, nextId, recentCalls }, cases: { records, nextCaseAt, tierSeen, clueDue },
-    wanted: { records: wantedRecords, spareClues }, seizures: { items, nextId: nextItem }, ads: { day, used },
+    wanted: { records: wantedRecords, spareClues, firstDay, clueDay }, seizures: { items, nextId: nextItem }, ads: { day, used },
     offline: { money: offlineMoney, ms },
     tutorial: { completedStepIds, tutorialEnabled },
   };

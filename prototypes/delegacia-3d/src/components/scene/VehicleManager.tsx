@@ -17,10 +17,11 @@ import { waitsForPeople } from '../../systems/street.ts';
 import { Boxes, type Box } from './Boxes.tsx';
 import { FLEET_CARS } from './carPresets.ts';
 import { carOf, LowPolyCar } from './LowPolyCar.tsx';
+import { Props, WallSign } from './SceneProps.tsx';
+import { workshopDecor, WORKSHOP_SIGN } from './workshopDecor.ts';
 
 const FLOOR: number = CONFIG.floorHeight;
 const PATIO_COLOR = ZONES.find((z) => z.id === 'patio')!.floorColor;
-const TIRE = '#25282c';
 
 type RoadCategory = Exclude<VehicleCategory, 'transport_bus'>;
 const CarBody = ({ category, siren }: { category: RoadCategory; siren: () => boolean }) => <LowPolyCar car={carOf(FLEET_CARS[category])} siren={siren} />;
@@ -92,18 +93,16 @@ function FleetCar({ category, spot, isNew }: { category: RoadCategory; spot: Til
   );
 }
 
-/** Oficina: parede baixa ao fundo, armário, pneus e sinalização âmbar. */
-const WORKSHOP_PROPS: Box[] = (() => {
-  const { xStart: x, zStart: z, xEnd } = FLEET_YARD.workshop;
-  const amber = '#f0a53a';
-  return [
-    { x: (x + xEnd) / 2, z, y: 0, w: xEnd - x, h: CONFIG.wall.height, d: 0.2, color: '#59636e' },
-    { x: (x + xEnd) / 2, z, y: CONFIG.wall.height, w: xEnd - x, h: 0.1, d: 0.26, color: amber },
-    { x: xEnd + 0.3, z: z + 1, y: 0, w: 0.6, h: 1, d: 1.4, color: '#b5432f' },
-    { x: xEnd + 0.3, z: z + 1, y: 1, w: 0.66, h: 0.06, d: 1.46, color: '#59636e' },
-    ...[0, 0.24, 0.48].map((y) => ({ x: xEnd + 0.4, z: z + 2.8, y, w: 0.75, h: 0.22, d: 0.75, color: TIRE })),
-  ];
-})();
+/** Galpão da oficina: não muda com o jogo. */
+function Workshop() {
+  const geometry = useMemo(workshopDecor, []);
+  return (
+    <>
+      <Props geometry={geometry} />
+      <WallSign {...WORKSHOP_SIGN} />
+    </>
+  );
+}
 
 /** Área de toque invisível que abre o painel da frota. */
 function YardTap({ bounds: b, height, onSelect }: { bounds: Bounds; height: number; onSelect: () => void }) {
@@ -166,7 +165,7 @@ export function VehicleManager({ labels, onSelect }: { labels: RefObject<HTMLEle
   return (
     <>
       <PrisonBus />
-      <Boxes boxes={WORKSHOP_PROPS} />
+      <Workshop />
       <ExtraBays />
       <Fleet labels={labels} />
       {car && <CustodyCar car={car} />}

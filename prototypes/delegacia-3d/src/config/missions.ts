@@ -14,7 +14,7 @@ export type CountedType =
   | 'serve_citizens' | 'earn_money' | 'process_detainees' | 'complete_calls' | 'complete_patrols'
   | 'hire_staff' | 'evolve_staff' | 'upgrade_equipment' | 'earn_reputation';
 /** Olham a situação de agora: o que já foi comprado antes vale na hora. */
-export type StateType = 'upgrade_reception' | 'upgrade_booking' | 'add_beds' | 'build_support' | 'unlock_zone' | 'room_part' | 'equipment_level';
+export type StateType = 'add_beds' | 'build_support' | 'unlock_zone' | 'room_part' | 'equipment_level';
 export type MissionType = CountedType | StateType;
 
 /** Item pedido por uma missão. Os Equipamentos são o nível da sala; os outros são comprados à parte. */
@@ -80,18 +80,15 @@ const equipmentMissions = (): Priced[] => EQUIPMENT_IDS.flatMap((equipment) => {
   });
 });
 
-/** Do nível 12 ao último, de dois em dois, uma missão por sala, alternando a sala inteira e os itens dela. O prêmio é uma parte do preço do nível pedido. */
+/** Do nível 12 ao último, de dois em dois, uma missão por sala. O nível é o dos Equipamentos, com o nome que o painel usa. O prêmio é uma parte do preço do nível pedido. */
 const lateGrowth = (): Priced[] => Array.from({ length: (RECEPTION_MAX - 10) / 2 }, (_, i) => 12 + 2 * i).flatMap((level) => {
   const [reception, booking] = [RECEPTION_LEVELS[level].upgradeCost, BOOKING_LEVELS[level].upgradeCost];
   const { oldLevels, count, costs } = ROOM_ITEMS.booking_officers;
   const officer = (oldLevels as readonly number[]).indexOf(level) + 1;
-  const item = level % 4 === 2;
   return [
-    { cost: reception, mission: item ? roomPart('reception_equipment', `reception_${level}`, `Recepção: equipamentos no nível ${level}`, level, share(reception), 0)
-      : growth(`reception_${level}`, `Recepção no nível ${level}`, 'upgrade_reception', level, share(reception), 0) },
+    { cost: reception, mission: roomPart('reception_equipment', `reception_${level}`, `Recepção: equipamentos no nível ${level}`, level, share(reception), 0) },
     officer ? { cost: costs[officer - 2], mission: roomPart('booking_officers', `booking_${level}`, `Fichamento: ter ${count(officer)} policiais`, count(officer), share(costs[officer - 2]), 0) }
-      : { cost: booking, mission: item ? roomPart('booking_equipment', `booking_${level}`, `Fichamento: equipamentos no nível ${level}`, level, share(booking), 0)
-        : growth(`booking_${level}`, `Fichamento no nível ${level}`, 'upgrade_booking', level, share(booking), 0) },
+      : { cost: booking, mission: roomPart('booking_equipment', `booking_${level}`, `Fichamento: equipamentos no nível ${level}`, level, share(booking), 0) },
   ];
 });
 
@@ -134,9 +131,9 @@ export const MISSIONS: readonly MissionConfig[] = [
   policing('patrols_3', 'Finalizar patrulhas', 'complete_patrols', 8, 3000, 20),
 
   // Celas vêm antes do fichamento: com uma cela só, melhorá-lo quase não rende.
-  growth('reception_3', 'Recepção no nível 3', 'upgrade_reception', 3, 300, 0),
+  roomPart('reception_equipment', 'reception_3', 'Recepção: equipamentos no nível 3', 3, 300, 0),
   growth('cells_2_3', 'Construir as Celas 2 e 3', 'unlock_zone', 1, 500, 0, { gems: 5 }, 'cells'),
-  growth('booking_3', 'Fichamento no nível 3', 'upgrade_booking', 3, 600, 0),
+  roomPart('booking_equipment', 'booking_3', 'Fichamento: equipamentos no nível 3', 3, 600, 0),
   growth('beds_4', 'Pôr uma cama extra em uma cela', 'add_beds', 4, 1000, 0),
   growth('build_1', 'Construir uma sala de apoio', 'build_support', 1, 800, 0),
   roomPart('reception_equipment', 'reception_5', 'Recepção: equipamentos no nível 5', 5, 800, 0),

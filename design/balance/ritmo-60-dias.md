@@ -1,6 +1,6 @@
 # Ritmo de 60 dias: proposta
 
-> **Situação:** aprovada, menos as gemas (seção 9), que ficam como estão. Já estão no protótipo: reputação, preços, obras com tempo, equipamentos até o nível 10, contratações, vagas e níveis do chefe. Entram com os chefões: limite de pistas, intervalo e etapas mais longas dos casos (seção 4) e a reputação por capítulo.
+> **Situação:** aprovada, menos as gemas (seção 9), que ficam como estão. O resto está no protótipo, com os cinco capítulos e os chefões.
 > **Limite de 2 obras:** soma salas, áreas e melhorias de equipamento.
 > **Exceção:** o Console de rádio para em 82% no nível 10, para o atendente nunca render mais que despachar.
 > **De onde vêm os números:** simulação de 40 partidas por tipo de jogador, com as fórmulas de renda do protótipo. É estimativa, não medição com gente jogando.
@@ -16,6 +16,16 @@
 | 5. O Barão | dia 58 (54 a 62) | dia 84 (80 a 88) | dia 40 (37 a 42) |
 
 Entre parênteses, a faixa em que caem cerca de 80% das partidas simuladas. Quem joga 4 h por dia compra quase tudo até o dia 40; dali em diante só há o que o jogo tiver para depois do Barão.
+
+Refeita com a captura do chefão em 3 etapas (a 1ª não falha; chance suposta de 80% e 72% nas outras; 85% no comparsa e 78% no braço direito), a simulação dá quase o mesmo:
+
+| Capítulo | 1 h, 4 visitas | 1 h, 2 visitas | 4 h, 4 visitas |
+|---|---|---|---|
+| 1 | dia 5 | dia 5 | dia 2 |
+| 2 | dia 12 | dia 12 | dia 7 |
+| 3 | dia 24 | dia 23 | dia 15 |
+| 4 | dia 39 | dia 46 | dia 26 |
+| 5 | dia 58 | dia 83 | dia 38 |
 
 ## 2. Calendário (1 h por dia, em 4 visitas)
 
@@ -52,6 +62,8 @@ A conta do nível do chefe não muda. Resultado: 250 de reputação passa de 20 
 | Intervalo entre casos novos | 6 min | 12 min |
 | Tempo de cada etapa | 2 a 6 min | 3 a 45 min, por capítulo; continua com o jogo fechado |
 | Captura que falha | pode tentar de novo na hora | pede mais 1 a 3 pistas |
+
+Pistas a mais por falha: comparsa 1, braço direito 2, chefão 2 no cerco e 3 na prisão. Etapas vencidas do chefão não se perdem. Reputação de um caso, por etapa que ele tem: 5 / 9 / 13 / 18 / 22, por capítulo.
 
 ## 5. Áreas e salas
 
@@ -177,9 +189,9 @@ Os dias das contratações e vagas supõem um jogador que compra sempre o mais b
 
 Hoje cada minuto custa 2 gemas. Com obra de 12 h isso daria 1.440 gemas. Proposta: 2 gemas por minuto na primeira hora e 1 gema a cada 5 minutos depois dela. Obra de 12 h: 252 gemas; de 1 h: 120; de 10 min: 20. O jogo continua quase sem dar gemas de graça.
 
-## 10. Enquanto os capítulos não existem
+## 10. Antes dos capítulos (não vale mais)
 
-Ritmo entra antes dos chefões. Até lá, o nível do chefe faz o papel do capítulo:
+Até os chefões entrarem, o nível do chefe fazia o papel do capítulo. A tabela ainda serve para converter saves antigos, que mantêm o acesso às áreas que já tinham:
 
 | Abre | Nível do chefe | Reputação | Dia (1 h) | Dia (4 h) |
 |---|---|---|---|---|
@@ -188,15 +200,12 @@ Ritmo entra antes dos chefões. Até lá, o nível do chefe faz o papel do capí
 | Capítulo 4 | 13 | 3.900 | 21 | 8 |
 | Capítulo 5 | 18 | 7.650 | 35 | 14 |
 
-Sem as pistas para segurar, quem joga 4 h por dia corre bem mais. Por isso os chefões devem vir logo em seguida.
-
 Quem já joga fica com tudo o que comprou, com o nível das salas e com a reputação. As áreas já abertas continuam abertas.
 
 ## 11. O que a simulação não cobre
 
-- **Chance das equipes:** supõe 85% de sucesso nos casos e 75% nas capturas. A dificuldade dos procurados ainda precisa ser acertada com a força da equipe de cada capítulo.
+- **Chance das equipes:** supõe 85% de sucesso nos casos e 75% nas capturas. A dificuldade dos procurados foi ajustada para dar de 65% a 90% com a equipe esperada em cada capítulo, mas falta medir com gente jogando.
 - **Energia:** não limita os casos; com muita gente cansada, o ritmo real é mais lento.
 - **Prêmios das missões:** entram como 10% a mais de renda, e não um por um.
 - **Ordem de compra:** o jogador simulado guarda dinheiro para as áreas e, no resto, compra o mais barato.
-- **Conteúdo que ainda não existe:** capítulos, chefões e 3 procurados novos.
 - **Repetição:** em 60 dias são cerca de 180 casos e 430 chamados. Com os 12 casos e 14 chamados de hoje, cada um apareceria de 15 a 30 vezes. O ritmo só funciona bem com mais conteúdo.

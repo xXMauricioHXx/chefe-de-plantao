@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { BufferGeometry } from 'three';
 import { CONFIG } from '../src/config/game.ts';
-import { ZONES } from '../src/config/zones.ts';
+import { FLEET_YARD, ZONES } from '../src/config/zones.ts';
 import { counterDetails, receptionDecor, waitingChairs } from '../src/components/scene/receptionDecor.ts';
 import { CHIEF_STOPS, chiefDecor } from '../src/components/scene/chiefDecor.ts';
 import { INTERROGATION_LANE, INTERROGATION_STOPS, interrogationDecor } from '../src/components/scene/interrogationDecor.ts';
@@ -20,6 +20,9 @@ import { GYM_STATIONS, gymDecor, TRAINING_SPOTS } from '../src/components/scene/
 import { INFIRMARY_STATIONS, infirmaryDecor } from '../src/components/scene/infirmaryDecor.ts';
 import { LAB_STATIONS, labDecor } from '../src/components/scene/labDecor.ts';
 import { corridorDecor } from '../src/components/scene/corridorDecor.ts';
+import { workshopDecor } from '../src/components/scene/workshopDecor.ts';
+import { generateCar } from '../src/components/scene/carGenerator.ts';
+import { FLEET_CARS } from '../src/components/scene/carPresets.ts';
 import { propKit } from '../src/components/scene/propKit.ts';
 import { buildGrid, isDoor, tileIndex } from '../src/store/grid.ts';
 
@@ -204,5 +207,23 @@ test('Celas: com três camas, ninguém para dentro de um móvel, e cada cama acr
     for (const { x, z } of vertices(cellGeometry(c, 3))) assert.ok(spots.every((s) => Math.hypot(x - s.x - 0.5, z - s.z - 0.5) > 0.3), `${c.id}: ${x}, ${z}`);
     const [a, b, d] = [1, 2, 3].map((beds) => cellGeometry(c, beds).attributes.position.count);
     assert.ok(a < b && b < d);
+  }
+});
+
+test('Oficina: o cenário cabe no piso dela e qualquer viatura entra nas duas vagas sem bater em nada', () => {
+  const b = FLEET_YARD.workshop;
+  const cars = (['patrol', 'rapid_response', 'tactical'] as const).map((c) => generateCar(FLEET_CARS[c]).body.position);
+  const halfWidth = Math.max(...cars.flatMap((p) => p.filter((_, i) => i % 3 === 0).map(Math.abs)));
+  const halfLength = Math.max(...cars.flatMap((p) => p.filter((_, i) => i % 3 === 2).map(Math.abs)));
+  const height = Math.max(...cars.flatMap((p) => p.filter((_, i) => i % 3 === 1)));
+  assert.ok(halfWidth > 0.7 && halfLength > 1.5, `medidas da viatura: ${halfWidth}, ${halfLength}`);
+  for (const { x, y, z } of vertices(workshopDecor())) {
+    assert.ok(x >= b.xStart - 0.25 && x <= b.xEnd + 0.1 && z >= b.zStart - 0.1 && z <= b.zEnd, `fora da oficina: ${x}, ${z}`);
+    // Os braços do elevador ficam rente ao chão, por baixo do carro; as vigas, acima dele.
+    if (y < CONFIG.floorHeight + 0.17 || y >= CONFIG.floorHeight + height) continue;
+    for (const s of FLEET_YARD.workshopSpots) {
+      const inWay = Math.abs(x - (s.xStart + s.xEnd) / 2) < halfWidth && z > (s.zStart + s.zEnd) / 2 - halfLength;
+      assert.ok(!inWay, `no caminho da viatura: ${x}, ${y}, ${z}`);
+    }
   }
 });

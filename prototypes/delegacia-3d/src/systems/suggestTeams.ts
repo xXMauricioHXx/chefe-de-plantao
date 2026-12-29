@@ -7,7 +7,7 @@ import { TEAM_SUGGESTIONS } from '../config/taskFit.ts';
 import { VEHICLES } from '../config/vehicles.ts';
 import { WANTED_RULES, WANTED_TIERS, type WantedConfig } from '../config/wanted.ts';
 import { successChance } from '../store/caseStore.ts';
-import { currentOdds } from '../store/wantedStore.ts';
+import { currentOdds, stageOf, useWantedStore } from '../store/wantedStore.ts';
 import { capacityOf, policeCars, useFleetStore, type FleetVehicle } from '../store/fleetStore.ts';
 import { availableStaff } from '../store/staffStore.ts';
 import { staffFit, strengthAt } from '../store/team.ts';
@@ -83,12 +83,14 @@ export const suggestStepTeams = (step: CaseStep, tier: CaseTier) => {
     .sort((a, b) => chance(b) - chance(a));
 };
 
-/** Para a captura de um procurado, da maior chance para a menor. Vai o máximo de gente que há livre e que cabe em uma viatura: cada um soma força. */
+/** Para a parte de agora da captura, da maior chance para a menor. Vai o máximo de gente que há livre e que cabe em uma viatura, porque cada um soma força; se não há como falhar, só o mínimo. */
 export const suggestWantedTeams = (config: WantedConfig) => {
   const { min, max } = WANTED_TIERS[config.tier].officers;
   const chance = (t: SuggestedTeam) => currentOdds(config, t.vehicleId, t.officerIds).odds.chance;
-  for (let officers = max; officers >= min; officers--) {
-    const teams = suggest({ task: 'operation', officers, needsVehicle: true, energy: WANTED_RULES.energyCost, canFail: true });
+  const { kind, difficulty } = stageOf(config, useWantedStore.getState().records);
+  const canFail = difficulty !== null;
+  for (let officers = canFail ? max : min; officers >= min; officers--) {
+    const teams = suggest({ task: kind, officers, needsVehicle: true, energy: WANTED_RULES.energyCost, canFail });
     if (teams.length > 0) return teams.sort((a, b) => chance(b) - chance(a));
   }
   return [];

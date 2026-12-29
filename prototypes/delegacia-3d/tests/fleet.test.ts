@@ -58,7 +58,7 @@ test('patrulha que quebra a viatura paga o ciclo, avisa e libera a equipe', () =
 test('pista de Procurado gera aviso próprio; patrulha interrompida não paga nem quebra', () => {
   dispatch().startPatrol('vehicle_1', TEAM, NOW, () => 0);
   dispatch().advanceDispatch(NOW + 5 * MIN, sequence(0, 0.9, 0));
-  assert.ok(notices().some((n) => n.title === 'Pista: Dedos Leves (1/3)'));
+  assert.ok(notices().some((n) => n.title === 'Pista: Duas Rodas (1/2)'));
   const { money } = useGameStore.getState();
   assert.ok(dispatch().stopPatrol(dispatch().patrols[0].id, NOW + 6 * MIN).ok);
   assert.deepEqual([useGameStore.getState().money, fleet().vehicles[0].status], [money, 'parked']);

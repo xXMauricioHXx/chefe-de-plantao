@@ -4,12 +4,11 @@ import { useState, type ReactNode } from 'react';
 import { PATROL_RULES } from '../../config/calls.ts';
 import { gemsToFinish } from '../../config/monetization.ts';
 import { FLEET_RULES, VEHICLES, type VehicleCategory, type VehicleStatus, type VehicleTask } from '../../config/vehicles.ts';
-import { WANTED_TIERS } from '../../config/wanted.ts';
 import { useDispatchStore, withBonus } from '../../store/dispatchStore.ts';
 import { bayCount, capacityOf, hasFreeCar, nextBayCost, policeCars, resaleOf, useFleetStore, vehicleName, type FleetVehicle } from '../../store/fleetStore.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { leadBuff, staffConfig, useStaffStore } from '../../store/staffStore.ts';
-import { trackedWanted, useWantedStore } from '../../store/wantedStore.ts';
+import { isRevealed, trackedWanted, useWantedStore } from '../../store/wantedStore.ts';
 import { ActionButton } from './ActionButton.tsx';
 import { GameIcon, InlineIcon } from './GameIcon.tsx';
 import { compactDollars, dollars, plural, TASK_NAME, VEHICLE_ICON, VEHICLE_STATUS, VEHICLE_STATUS_STYLE } from './labels.ts';
@@ -194,8 +193,7 @@ function usePatrolDraft() {
 function PatrolSector({ draft }: { draft: ReturnType<typeof usePatrolDraft> }) {
   const { patrols, stopPatrol } = useDispatchStore();
   const { records, spareClues } = useWantedStore();
-  const reputation = useGameStore((s) => s.reputation);
-  const target = trackedWanted(records, reputation);
+  const target = trackedWanted(records);
   const vehicles = useFleetStore((s) => s.vehicles);
   const orderPoints = useGameStore((s) => s.orderPoints);
   const now = useNow(true);
@@ -203,7 +201,7 @@ function PatrolSector({ draft }: { draft: ReturnType<typeof usePatrolDraft> }) {
   const heading = 'mt-3 mb-1.5 text-xs font-bold text-slate-600 uppercase';
   return (
     <>
-      <div className="flex justify-between gap-2 text-xs font-bold"><span>Ordem {orderPoints}</span><span className="text-right"><InlineIcon name="clue" />{target ? `${target.alias}: ${records[target.id].clues}/${WANTED_TIERS[target.tier].clues} pistas` : `Pistas guardadas: ${spareClues}`}</span></div>
+      <div className="flex justify-between gap-2 text-xs font-bold"><span>Ordem {orderPoints}</span><span className="text-right"><InlineIcon name="clue" />{target ? `${isRevealed(target, records) ? target.alias : 'Procurado'}: ${records[target.id].clues}/${target.clues} pistas` : `Pistas guardadas: ${spareClues}`}</span></div>
       {patrols.length > 0 && <h3 className={heading}>Na rua</h3>}
       <ul className={LIST}>
         {patrols.map((p) => {

@@ -42,7 +42,7 @@ import { useDispatchStore } from './store/dispatchStore.ts';
 import { useGameStore } from './store/gameStore.ts';
 import { useMapStore } from './store/mapStore.ts';
 import { useTutorialStore } from './store/tutorialStore.ts';
-import { missionDestination } from './systems/missionDestination.ts';
+import { missionDestination, type PanelItem } from './systems/missionDestination.ts';
 
 const CAM = CONFIG.camera;
 /** Controles de teste: só com `npm run dev`. A versão publicada não os mostra. */
@@ -86,8 +86,10 @@ export function App() {
   const [caseView, setCaseView] = useState<{ device: 'phone' | 'computer'; id?: string; tab?: 'wanted' } | null>(null);
   const openPhone = () => setCaseView({ device: 'phone' });
   const openComputer = (id?: string) => setCaseView({ device: 'computer', id });
-  const openReception = () => setReceptionOpen(true);
-  const openBooking = () => setBookingOpen(true);
+  /** Item pedido pela missão que abriu o painel. */
+  const [panelItem, setPanelItem] = useState<PanelItem>();
+  const openReception = () => { setPanelItem(undefined); setReceptionOpen(true); };
+  const openBooking = () => { setPanelItem(undefined); setBookingOpen(true); };
   const openCases = () => {
     if (newCases(useCaseStore.getState().records).length > 0) openPhone();
     else openComputer();
@@ -102,8 +104,8 @@ export function App() {
   const openMission = (mission: MissionConfig) => {
     const to = missionDestination(mission, zones, useGameStore.getState());
     switch (to.panel) {
-      case 'reception': return openReception();
-      case 'booking': return openBooking();
+      case 'reception': setPanelItem(to.item); return setReceptionOpen(true);
+      case 'booking': setPanelItem(to.item); return setBookingOpen(true);
       case 'cells': return setCellsOpen(true);
       case 'calls': return setCallsOpen(true);
       case 'patrol': return setFleetTab('patrol');
@@ -144,8 +146,8 @@ export function App() {
       <GameHud onOpenCalls={() => setCallsOpen(true)} onOpenFleet={openFleet} onOpenCases={openCases} onOpenWanted={() => setCaseView({ device: 'computer', tab: 'wanted' })} onOpenStaff={() => setStaffScreen('collection')} onOpenMission={openMission} onOpenGuide={() => setGuide('all')}
         onOpenAccount={account !== 'off' || TESTING ? () => setAccountOpen(true) : undefined} />
       {TESTING && devOpen && <DevControls />}
-      {receptionOpen && <ReceptionPanel onClose={() => setReceptionOpen(false)} />}
-      {bookingOpen && <BookingPanel onClose={() => setBookingOpen(false)} />}
+      {receptionOpen && <ReceptionPanel startItem={panelItem} onClose={() => setReceptionOpen(false)} />}
+      {bookingOpen && <BookingPanel startItem={panelItem} onClose={() => setBookingOpen(false)} />}
       {cellsOpen && <CellsModal onClose={() => setCellsOpen(false)} />}
       {fleetTab && <FleetModal startTab={fleetTab} onClose={() => setFleetTab(null)} />}
       {staffScreen && <StaffModal start={staffScreen} onClose={() => setStaffScreen(null)} />}

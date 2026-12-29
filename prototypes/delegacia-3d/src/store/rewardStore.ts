@@ -10,7 +10,9 @@ export type RewardItem =
   | { kind: 'money' | 'reputation' | 'xp' | 'gems' | 'wildcards'; amount: number }
   | { kind: 'tokens'; amount: number; officerIds: readonly string[] }
   | { kind: 'seized'; item: SeizedKind }
-  | { kind: 'clue' };
+  | { kind: 'clue' }
+  /** Um trecho da história ou algo que abriu. */
+  | { kind: 'news'; icon: string; title: string; text: string };
 
 /** Um prêmio à espera da tela cheia. O valor normal já foi pago: a tela só mostra e, com anúncio, soma a segunda metade. */
 export interface PendingReward {

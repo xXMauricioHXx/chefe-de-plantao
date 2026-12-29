@@ -108,8 +108,7 @@ const Count = ({ n }: { n: number }) =>
 const RAIL = 'dock pointer-events-auto relative grid size-11 place-items-center rounded-xl p-0 text-white';
 /** Lateral direita: loja e impulso, que ainda não existem e ficam apagados, o guia e o atalho para os procurados já localizados. */
 function SideRail({ onOpenWanted, onOpenGuide }: Pick<GameHudProps, 'onOpenWanted' | 'onOpenGuide'>) {
-  const reputation = useGameStore((s) => s.reputation);
-  const located = useWantedStore((s) => readyWanted(s.records, reputation).length);
+  const located = useWantedStore((s) => readyWanted(s.records).length);
   return (
     <div className="-mr-1 grid gap-2 self-end">
       {[['cart', 'Loja'], ['bolt', 'Boost 2x']].map(([icon, label]) => (
