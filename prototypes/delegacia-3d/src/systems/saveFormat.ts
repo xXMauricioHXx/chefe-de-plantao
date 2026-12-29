@@ -1,7 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 /** Formato do save: tipos, leitura segura e migração. Sem acesso ao jogo em andamento. */
 import { CALL_RULES, CALLS, type CallType } from '../config/calls.ts';
-import { CASES } from '../config/cases.ts';
+import { APPROACHES, CASES, type Approach } from '../config/cases.ts';
 import { CHAPTER_IDS, type Chapter } from '../config/chapters.ts';
 import { EQUIPMENT, EQUIPMENT_MAX, equipmentIn, type EquipmentId } from '../config/equipment.ts';
 import { BED_COSTS, BOOKING_MAX, CELL_IDS, chiefLevel, RECEPTION_MAX, type BookingLevel, type ReceptionLevel } from '../config/economy.ts';
@@ -213,7 +213,7 @@ function readCases(raw: unknown): SaveData['cases'] {
   };
   // Um caso retirado do jogo sai da lista sem apagar os demais.
   const tierSeen = isLevel(raw.tierSeen) ? raw.tierSeen : 1;
-  return { records: raw.records.filter(valid).map((r) => ({ ...r, round: isCount(r.round) ? r.round : 0 })), nextCaseAt: raw.nextCaseAt, tierSeen, clueDue: raw.clueDue === true };
+  return { records: raw.records.filter(valid).map((r) => ({ ...r, round: isCount(r.round) ? r.round : 0, approach: isText(r.approach) && Object.hasOwn(APPROACHES, r.approach) ? r.approach as Approach : null })), nextCaseAt: raw.nextCaseAt, tierSeen, clueDue: raw.clueDue === true };
 }
 
 /** Até o formato 5, o nível do chefe abria as áreas. Quem já tinha direito a elas não perde. */

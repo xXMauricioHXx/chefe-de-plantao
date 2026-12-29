@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { chiefLevel } from '../../config/economy.ts';
 import { CHAPTERS, type Chapter } from '../../config/chapters.ts';
-import { CASE_RULES, CASE_TIERS, lockedTiers } from '../../config/cases.ts';
+import { APPROACHES, CASE_RULES, CASE_TIERS, lockedTiers, type Approach } from '../../config/cases.ts';
 import { TASKS } from '../../config/taskFit.ts';
 import {
-  activeCases, caseOf, closedCases, computerView, newCases, openCases, stepBlock, stepMinutes, stepRisk, successChance, useCaseStore,
+  activeCases, asksApproach, caseOf, closedCases, computerView, newCases, openCases, stepBlock, stepMinutes, stepRisk, successChance, useCaseStore,
   type CaseRecord, type ComputerView,
 } from '../../store/caseStore.ts';
 import { useDispatchStore } from '../../store/dispatchStore.ts';
@@ -19,7 +19,7 @@ import { suggestStepTeams } from '../../systems/suggestTeams.ts';
 import { BUTTON_LOOK } from './buttonLook.ts';
 import { CaseDecision, CaseSummary } from './CaseDecision.tsx';
 import { GameIcon, InlineIcon } from './GameIcon.tsx';
-import { CASE_STATUS, CLUE_KIND, RISK } from './labels.ts';
+import { CASE_STATUS, CLUE_KIND, dollars, RISK } from './labels.ts';
 import { LeadSlot } from './LeadSlot.tsx';
 import { Modal } from './Modal.tsx';
 import { Pill } from './Pills.tsx';
@@ -69,7 +69,7 @@ function CaseRow({ record, onPick }: { record: CaseRecord; onPick: () => void })
         </span>
         {record.running && <small className="text-[#4a5768]">Equipe em ação. Termina em {countdown(record.running.endsAt, now)}.</small>}
         {block && <small className="font-semibold text-[#8f4a00]">{block}.</small>}
-        {ready && <span className="cta">Escolher equipe</span>}
+        {ready && <span className="cta">{asksApproach(record) && !record.approach ? 'Decidir como agir' : 'Escolher equipe'}</span>}
       </button>
     </li>
   );
@@ -134,6 +134,38 @@ function StepStart({ record, blockedBy, bar }: { record: CaseRecord; blockedBy: 
   );
 }
 
+const APPROACH_LOOK: Record<Approach, { icon: 'shield' | 'bolt'; edge: string }> = {
+  calm: { icon: 'shield', edge: 'border-blue-600 bg-blue-50 ring-1 ring-blue-600' },
+  bold: { icon: 'bolt', edge: 'border-amber-600 bg-amber-50 ring-1 ring-amber-600' },
+};
+const APPROACH_IDS = Object.keys(APPROACHES) as Approach[];
+
+/** Como agir na última etapa: mais chance ou mais dinheiro. Dá para trocar até a equipe sair. */
+function ApproachChoice({ record }: { record: CaseRecord }) {
+  const chooseApproach = useCaseStore((s) => s.chooseApproach);
+  return (
+    <div className="mb-3">
+      <h4 className="m-0 mb-1.5 text-[13px] font-bold">Como agir?</h4>
+      <div className="grid grid-cols-2 gap-2">
+        {APPROACH_IDS.map((id) => {
+          const { name, chance } = APPROACHES[id];
+          const { icon, edge } = APPROACH_LOOK[id];
+          return (
+            <button key={id} aria-pressed={record.approach === id} onClick={() => chooseApproach(record.id, id)}
+              className={`grid content-start gap-1 rounded-xl border p-2 text-left text-slate-900 shadow-sm active:translate-y-0.5 ${record.approach === id ? edge : 'border-slate-300 bg-white'}`}>
+              <strong className="flex items-center gap-1.5 text-[13px] leading-5"><GameIcon name={icon} className="size-5" />{name}</strong>
+              <span className="flex flex-wrap gap-1 text-[11px] font-semibold tabular-nums">
+                <Pill color={chance > 0 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}>{chance > 0 ? '+' : '−'}{Math.abs(chance * 100)}% chance</Pill>
+                <Pill color="bg-slate-200 text-slate-800" label={`Paga ${dollars(caseOf({ ...record, approach: id }).reward.money)}`}>{dollars(caseOf({ ...record, approach: id }).reward.money)}</Pill>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /** Etapas do caso em linha. Mostra só o tipo de cada uma: o objetivo das próximas adiantaria o que ainda não foi descoberto. */
 function StepLine({ record }: { record: CaseRecord }) {
   const { steps } = caseOf(record);
@@ -157,6 +189,7 @@ function StepLine({ record }: { record: CaseRecord }) {
 
 function CurrentStep({ record, step, bar }: { record: CaseRecord; step: NonNullable<ComputerView['step']>; bar: HTMLElement | null }) {
   const now = useNow(step.endsAt !== null);
+  const decides = !step.blockedBy && asksApproach(record);
   return (
     <section className="pane">
       <h3>Etapa {step.number} de {step.count}</h3>
@@ -170,7 +203,8 @@ function CurrentStep({ record, step, bar }: { record: CaseRecord; step: NonNulla
             <ul className="checks">
               {step.requirements.map((q) => <li key={q.text} className={q.ok ? 'ok' : ''}><span aria-label={q.ok ? 'Cumprido' : 'Falta'}>{q.ok ? '✓' : '✕'}</span> {q.text}</li>)}
             </ul>
-            <StepStart key={step.number} record={record} blockedBy={step.blockedBy} bar={bar} />
+            {decides && <ApproachChoice record={record} />}
+            {(!decides || record.approach) && <StepStart key={step.number} record={record} blockedBy={step.blockedBy} bar={bar} />}
           </>
         )}
     </section>

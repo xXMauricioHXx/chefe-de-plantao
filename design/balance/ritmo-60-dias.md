@@ -65,6 +65,21 @@ A conta do nível do chefe não muda. Resultado: 250 de reputação passa de 20 
 
 Pistas a mais por falha: comparsa 1, braço direito 2, chefão 2 no cerco e 3 na prisão. Etapas vencidas do chefão não se perdem. Reputação de um caso, por etapa que ele tem: 5 / 9 / 13 / 18 / 22, por capítulo.
 
+São 40 casos, com dois finais cada um, que se alternam. Quem joga 1 h por dia vê cada caso de 2 a 6 vezes no capítulo dele, e cada final no máximo 3; quem joga 4 h, de 2 a 14 vezes.
+
+| Capítulo | Casos | Dinheiro médio | XP médio | Força suposta por policial |
+|---|---|---|---|---|
+| Asfalto | 6 | 750 | 50 | 10 (não falham) |
+| Arte | 7 | 2.400 | 115 | 12 |
+| Porto | 8 | 6.000 | 345 | 20 |
+| Golpes | 9 | 9.000 | 450 | 30 |
+| O Barão | 10 | 12.000 | 550 | 45 |
+
+- O dinheiro ainda é multiplicado pela renda da delegacia. O médio é o que a simulação já supunha.
+- De cada 100 casos que chegam, 85 são do capítulo e 15 são antigos. O antigo volta com o prêmio e a dificuldade do capítulo atual.
+- Cada vez que um caso é resolvido, ele volta 5% mais difícil e pagando 5% a mais, até 25%.
+- Na última etapa, do capítulo 2 em diante, o jogador escolhe: com calma (+10% de chance, paga 80%) ou agir agora (−10% de chance, paga 120%). Supondo 95% e 75% de sucesso, o Barão cai no dia 53 com calma e no dia 63 agindo sempre na hora (1 h por dia); sem escolha seria no dia 59.
+
 ## 5. Áreas e salas
 
 | Item | Capítulo | Preço hoje | Preço novo | Obra hoje | Obra nova | Dia (1 h) | Dia (4 h) |
@@ -208,4 +223,4 @@ Quem já joga fica com tudo o que comprou, com o nível das salas e com a reputa
 - **Energia:** não limita os casos; com muita gente cansada, o ritmo real é mais lento.
 - **Prêmios das missões:** entram como 10% a mais de renda, e não um por um.
 - **Ordem de compra:** o jogador simulado guarda dinheiro para as áreas e, no resto, compra o mais barato.
-- **Repetição:** em 60 dias são cerca de 180 casos e 430 chamados. Com os 12 casos e 14 chamados de hoje, cada um apareceria de 15 a 30 vezes. O ritmo só funciona bem com mais conteúdo.
+- **Repetição:** em 60 dias são cerca de 180 casos e 430 chamados. Para os casos, ver a seção 4. Quem joga 4 h por dia ainda vê muita repetição nos capítulos 2 e 3.

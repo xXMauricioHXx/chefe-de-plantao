@@ -2,8 +2,10 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { CHAPTER_IDS, CHAPTERS } from '../src/config/chapters.ts';
-import { CASE_RULES, CASE_TIERS, CASES } from '../src/config/cases.ts';
-import { activeCases, caseOf, closedCases, computerView, newCases, stepMinutes, useCaseStore } from '../src/store/caseStore.ts';
+import { APPROACHES, CASE_RULES, CASE_TIERS, CASES } from '../src/config/cases.ts';
+import { WANTED } from '../src/config/wanted.ts';
+import { CASE_ICON } from '../src/components/ui/labels.ts';
+import { activeCases, asksApproach, caseConfig, caseOf, closedCases, computerView, newCases, nextCase, stepMinutes, successChance, useCaseStore } from '../src/store/caseStore.ts';
 import { useFleetStore } from '../src/store/fleetStore.ts';
 import { useGameStore } from '../src/store/gameStore.ts';
 import { useMapStore } from '../src/store/mapStore.ts';
@@ -112,7 +114,7 @@ test('cada capítulo libera um tier de casos, avisa uma vez e não repete ao rec
   useGameStore.setState({ chapter: CASE_TIERS[2].chapter });
   cases().advanceCases(now, () => 0);
   assert.deepEqual(milestones(), ['Casos intermediários liberados!']);
-  assert.deepEqual([...arrive()], [1, 2]);
+  assert.deepEqual([...arrive()], [1, 2], 'os do capítulo 1 ficam no histórico');
   const text = JSON.stringify(snapshot());
   applySave(null);
   applySave(parseSave(text));
@@ -147,7 +149,8 @@ test('sem casos inéditos, o encerrado há mais tempo volta mais difícil e paga
   const again = caseOf(record('stolen_cars'));
   assert.ok(again.steps[1].difficulty! > base.steps[1].difficulty! && again.reward.money > base.reward.money);
   assert.equal(again.reward.reputation, base.reward.reputation, 'a reputação é a do capítulo, sem crescer na repetição');
-  assert.match(again.title, /2ª vez/);
+  assert.equal(again.title, base.title, 'o nome não muda');
+  assert.deepEqual(again.steps[1].clues, caseConfig('stolen_cars').otherEnding, 'o final é outro');
   assert.equal(cases().receiveCase('stolen_cars', NOW).ok, false, 'em aberto não duplica');
   cases().rejectCase('stolen_cars', NOW + 60 * MIN);
   assert.ok(cases().receiveCase('stolen_cars', NOW + 61 * MIN).ok);
@@ -171,4 +174,71 @@ test('capítulo define o tempo da etapa e a reputação do caso', () => {
     return [stepMinutes(steps[1], ['ana_prado'], null), caseOf(record('night_graffiti')).reward.reputation];
   });
   assert.deepEqual(found, CHAPTER_IDS.map((c) => [CHAPTERS[c].stepMinutes, 2 * CHAPTERS[c].stepReputation]));
+});
+
+test('40 casos: cada capítulo tem os seus, pagando a média dele, com dois finais e, em metade, alguém da quadrilha', () => {
+  assert.equal(new Set(CASES.map((c) => c.id)).size, 40);
+  assert.deepEqual(CHAPTER_IDS.map((ch) => CASES.filter((c) => c.chapter === ch).length), [6, 7, 8, 9, 10]);
+  for (const ch of CHAPTER_IDS) {
+    const list = CASES.filter((c) => c.chapter === ch);
+    const mean = (f: (c: typeof list[number]) => number) => list.reduce((sum, c) => sum + f(c), 0) / list.length;
+    const near = (value: number, target: number, what: string) => assert.ok(Math.abs(value / target - 1) < 0.05, `capítulo ${ch}, ${what}: ${value} para ${target}`);
+    near(mean((c) => c.reward.money), CHAPTERS[ch].casePay.money, 'dinheiro');
+    near(mean((c) => c.reward.xp), CHAPTERS[ch].casePay.xp, 'XP');
+    const names = WANTED.filter((w) => w.chapter === ch).map((w) => w.alias.replace(/^O /, ''));
+    const linked = list.filter((c) => names.some((n) => JSON.stringify(c.steps).includes(n)));
+    assert.ok(linked.length >= list.length / 2, `capítulo ${ch}: ${linked.length} citam a quadrilha`);
+  }
+  for (const c of CASES) {
+    assert.equal(c.tier, CHAPTERS[c.chapter].tier, c.id);
+    assert.ok(Object.hasOwn(CASE_ICON, c.id), `sem figura: ${c.id}`);
+    assert.ok(c.steps.every((s) => s.clues.length > 0) && c.otherEnding.length > 0, c.id);
+    assert.notDeepEqual(c.otherEnding, c.steps.at(-1)!.clues, c.id);
+    assert.equal(!!c.steps.at(-1)!.difficulty, c.chapter > 1, `${c.id}: a escolha vale do capítulo 2 em diante`);
+  }
+});
+
+test('chegam primeiro os casos do capítulo; um antigo só de vez em quando, valendo como os de agora', () => {
+  const home = () => 0;
+  const old = () => 1 - CASE_RULES.oldShare;
+  assert.equal(nextCase([], 5, NOW, home)!.chapter, 5);
+  assert.equal(nextCase([], 5, NOW, old)!.id, CASES[0].id);
+  assert.equal(nextCase([], 1, NOW, old)!.chapter, 1, 'no capítulo 1 não há antigos');
+  CASES.filter((c) => c.chapter === 3).forEach((c) => cases().receiveCase(c.id, NOW));
+  assert.ok(nextCase(cases().records, 3, NOW, home)!.chapter < 3, 'todos os do capítulo em aberto: vem um antigo');
+  cases().rejectCase('port_network', NOW);
+  assert.ok(nextCase(cases().records, 3, NOW, home)!.chapter < 3);
+  assert.equal(nextCase(cases().records, 3, NOW + CASE_RULES.repeatMinutes * MIN, home)!.id, 'port_network');
+  const at = (chapter: 2 | 5) => { useGameStore.setState({ chapter }); return caseOf({ id: 'stolen_cars', round: 0 }); };
+  const [then, now] = [at(2), at(5)];
+  assert.equal(then.reward.money, caseConfig('stolen_cars').reward.money);
+  assert.equal(now.reward.money, then.reward.money * CHAPTERS[5].casePay.money / CHAPTERS[2].casePay.money);
+  assert.ok(now.steps[1].difficulty! > then.steps[1].difficulty! * 3);
+});
+
+test('jeito de agir: só na última etapa; troca chance por dinheiro, não muda a reputação e fica no save', () => {
+  accept('stolen_cars');
+  assert.equal(cases().chooseApproach('stolen_cars', 'calm').ok, false, 'ainda na investigação');
+  useCaseStore.setState({ records: cases().records.map((r) => ({ ...r, step: 1 })) });
+  assert.ok(asksApproach(record('stolen_cars')));
+  const TEAM = ['ana_prado', 'beto_lima'];
+  const now = () => { const c = caseOf(record('stolen_cars')); return { ...c.reward, chance: successChance(c.steps[1], c.tier, TEAM, 'vehicle_1') }; };
+  const plain = now();
+  for (const id of ['calm', 'bold'] as const) {
+    assert.ok(cases().chooseApproach('stolen_cars', id).ok);
+    assert.ok(Math.abs(now().chance - plain.chance - APPROACHES[id].chance) < 1e-9);
+    assert.deepEqual([now().money, now().reputation, now().xp], [Math.round(plain.money * APPROACHES[id].money), plain.reputation, plain.xp]);
+  }
+  const text = JSON.stringify(snapshot());
+  applySave(null);
+  applySave(parseSave(text));
+  assert.equal(record('stolen_cars').approach, 'bold');
+  const money = useGameStore.getState().money;
+  assert.ok(cases().startStep('stolen_cars', TEAM, 'vehicle_1', NOW).ok);
+  assert.equal(cases().chooseApproach('stolen_cars', 'calm').ok, false, 'a equipe já saiu');
+  cases().advanceCases(NOW + 10 * MIN, () => 0);
+  assert.equal(useGameStore.getState().money - money, plain.money * APPROACHES.bold.money);
+  accept('night_graffiti');
+  useCaseStore.setState({ records: cases().records.map((r) => ({ ...r, step: 1 })) });
+  assert.equal(asksApproach(record('night_graffiti')), false, 'caso simples não pede escolha');
 });

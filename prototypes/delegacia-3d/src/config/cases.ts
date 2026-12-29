@@ -34,12 +34,16 @@ export interface CaseStep {
   requiredRoom?: EssentialZoneId | SupportRoomId;
   /** Força que a equipe precisa ter para uma chance equilibrada. Sem isto, a etapa não falha. */
   difficulty?: number;
+  /** Somado à chance de sucesso: vem do jeito de agir que o jogador escolheu. */
+  chanceBonus?: number;
   /** Pistas reveladas ao concluir. Só aparecem no computador depois disso. */
   clues: readonly Clue[];
 }
 
 export interface CaseConfig {
   id: string;
+  /** Capítulo em que o caso passa a chegar. */
+  chapter: Chapter;
   tier: CaseTier;
   title: string;
   type: string;
@@ -55,140 +59,19 @@ export interface CaseConfig {
   /** A reputação depende do capítulo e do número de etapas. */
   reward: { money: number; xp: number };
   steps: readonly CaseStep[];
+  /** O que a última etapa revela nas vezes pares, no lugar das pistas dela. */
+  otherEnding: readonly Clue[];
 }
 
-const clue = (kind: ClueKind) => (text: string): Clue => ({ kind, text });
-const [evidence, testimony, suspect] = [clue('evidence'), clue('testimony'), clue('suspect')];
+export { CASES } from './caseList.ts';
 
-/** Quatro por tier. Chegam nesta ordem. Tier 1 não falha nem fere: é onde o jogador aprende. */
-export const CASES: readonly CaseConfig[] = [
-  {
-    id: 'missing_bikes', tier: 1, title: 'Bicicletas Desaparecidas', type: 'Furto', urgency: 'baixa', tokens: 3,
-    phoneSummary: 'Três bicicletas sumiram na mesma praça em uma semana.',
-    description: 'Os donos registraram o sumiço sempre no fim da tarde. A praça tem um único portão aberto nesse horário.',
-    reward: { money: 600, xp: 40 },
-    steps: [
-      { id: 'stakeout', kind: 'operation', objective: 'Vigiar a praça e abordar o suspeito', officers: 2, needsVehicle: true, clues: [evidence('As bicicletas estavam em um depósito atrás da praça.')] },
-    ],
-  },
-  {
-    id: 'night_graffiti', tier: 1, title: 'O Pichador da Escola', type: 'Vandalismo', urgency: 'baixa', tokens: 3,
-    phoneSummary: 'O muro da escola amanheceu pichado pela terceira vez.',
-    description: 'A diretora pintou o muro duas vezes neste mês. As pichações aparecem sempre na madrugada de sexta.',
-    reward: { money: 900, xp: 60 },
-    steps: [
-      { id: 'cameras', kind: 'investigation', objective: 'Rever as câmeras da rua', officers: 1, clues: [evidence('Alguém de mochila vermelha passa às 3h com uma escada.')] },
-      { id: 'watch', kind: 'operation', objective: 'Esperar o pichador na sexta à noite', officers: 1, clues: [suspect('Era um ex-aluno, que aceitou pintar um mural no lugar.')] },
-    ],
-  },
-  {
-    id: 'fake_tickets', tier: 1, title: 'Ingressos Falsos', type: 'Golpe', urgency: 'baixa', tokens: 3,
-    phoneSummary: 'Torcedores foram barrados no estádio com ingressos repetidos.',
-    description: 'Vinte pessoas compraram o mesmo lugar. Todas pagaram em dinheiro, na rua ao lado do estádio.',
-    reward: { money: 700, xp: 50 },
-    steps: [
-      { id: 'compare', kind: 'investigation', objective: 'Comparar os ingressos apreendidos', officers: 1, clues: [evidence('Todos têm a mesma mancha de tinta no canto.')] },
-      { id: 'seller', kind: 'operation', objective: 'Abordar o vendedor na saída do jogo', officers: 2, needsVehicle: true, clues: [suspect('O vendedor guardava a impressora no porta-malas.')] },
-    ],
-  },
-  {
-    id: 'missing_dog', tier: 1, title: 'O Cachorro do Padeiro', type: 'Desaparecimento', urgency: 'baixa', tokens: 3,
-    phoneSummary: 'O cachorro da padaria sumiu na hora da entrega.',
-    description: 'O portão ficou aberto por cinco minutos. O bairro inteiro conhece o animal, mas ninguém viu nada.',
-    reward: { money: 800, xp: 50 },
-    steps: [
-      { id: 'neighbors', kind: 'investigation', objective: 'Ouvir os vizinhos da padaria', officers: 2, clues: [testimony('Uma entregadora ouviu latidos no caminhão da farinha.')] },
-      { id: 'warehouse', kind: 'operation', objective: 'Procurar no depósito da farinha', officers: 1, needsVehicle: true, clues: [evidence('O cachorro dormia em cima dos sacos, coberto de farinha.')] },
-    ],
-  },
-  {
-    id: 'forged_bills', tier: 2, title: 'Notas Falsas no Mercado', type: 'Falsificação', urgency: 'média', tokens: 5,
-    phoneSummary: 'Comerciantes do mercado receberam notas falsas.',
-    description: 'As notas começaram a circular há dez dias, sempre em compras pequenas.',
-    reward: { money: 2000, xp: 100 },
-    steps: [
-      { id: 'evidence', kind: 'investigation', objective: 'Reunir as notas e ouvir os comerciantes', officers: 1, clues: [evidence('Todas as notas têm o mesmo número de série.'), suspect('O pagador usa sempre um boné verde.')] },
-      { id: 'questioning', kind: 'interrogation', objective: 'Interrogar o suspeito de boné verde', officers: 1, requiredRoom: 'interrogation', difficulty: 14, clues: [testimony('O suspeito entregou o endereço da gráfica.')] },
-    ],
-  },
-  {
-    id: 'stolen_cars', tier: 2, title: 'Carros Sem Placa', type: 'Roubo de veículos', urgency: 'média', tokens: 5,
-    phoneSummary: 'Quatro carros sumiram de estacionamentos do centro.',
-    description: 'Todos os modelos são iguais e nenhum alarme disparou. Alguém está copiando as chaves.',
-    reward: { money: 2800, xp: 130 },
-    steps: [
-      { id: 'lots', kind: 'investigation', objective: 'Visitar os estacionamentos', officers: 2, clues: [evidence('Os quatro donos usaram o mesmo lava-rápido.'), suspect('Um funcionário do lava-rápido pediu demissão ontem.')] },
-      { id: 'workshop', kind: 'operation', objective: 'Entrar na oficina clandestina', officers: 2, needsVehicle: true, difficulty: 22, clues: [evidence('Os carros estavam na oficina, ainda inteiros.')] },
-    ],
-  },
-  {
-    id: 'ghost_guest', tier: 2, title: 'O Hóspede Fantasma', type: 'Estelionato', urgency: 'média', tokens: 5,
-    phoneSummary: 'Um hóspede sumiu de três hotéis sem pagar a conta.',
-    description: 'O nome muda, mas a letra na ficha de entrada é a mesma. Ele sempre pede um quarto perto da escada.',
-    reward: { money: 2200, xp: 110 },
-    steps: [
-      { id: 'cards', kind: 'investigation', objective: 'Comparar as fichas dos hotéis', officers: 1, clues: [evidence('Os três documentos têm a mesma foto.')] },
-      { id: 'porter', kind: 'interrogation', objective: 'Interrogar o porteiro da noite', officers: 1, requiredRoom: 'interrogation', difficulty: 14, clues: [testimony('O porteiro recebia para avisar quais quartos estavam vagos.')] },
-      { id: 'lobby', kind: 'operation', objective: 'Esperar o hóspede no quarto hotel', officers: 2, needsVehicle: true, difficulty: 20, clues: [suspect('Ele chegou com outro nome e a mesma mala.')] },
-    ],
-  },
-  {
-    id: 'pharmacy_raids', tier: 2, title: 'As Farmácias da Madrugada', type: 'Arrombamento', urgency: 'média', tokens: 5,
-    phoneSummary: 'Duas farmácias foram arrombadas na mesma noite.',
-    description: 'Só levaram remédios caros, e os alarmes foram cortados do lado de fora. Quem fez sabia o que procurar.',
-    reward: { money: 2600, xp: 120 },
-    steps: [
-      { id: 'wires', kind: 'investigation', objective: 'Examinar os alarmes cortados', officers: 2, clues: [evidence('Os fios foram cortados com alicate de eletricista.'), suspect('A mesma empresa instalou os dois alarmes.')] },
-      { id: 'ambush', kind: 'operation', objective: 'Montar guarda na terceira farmácia', officers: 2, needsVehicle: true, difficulty: 22, clues: [evidence('Os remédios estavam na van da empresa de alarmes.')] },
-    ],
-  },
-  {
-    id: 'museum_heist', tier: 3, title: 'O Roubo do Museu', type: 'Caso Especial', urgency: 'alta', tokens: 10,
-    phoneSummary: 'Uma peça valiosa sumiu do museu durante a noite.',
-    description: 'O alarme não tocou e nenhuma porta foi forçada. A peça sumiu entre a ronda das 2h e a das 4h.',
-    reward: { money: 8000, xp: 300 },
-    steps: [
-      { id: 'scene', kind: 'investigation', objective: 'Examinar o museu', officers: 2, clues: [evidence('O alarme foi desligado com um cartão de funcionário.'), evidence('Há fibras de uniforme na vitrine.')] },
-      { id: 'guard', kind: 'interrogation', objective: 'Interrogar o vigia da noite', officers: 1, requiredRoom: 'interrogation', clues: [testimony('O vigia emprestou o cartão a um antigo colega.'), testimony('A peça será vendida em um galpão do porto.')] },
-      { id: 'raid', kind: 'operation', objective: 'Entrar no galpão do porto', officers: 3, needsVehicle: true, requiredRoom: 'armory', difficulty: 60, clues: [evidence('A peça foi recuperada intacta.')] },
-    ],
-  },
-  {
-    id: 'port_network', tier: 3, title: 'A Rede do Porto', type: 'Caso Especial', urgency: 'alta', tokens: 12,
-    phoneSummary: 'Contêineres vazios chegam ao porto com lacres novos.',
-    description: 'Seis cargas de eletrônicos sumiram entre o navio e o depósito. Os lacres eram verdadeiros.',
-    reward: { money: 12_000, xp: 400 },
-    steps: [
-      { id: 'records', kind: 'investigation', objective: 'Cruzar os registros do porto', officers: 2, clues: [evidence('Os seis contêineres passaram pelo mesmo guindaste.'), evidence('Os lacres saíram de um lote dado como perdido.')] },
-      { id: 'operator', kind: 'interrogation', objective: 'Interrogar o operador do guindaste', officers: 1, requiredRoom: 'interrogation', difficulty: 18, clues: [testimony('O operador recebia ordens por rádio, sempre à noite.'), suspect('A voz no rádio era do chefe do depósito.')] },
-      { id: 'signal', kind: 'investigation', objective: 'Rastrear o sinal do rádio', officers: 2, clues: [evidence('O sinal sai de um barco ancorado fora do cais.')] },
-      { id: 'boarding', kind: 'operation', objective: 'Abordar o barco', officers: 3, needsVehicle: true, requiredRoom: 'armory', difficulty: 70, clues: [evidence('As seis cargas estavam no porão.')] },
-    ],
-  },
-  {
-    id: 'station_leak', tier: 3, title: 'O Vazamento', type: 'Caso Especial', urgency: 'alta', tokens: 10,
-    phoneSummary: 'Três operações falharam porque alguém avisou os alvos.',
-    description: 'Os galpões estavam vazios, com café ainda quente. Poucas pessoas sabiam os endereços.',
-    reward: { money: 9000, xp: 330 },
-    steps: [
-      { id: 'radio_logs', kind: 'investigation', objective: 'Revisar as gravações do rádio', officers: 2, clues: [evidence('Há um clique estranho antes de cada operação.'), evidence('O sinal também é ouvido em uma loja de eletrônicos.')] },
-      { id: 'shopkeeper', kind: 'interrogation', objective: 'Interrogar o dono da loja', officers: 1, requiredRoom: 'interrogation', difficulty: 18, clues: [testimony('Ele vendia as conversas do rádio a uma quadrilha.')] },
-      { id: 'trap', kind: 'operation', objective: 'Armar uma operação falsa e cercar a quadrilha', officers: 3, needsVehicle: true, requiredRoom: 'armory', difficulty: 62, clues: [suspect('A quadrilha inteira apareceu no endereço errado.')] },
-    ],
-  },
-  {
-    id: 'last_train', tier: 3, title: 'O Trem das Onze', type: 'Caso Especial', urgency: 'alta', tokens: 12,
-    phoneSummary: 'Um vagão blindado chegou vazio à última estação.',
-    description: 'O trem não parou no caminho e o lacre estava inteiro. O carregamento era de joias.',
-    reward: { money: 11_000, xp: 370 },
-    steps: [
-      { id: 'wagon', kind: 'investigation', objective: 'Examinar o vagão', officers: 2, clues: [evidence('O piso tem um alçapão que não está na planta.')] },
-      { id: 'mechanic', kind: 'interrogation', objective: 'Interrogar o mecânico dos vagões', officers: 1, requiredRoom: 'interrogation', difficulty: 18, clues: [testimony('Pagaram ao mecânico por uma reforma sem nota.'), suspect('Quem pagou usava uniforme da ferrovia.')] },
-      { id: 'tunnel', kind: 'investigation', objective: 'Percorrer o túnel desativado', officers: 2, clues: [evidence('Há trilhos limpos em um túnel fechado há vinte anos.')] },
-      { id: 'platform', kind: 'operation', objective: 'Cercar a plataforma abandonada', officers: 3, needsVehicle: true, requiredRoom: 'armory', difficulty: 66, clues: [evidence('As joias estavam em um carrinho de manutenção.')] },
-    ],
-  },
-];
+/** Como a equipe entra na última etapa, quando ela pode falhar. */
+export type Approach = 'calm' | 'bold';
+/** `chance` soma à chance de sucesso; `money` multiplica o dinheiro do caso. A reputação é igual nas duas. */
+export const APPROACHES: Record<Approach, { name: string; chance: number; money: number }> = {
+  calm: { name: 'Ir com calma', chance: 0.1, money: 0.8 },
+  bold: { name: 'Agir agora', chance: -0.1, money: 1.2 },
+};
 
 export const CASE_RULES = {
   /** Nível de chefe em que o telefone começa a trazer casos. Antes, só chamados. */
@@ -199,9 +82,11 @@ export const CASE_RULES = {
   maxOpen: 3,
   /** Minutos entre o fim de um caso e a volta dele, quando não há inéditos. */
   repeatMinutes: 90,
-  /** O que cada vez que o caso já foi resolvido soma à dificuldade e ao prêmio, até `maxRound` vezes. */
-  repeatDifficulty: 0.4,
-  repeatReward: 0.5,
+  /** Parte das chegadas que traz um caso de capítulo anterior, enquanto houver algum. */
+  oldShare: 0.15,
+  /** O que cada vez que o caso já foi resolvido soma à dificuldade e ao prêmio, até `maxRound` vezes. O grosso da subida vem do capítulo. */
+  repeatDifficulty: 0.05,
+  repeatReward: 0.05,
   maxRound: 5,
   /** Chance de um caso resolvido dar 1 pista de Procurado. Se não der, o próximo resolvido dá com certeza. */
   clueChance: 0.5,

@@ -108,6 +108,13 @@ export const CASE_ICON: Record<string, string> = {
   missing_bikes: 'seized_bicycle', night_graffiti: 'call_school', fake_tickets: 'item_stamp', missing_dog: 'clue',
   forged_bills: 'cash', stolen_cars: 'seized_car', ghost_guest: 'item_bed', pharmacy_raids: 'item_medicine',
   museum_heist: 'seized_painting', port_network: 'seized_truck', station_leak: 'item_files', last_train: 'seized_briefcase',
+  tow_truck: 'cart', fair_parts: 'seized_tools',
+  swapped_painting: 'seized_painting', empty_frame: 'seized_painting', silent_auction: 'seized_ring',
+  dark_lighthouse: 'warning', frozen_fish: 'seized_truck', lost_container: 'item_map', night_divers: 'night',
+  fake_bank: 'item_vault', cousin_heritage: 'item_files', atm_blast: 'item_monitor', dream_condo: 'build', miracle_cream: 'item_medicine',
+  cloned_voices: 'item_phone', rigged_lottery: 'trophy', ghost_school: 'item_stamp', blackout_heist: 'bolt',
+  silent_witness: 'chat', judge_letter: 'item_files', theater_box: 'item_chair', bridge_toll: 'seized_truck', pickpocket_ball: 'citizen',
+  old_debt: 'item_counter', double_mayor: 'secretary', chess_messages: 'item_table', blank_newspaper: 'item_book', four_keys: 'lock',
 };
 const PASSIVE_SHORT: Record<PassiveEffect, (value: number) => string> = {
   salary_discount: (v) => `-${percent(v)} salário`,

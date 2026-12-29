@@ -1,7 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { create } from 'zustand';
-import { CASE_RULES, CASE_TIERS, CASES, unlockedTier, type CaseConfig, type CaseStep, type CaseTier, type Clue } from '../config/cases.ts';
-import { CHAPTERS } from '../config/chapters.ts';
+import { APPROACHES, CASE_RULES, CASE_TIERS, CASES, unlockedTier, type Approach, type CaseConfig, type CaseStep, type CaseTier, type Clue } from '../config/cases.ts';
+import { CHAPTERS, type Chapter } from '../config/chapters.ts';
 import { chiefLevel, moneyScale } from '../config/economy.ts';
 import type { TaskKind } from '../config/taskFit.ts';
 import { VEHICLES } from '../config/vehicles.ts';
@@ -40,6 +40,8 @@ export interface CaseRecord {
   step: number;
   /** Etapa em andamento; null = à espera do jogador. */
   running: { endsAt: number; officerIds: readonly string[]; vehicleId: string | null } | null;
+  /** Jeito de agir na última etapa; null = ainda não escolhido, sem efeito. */
+  approach: Approach | null;
   /** Texto das pistas descobertas, na ordem. */
   clues: readonly string[];
   history: readonly { at: number; text: string }[];
@@ -83,6 +85,8 @@ export interface CaseState extends CaseData {
   receiveCase: (id: string, now?: number) => Result;
   acceptCase: (id: string, now?: number) => Result;
   rejectCase: (id: string, now?: number) => Result;
+  /** Escolhe como agir na última etapa. Pode mudar até a equipe sair. */
+  chooseApproach: (id: string, approach: Approach) => Result;
   startStep: (id: string, officerIds: readonly string[], vehicleId: string | null, now?: number) => Result;
   /** Conclui etapas, vence prazos e faz chegar novos casos. */
   advanceCases: (now: number, random?: () => number) => void;
@@ -96,18 +100,30 @@ export const caseConfig = (id: string): CaseConfig => {
   return config;
 };
 
-/** O caso como ele é desta vez: a cada volta, mais difícil e com prêmio maior. O dinheiro também acompanha a renda da delegacia, e a reputação, o capítulo. */
-export function caseOf({ id, round }: Pick<CaseRecord, 'id' | 'round'>): OpenCase {
+/**
+ * O caso como ele é desta vez. Os finais se alternam. Um caso de capítulo anterior volta com a dificuldade e o prêmio do atual.
+ * O dinheiro também acompanha a renda da delegacia e o jeito de agir; a reputação, só o capítulo.
+ */
+export function caseOf({ id, round, approach = null }: Pick<CaseRecord, 'id' | 'round'> & { approach?: Approach | null }): OpenCase {
   const config = caseConfig(id);
   const times = Math.min(round, CASE_RULES.maxRound);
   const [harder, richer] = [1 + CASE_RULES.repeatDifficulty * times, 1 + CASE_RULES.repeatReward * times];
   const { money, xp } = config.reward;
   const { receptionLevel, chapter } = useGameStore.getState();
+  // Quem ainda não chegou ao capítulo do caso (só em testes) o encontra como ele é.
+  const [here, home] = [CHAPTERS[Math.max(chapter, config.chapter) as Chapter], CHAPTERS[config.chapter]];
+  const act = approach && APPROACHES[approach];
+  const last = config.steps.length - 1;
   const scale = moneyScale(receptionLevel) * (1 + leadBuff('detectives'));
   return {
-    ...config, title: round > 0 ? `${config.title} (${round + 1}ª vez)` : config.title,
-    reward: { money: Math.round(money * richer * scale), reputation: CHAPTERS[chapter].stepReputation * config.steps.length, xp: Math.round(xp * richer) },
-    steps: config.steps.map((s) => (s.difficulty ? { ...s, difficulty: Math.round(s.difficulty * harder) } : s)),
+    ...config,
+    reward: { money: Math.round(money * richer * scale * (here.casePay.money / home.casePay.money) * (act?.money ?? 1)), reputation: CHAPTERS[chapter].stepReputation * config.steps.length, xp: Math.round(xp * richer * (here.casePay.xp / home.casePay.xp)) },
+    steps: config.steps.map((s, i) => ({
+      ...s,
+      ...(s.difficulty && { difficulty: Math.round(s.difficulty * harder * (here.officerStrength / home.officerStrength)) }),
+      ...(i === last && act && { chanceBonus: act.chance }),
+      ...(i === last && round % 2 === 1 && { clues: config.otherEnding }),
+    })),
   };
 }
 
@@ -120,8 +136,9 @@ export const closedCases = (records: readonly CaseRecord[]) => records.filter((r
 
 const closedAt = (record: CaseRecord) => record.history.at(-1)?.at ?? 0;
 
-export function phoneView({ id, round, decideBy }: CaseRecord): PhoneView {
-  const { title, type, phoneSummary, urgency, reward } = caseOf({ id, round });
+export function phoneView(record: CaseRecord): PhoneView {
+  const { id, decideBy } = record;
+  const { title, type, phoneSummary, urgency, reward } = caseOf(record);
   return { id, title, type, summary: phoneSummary, urgency, decideBy, reward };
 }
 
@@ -143,6 +160,11 @@ function stepRequirements(step: CaseStep): Requirement[] {
 
 /** Casos aceitos com a etapa parada: nada acontece até o jogador enviar uma equipe. */
 export const waitingCases = (records: readonly CaseRecord[]) => activeCases(records).filter((r) => !r.running);
+/** A última etapa, se pode falhar, pede um jeito de agir antes da equipe. */
+export const asksApproach = (record: CaseRecord) => {
+  const { steps } = caseConfig(record.id);
+  return record.step === steps.length - 1 && !!steps[record.step].difficulty;
+};
 /** O que falta para a etapa parada começar; null = já dá para enviar a equipe. */
 export const stepBlock = (record: CaseRecord): string | null => stepRequirements(caseOf(record).steps[record.step]).find((q) => !q.ok)?.text ?? null;
 /** Dos parados, os que já podem começar. */
@@ -162,7 +184,7 @@ export function computerView(record: CaseRecord): ComputerView {
       objective: step.objective, number: record.step + 1, count: steps.length, endsAt: record.running?.endsAt ?? null,
       risk: riskOf(step), requirements, blockedBy: requirements.find((q) => !q.ok)?.text ?? null,
     } : null,
-    clues: steps.flatMap((s) => s.clues).filter((c) => record.clues.includes(c.text)),
+    clues: [...caseConfig(record.id).steps.flatMap((s) => s.clues), ...caseConfig(record.id).otherEnding].filter((c) => record.clues.includes(c.text)),
     history: record.history,
   };
 }
@@ -181,7 +203,7 @@ export function successChance(step: CaseStep, tier: CaseTier, officerIds: readon
     + (tier >= 2 ? Math.max(0, ...officerIds.map((id) => passiveValue(id, 'high_tier_success'))) : 0)
     + (step.kind === 'operation' ? equipmentValue('workbench', 0) + leadBuff('armory') : 0)
     + (step.kind === 'interrogation' ? equipmentValue('profiles', 0) : 0) + equipmentValue('evidence_locker', 0)
-    + ((vehicle && VEHICLES[vehicle.category].equipmentBonus.in_operation) ?? 0);
+    + ((vehicle && VEHICLES[vehicle.category].equipmentBonus.in_operation) ?? 0) + (step.chanceBonus ?? 0);
   return Math.min(CASE_RULES.maxSuccess, Math.max(CASE_RULES.minSuccess, chance));
 }
 
@@ -204,6 +226,17 @@ export function stepMinutes(step: CaseStep, officerIds: readonly string[], vehic
   if (step.kind === 'interrogation') time *= 1 - Math.max(0, ...officerIds.map((id) => passiveValue(id, 'interrogation_discount')));
   const vehicle = useFleetStore.getState().vehicles.find((v) => v.id === vehicleId);
   return vehicle ? time / VEHICLES[vehicle.category].speed : time;
+}
+
+/** O próximo a tocar: quase sempre do capítulo de agora; às vezes, ou na falta dele, de um anterior. Primeiro os inéditos, na ordem da lista; depois os encerrados há mais tempo. */
+export function nextCase(records: readonly CaseRecord[], chapter: Chapter, now: number, random: () => number): CaseConfig | undefined {
+  const pick = (configs: readonly CaseConfig[]) => {
+    const past = (c: CaseConfig) => records.find((r) => r.id === c.id);
+    const rested = closedCases(records).filter((r) => closedAt(r) + minutes(CASE_RULES.repeatMinutes) <= now).sort((a, b) => closedAt(a) - closedAt(b));
+    return configs.find((c) => !past(c)) ?? rested.map((r) => configs.find((c) => c.id === r.id)).find((c) => c !== undefined);
+  };
+  const [home, old] = [CASES.filter((c) => c.chapter === chapter), CASES.filter((c) => c.chapter < chapter)];
+  return random() >= 1 - CASE_RULES.oldShare ? pick(old) ?? pick(home) : pick(home) ?? pick(old);
 }
 
 const initial = (): CaseData => ({ records: [], nextCaseAt: 0, tierSeen: 1, clueDue: false });
@@ -285,7 +318,7 @@ export const useCaseStore = create<CaseState>()((set, get) => {
       const { decisionMinutes } = caseConfig(id);
       const record: CaseRecord = {
         id, round: last ? last.round + (last.status === 'completed' ? 1 : 0) : 0, status: 'new', decideBy: decisionMinutes ? now + minutes(decisionMinutes) : null,
-        step: 0, running: null, clues: [], history: [{ at: now, text: 'Ligação recebida.' }],
+        step: 0, running: null, approach: null, clues: [], history: [{ at: now, text: 'Ligação recebida.' }],
       };
       set((s) => ({ records: [...s.records.filter((r) => r !== last), record] }));
       notify({ icon: 'room_chief', title: 'Chegou um caso novo', text: ringText(id) });
@@ -293,6 +326,12 @@ export const useCaseStore = create<CaseState>()((set, get) => {
     },
     acceptCase: (id, now = Date.now()) => decide(id, 'accepted', now, 'Caso aceito.'),
     rejectCase: (id, now = Date.now()) => decide(id, 'rejected', now, 'Caso recusado.'),
+    chooseApproach: (id, approach) => {
+      const record = find(id);
+      if (!record || record.running || activeCases([record]).length === 0 || !asksApproach(record)) return fail('Não dá para mudar o jeito de agir agora.');
+      set((s) => ({ records: s.records.map((r) => (r === record ? { ...r, approach } : r)) }));
+      return OK;
+    },
     startStep: (id, officerIds, vehicleId, now = Date.now()) => {
       const record = find(id);
       if (!record || (record.status !== 'accepted' && record.status !== 'in_progress')) return fail('Este caso não está ativo.');
@@ -326,12 +365,9 @@ export const useCaseStore = create<CaseState>()((set, get) => {
         set({ tierSeen: tier });
         notify({ icon: 'folder', title: `${CASE_TIERS[tier].name} liberados!`, text: 'A cidade confia mais em você: casos maiores vão chegar à Sala do Chefe.' });
       }
-      // Casos vêm da progressão: precisam de nível de chefe e do capítulo. Primeiro os inéditos, na ordem da lista; depois voltam os encerrados há mais tempo.
+      // Casos vêm da progressão: precisam de nível de chefe e do capítulo.
       if (now < get().nextCaseAt || chiefLevel(reputation) < CASE_RULES.minChiefLevel || openCases(get().records).length >= CASE_RULES.maxOpen) return;
-      const back = closedCases(get().records)
-        .filter((r) => caseConfig(r.id).tier <= tier && closedAt(r) + minutes(CASE_RULES.repeatMinutes) <= now)
-        .sort((a, b) => closedAt(a) - closedAt(b));
-      const next = CASES.find((c) => !find(c.id) && c.tier <= tier) ?? back[0];
+      const next = nextCase(get().records, chapter, now, random);
       if (!next) return;
       get().receiveCase(next.id, now);
       set({ nextCaseAt: now + minutes(CASE_RULES.intervalMinutes) });
