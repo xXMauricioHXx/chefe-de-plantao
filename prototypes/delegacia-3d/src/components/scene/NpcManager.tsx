@@ -6,7 +6,7 @@ import { create } from 'zustand';
 import { CONFIG } from '../../config/game.ts';
 import { bus } from '../../store/bus.ts';
 import { fleetMovers } from '../../systems/fleetMotion.ts';
-import { crossingsOf, restOfRoute, updateStreet, type Walker } from '../../systems/street.ts';
+import { crossingsOf, restOfRoute, stableOrder, updateStreet, type Walker } from '../../systems/street.ts';
 import { inView } from '../../systems/view.ts';
 import { advanceFrame, nextArrival, useNpcStore, type Npc } from '../../store/npcStore.ts';
 import { BENCH_OFFSET } from '../../config/waypoints.ts';
@@ -27,18 +27,22 @@ const ROLE: Record<Npc['kind'], PersonRole> = { citizen: 'civil', officer: 'patr
 
 const isWalker = (npc: Npc): npc is Walker => 'route' in npc && !(npc as Walker).leaving;
 
-function NpcBody({ npc }: { npc: Npc }) {
+function NpcBody({ npc, body }: { npc: Npc; body: string }) {
   const ref = useRef<Group>(null);
   const pace = useRef<Pace>({ speed: 0 }).current;
   /** Pontos por onde ainda passar quando a regra já vai adiante: só depois de esperar uma viatura ou de a Recepção acelerar. */
   const trail = useRef<TilePos[]>([]).current;
   const shown = useRef(npc);
   if (shown.current !== npc) {
-    if (isWalker(shown.current)) trail.push(...restOfRoute(shown.current));
+    // Entrou na delegacia. Quem só passou reto continua na calçada.
+    if (isWalker(shown.current) && !('route' in npc)) trail.push(...restOfRoute(shown.current));
     shown.current = npc;
   }
-  const { id, kind, color } = npc;
-  const person = personOf(ROLE[kind], id, color);
+  /** Onde o corpo está. Não ler de volta da cena: ao mudar a ordem da lista, o R3F reaplica a posição do primeiro desenho. */
+  const at = useRef({ x: npc.x + 0.5, z: npc.z + 0.5, angle: npc.angle }).current;
+  const { kind, color } = npc;
+  // O número do corpo: quem vem pela calçada continua com a mesma cara ao entrar e ao sair.
+  const person = personOf(ROLE[kind], body, color);
   useFrame((_, delta) => {
     const g = ref.current;
     if (!g || delta === 0) return;
@@ -48,17 +52,19 @@ function NpcBody({ npc }: { npc: Npc }) {
     const last = trail.at(-1);
     // Atrasado, segue o rastro em vez de cortar caminho.
     if (last && Math.hypot(goal.x - last.x, goal.z - last.z) > 0.3) trail.push(goal);
-    while (trail.length > 0 && Math.hypot(trail[0].x - g.position.x, trail[0].z - g.position.z) < 0.15) trail.shift();
+    while (trail.length > 0 && Math.hypot(trail[0].x - at.x, trail[0].z - at.z) < 0.15) trail.shift();
     const to = trail[0] ?? goal;
     pace.late = trail.length > 0;
-    const dx = to.x - g.position.x, dz = to.z - g.position.z;
+    const dx = to.x - at.x, dz = to.z - at.z;
     const gap = Math.hypot(dx, dz);
     const share = gap > 0 ? Math.min(1, (CATCH_UP * delta) / gap) : 1;
     pace.speed += ((gap * share) / delta - pace.speed) * ease;
-    g.position.x += dx * share;
-    g.position.z += dz * share;
-    const turn = (trail.length > 0 ? Math.atan2(dx, dz) : npc.angle) - g.rotation.y;
-    g.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * ease;
+    at.x += dx * share;
+    at.z += dz * share;
+    const turn = (trail.length > 0 ? Math.atan2(dx, dz) : npc.angle) - at.angle;
+    at.angle += Math.atan2(Math.sin(turn), Math.cos(turn)) * ease;
+    g.position.set(at.x, CONFIG.floorHeight, at.z);
+    g.rotation.y = at.angle;
   });
   return <LowPolyPerson ref={ref} person={person} pace={pace} isSeated={npc.state === 'waiting' || npc.state === 'on_bench'} isCuffed={isCuffed(npc)} position={useRef<[number, number, number]>([npc.x + 0.5, CONFIG.floorHeight, npc.z + 0.5]).current} rotationY={useRef(npc.angle).current} />;
 }
@@ -111,10 +117,13 @@ export function NpcManager() {
     advanceFrame(delta);
     advanceStreet(delta, before);
   });
-  const inside = new Set(npcs.map((n) => n.id));
+  // Quem está nas duas listas acabou de entrar: vale a da delegacia, que vem por último.
+  const order = useRef<readonly string[]>([]);
+  const people = stableOrder<Npc>(order.current, [...walkers, ...npcs]);
+  order.current = people.map(([body]) => body);
   return (
     <>
-      {[...npcs, ...walkers.filter((w) => !inside.has(w.id))].map((npc) => <NpcBody key={npc.id} npc={npc} />)}
+      {people.map(([body, npc]) => <NpcBody key={body} body={body} npc={npc} />)}
       {npcs.filter((npc) => BAR_COLORS[npc.state]).map((npc) => <ServiceBar key={npc.id} npc={npc} />)}
     </>
   );
