@@ -62,7 +62,7 @@ export function TeamOptions({ teams, task, action, tutorialId, riskOf, facts, on
             className={`grid w-full gap-2 rounded-xl border border-l-4 border-slate-200 bg-white p-2.5 text-left text-slate-900 shadow-sm active:translate-y-0.5 ${edge}`}>
             <span className="flex items-center justify-between gap-2">
               <strong className={`text-sm leading-5 font-extrabold ${officerIds.length > 0 ? text : ''}`}>{officerIds.length > 0 || !vehicle ? name : VEHICLE_KIND[vehicle.category]}</strong>
-              {risk > 0 && <span className="text-[11px] font-semibold tabular-nums"><Pill color="bg-amber-200 text-amber-950"><InlineIcon name="warning" />Ferimento até {risk}%</Pill></span>}
+              {risk > 0 && <Pill color="bg-amber-200 text-amber-950"><InlineIcon name="warning" />Ferimento até {risk}%</Pill>}
             </span>
             <span className={`flex items-center gap-1.5 ${size > 3 ? 'flex-wrap' : ''}`}>
               {officerIds.map((id) => {
@@ -88,7 +88,7 @@ export function TeamOptions({ teams, task, action, tutorialId, riskOf, facts, on
               )}
             </span>
             <span className="flex items-center justify-between gap-2">
-              <span className="flex min-w-0 flex-wrap gap-1 text-[11px] font-semibold tabular-nums">{facts(team)}</span>
+              <span className="flex min-w-0 flex-wrap gap-1.5">{facts(team)}</span>
               <span className="shrink-0 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs leading-4 font-extrabold text-white shadow-[0_3px_0_#065f46]">{action}</span>
             </span>
           </button>

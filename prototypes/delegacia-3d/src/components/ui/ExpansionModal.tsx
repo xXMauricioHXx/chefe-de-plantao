@@ -11,6 +11,7 @@ import { InlineIcon } from './GameIcon.tsx';
 import { GuideText } from './GuideModal.tsx';
 import { Modal } from './Modal.tsx';
 import { SupportSlotModal } from './SupportSlotModal.tsx';
+import { PILL_SIZE } from './Pills.tsx';
 
 /** Sala em que o jogador tocou, e onde mostrar o gasto. */
 export interface ZoneChoice { id: ZoneId; at: TilePos }
@@ -33,7 +34,7 @@ export function ExpansionModal({ choice, onClose }: { choice: ZoneChoice; onClos
             <p className="m-0 mt-1.5 text-left font-semibold">{`Libera ${cells} vagas de cela.`}</p>
           </>
         ) : <GuideText id={zone.id as GuideId} />}
-        {!!zone.buildMinutes && <span className="mt-1.5 inline-block rounded-full bg-white px-2 text-[11px] leading-5 font-semibold"><InlineIcon name="time" />Obra: {duration(zone.buildMinutes * 60_000)}</span>}
+        {!!zone.buildMinutes && <span className={`mt-1.5 inline-block rounded-full bg-white ${PILL_SIZE}`}><InlineIcon name="time" />Obra: {duration(zone.buildMinutes * 60_000)}</span>}
       </div>
     </Modal>
   );

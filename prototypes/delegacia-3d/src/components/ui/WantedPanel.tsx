@@ -44,7 +44,7 @@ function Poster({ config, status, children }: { config: WantedConfig; status: Wa
         <span className="block text-[11px] leading-4 text-[#4a5768]">{name} · {ROLE[role]} · {WANTED_TIERS[tier].risk}</span>
         <span className="block text-xs leading-4">{crime}</span>
         {status !== 'captured' && (
-          <span className="mt-1 flex flex-wrap gap-1 text-[10px] font-semibold">
+          <span className="mt-1.5 flex flex-wrap gap-1.5">
             <Gains reward={{ money: reward.money, reputation: reward.reputation }} tokens={tokens} each="/policial" />
             {!!reward.wildcards && <Pill color="bg-amber-100 text-amber-900" label={plural(reward.wildcards, 'ficha coringa', 'fichas coringa')}><InlineIcon name="wildcard" />{reward.wildcards}</Pill>}
             {!!reward.gems && <Pill color="bg-cyan-100 text-cyan-800" label={plural(reward.gems, 'gema', 'gemas')}><InlineIcon name="gem" />{reward.gems}</Pill>}

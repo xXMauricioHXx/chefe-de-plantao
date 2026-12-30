@@ -7,7 +7,7 @@ import { CaseDecision } from './CaseDecision.tsx';
 import { GameIcon, InlineIcon } from './GameIcon.tsx';
 import { CASE_ICON, plural } from './labels.ts';
 import { Modal } from './Modal.tsx';
-import { CluePill, Gains, Pill } from './Pills.tsx';
+import { CluePill, Gains, Pill, PILL_SIZE } from './Pills.tsx';
 import { usePending } from './usePending.ts';
 import { countdown, useNow } from './useNow.ts';
 
@@ -28,11 +28,11 @@ function CaseCard({ view, now, onDecided, onDetails }: { view: PhoneView; now: n
           </div>
         </div>
         {view.decideBy !== null && (
-          <span className="shrink-0 rounded-full bg-slate-100 px-2 text-xs leading-5 font-bold tabular-nums"><InlineIcon name="wait" label="Prazo para decidir" />{countdown(view.decideBy, now)}</span>
+          <span className={`shrink-0 rounded-full bg-slate-100 ${PILL_SIZE}`}><InlineIcon name="wait" label="Prazo para decidir" />{countdown(view.decideBy, now)}</span>
         )}
       </div>
       <p className="m-0 mt-2.5 text-left text-[13px] leading-[18px] text-slate-700">{view.summary}</p>
-      <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-bold"><Gains reward={view.reward} tokens={0} each="" /><CluePill /></div>
+      <div className="mt-2.5 flex flex-wrap gap-1.5"><Gains reward={view.reward} tokens={0} each="" /><CluePill /></div>
       <CaseDecision id={view.id} onDecided={onDecided} />
       <button className={LINK} onClick={onDetails}><Monitor aria-hidden className="size-4" />Ver detalhes no computador</button>
     </li>

@@ -9,7 +9,7 @@ import { suggestTeams } from '../../systems/suggestTeams.ts';
 import { GameIcon, InlineIcon } from './GameIcon.tsx';
 import { CALL_LOOK, plural } from './labels.ts';
 import { Modal } from './Modal.tsx';
-import { Gains, Pill } from './Pills.tsx';
+import { Gains, Pill, PILL_SIZE } from './Pills.tsx';
 import { TeamOptions, useTeams } from './TeamOptions.tsx';
 import { rewardFactor, teamRisk } from '../../store/team.ts';
 import { TeamPicker } from './TeamPicker.tsx';
@@ -22,7 +22,7 @@ const HURRY_MS = 120_000;
 
 /** O que o chamado pede, por extenso. */
 function Needs({ vehicles, officers }: CallConfig) {
-  const need = 'rounded-md bg-slate-100 px-1.5 py-0.5 whitespace-nowrap text-slate-600';
+  const need = `rounded-md bg-slate-100 text-slate-600 ${PILL_SIZE}`;
   return (
     <>
       {vehicles > 0 && <span className={need}><InlineIcon name="car_patrol" />{plural(vehicles, 'viatura', 'viaturas')}</span>}
@@ -36,7 +36,7 @@ const CARD = 'flex w-full items-start gap-2.5 rounded-xl border border-slate-200
 /** Miolo do cartão: figura; título e `time` na mesma linha; `needs`; e `gains` com `action` à direita. */
 function CallSummary({ type, time, needs, gains, action, note }: { type: CallType; time?: ReactNode; needs?: ReactNode; gains?: ReactNode; action?: ReactNode; note?: string }) {
   const { icon, color } = CALL_LOOK[type];
-  const pills = 'flex min-w-0 flex-wrap items-center gap-1 text-[10px] leading-4 font-semibold min-[380px]:text-[11px]';
+  const pills = 'flex min-w-0 flex-wrap items-center gap-1.5';
   return (
     <>
       <GameIcon name={icon} className={`size-12 rounded-lg p-1 text-xl ${color}`} />
@@ -54,7 +54,7 @@ function CallSummary({ type, time, needs, gains, action, note }: { type: CallTyp
 }
 
 const TimeLeft = ({ ms, color }: { ms: number; color: string }) => (
-  <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-xs leading-4 font-bold tabular-nums ${color}`}><InlineIcon name="time" />{countdown(ms, 0)}</span>
+  <span className={`shrink-0 rounded-md ${PILL_SIZE} ${color}`}><InlineIcon name="time" />{countdown(ms, 0)}</span>
 );
 
 function CallList({ onPick }: { onPick: (id: string) => void }) {
@@ -161,7 +161,7 @@ function CallDetail({ call, onBack, onClose }: { call: Call; onBack: () => void;
   return (
     <Modal sheet="tall" title={config.title} detail="" onClose={onClose} footer={footer}>
       <p className="m-0 text-left text-xs text-slate-600">{config.description}</p>
-      <div className="mt-2 mb-2.5 flex flex-wrap gap-1.5 text-[11px] font-semibold tabular-nums">
+      <div className="mt-2 mb-2.5 flex flex-wrap gap-1.5">
         {/* As fichas são iguais em todas as equipes: ficam aqui, fora dos cartões. */}
         {!picking && <Gains reward={{}} tokens={callTokens(call.type)} each={officers > 1 ? '/policial' : ''} />}
         {picking && <>

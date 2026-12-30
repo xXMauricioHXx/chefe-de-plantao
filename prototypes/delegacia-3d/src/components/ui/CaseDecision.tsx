@@ -15,7 +15,7 @@ export function CaseSummary({ view }: { view: PhoneView }) {
   return (
     <>
       <p className="about">{view.summary}</p>
-      <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-bold">
+      <div className="mt-2.5 flex flex-wrap gap-1.5">
         <Gains reward={view.reward} tokens={0} each="" /><CluePill />
         {view.decideBy !== null && <Pill color="bg-slate-200 text-slate-800"><InlineIcon name="wait" />Decidir em {countdown(view.decideBy, now)}</Pill>}
       </div>

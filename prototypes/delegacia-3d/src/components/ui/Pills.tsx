@@ -7,9 +7,12 @@ import { cluesLeftToday, needsClues, useWantedStore } from '../../store/wantedSt
 import { InlineIcon } from './GameIcon.tsx';
 import { dollars } from './labels.ts';
 
+/** Tamanho único das etiquetas do jogo. */
+export const PILL_SIZE = 'px-2 py-1 text-[13px] leading-4 font-bold whitespace-nowrap tabular-nums';
+
 /** Etiqueta curta. `label` = o que o leitor de tela diz no lugar do texto abreviado. */
 export const Pill = ({ color, label, children }: { color: string; label?: string; children: ReactNode }) => (
-  <span role={label && 'img'} aria-label={label} className={`rounded-full px-1.5 leading-4 whitespace-nowrap ${color}`}>{children}</span>
+  <span role={label && 'img'} aria-label={label} className={`rounded-full ${PILL_SIZE} ${color}`}>{children}</span>
 );
 
 /** Chance de o caso dar uma pista de Procurado; garantida se o anterior não deu. Some quando já não falta nenhuma. */

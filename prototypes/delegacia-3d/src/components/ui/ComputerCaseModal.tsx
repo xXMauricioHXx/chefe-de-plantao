@@ -154,7 +154,7 @@ function ApproachChoice({ record }: { record: CaseRecord }) {
             <button key={id} aria-pressed={record.approach === id} onClick={() => chooseApproach(record.id, id)}
               className={`grid content-start gap-1 rounded-xl border p-2 text-left text-slate-900 shadow-sm active:translate-y-0.5 ${record.approach === id ? edge : 'border-slate-300 bg-white'}`}>
               <strong className="flex items-center gap-1.5 text-[13px] leading-5"><GameIcon name={icon} className="size-5" />{name}</strong>
-              <span className="flex flex-wrap gap-1 text-[11px] font-semibold tabular-nums">
+              <span className="flex flex-wrap gap-1.5">
                 <Pill color={chance > 0 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}>{chance > 0 ? '+' : '−'}{Math.abs(chance * 100)}% chance</Pill>
                 <Pill color="bg-slate-200 text-slate-800" label={`Paga ${dollars(caseOf({ ...record, approach: id }).reward.money)}`}>{dollars(caseOf({ ...record, approach: id }).reward.money)}</Pill>
               </span>

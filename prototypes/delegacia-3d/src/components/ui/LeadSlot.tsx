@@ -9,6 +9,7 @@ import { InlineIcon } from './GameIcon.tsx';
 import { plural, STAFF_ROLE } from './labels.ts';
 import { StaffPhoto } from './StaffPhoto.tsx';
 import { Modal } from './Modal.tsx';
+import { PILL_SIZE } from './Pills.tsx';
 
 const BUTTON = 'h-11 min-h-0 min-w-18 shrink-0 rounded-lg px-3 text-xs font-bold whitespace-nowrap';
 
@@ -27,7 +28,7 @@ export function Portrait({ member }: { member: StaffMember }) {
 /** O bônus do funcionário neste setor. */
 function Buff({ sector, member }: { sector: SectorId; member: StaffMember }) {
   return (
-    <span className="justify-self-start rounded-full bg-emerald-100 px-2 text-[11px] leading-5 font-bold whitespace-nowrap text-emerald-800">
+    <span className={`justify-self-start rounded-full bg-emerald-100 text-emerald-800 ${PILL_SIZE}`}>
       {SECTORS[sector].effect === 'less' ? <InlineIcon name="time" /> : '▲ '}{buffText(sector, getSectorLeadBuff(sector, member))}
     </span>
   );

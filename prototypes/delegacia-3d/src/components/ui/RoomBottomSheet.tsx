@@ -216,7 +216,7 @@ export function RoomBottomSheet({ title, theme, sector, level, badge, progress, 
               </div>
             ))}
           </dl>
-          <div className="h-[72px] shrink-0 tall:h-[84px]">
+          <div className="grid min-h-[72px] shrink-0 tall:min-h-[84px]">
             {item ? ('card' in item ? item.card(setTab) : <ItemCard item={item} />) : <LeadSlot sector={sector} className="h-full *:h-full" onPick={() => setTab('lead')} />}
           </div>
           <ul className={`m-0 grid min-h-0 flex-1 list-none gap-1.5 p-0 ${COLUMNS[items.length + Number(leadInGrid)]}`}>

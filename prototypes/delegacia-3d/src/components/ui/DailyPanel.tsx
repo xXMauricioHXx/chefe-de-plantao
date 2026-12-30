@@ -36,7 +36,7 @@ export function DailyPanel({ onGo, onClose }: { onGo: (kind: DailyKind) => void;
                   <span role="progressbar" aria-label={title} aria-valuenow={progress} aria-valuemax={target} className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200"><span className="block h-full rounded-full bg-emerald-600" style={{ width: `${(progress / target) * 100}%` }} /></span>
                   <span className="text-[11px] leading-4 font-bold text-slate-700 tabular-nums">{progress}/{target}</span>
                 </span>
-                <span className="flex text-[11px] font-bold"><Money n={taskMoney()} /></span>
+                <span className="flex"><Money n={taskMoney()} /></span>
               </div>
               {task.claimed ? <span className="w-20 text-center text-xs font-extrabold text-emerald-700">✓ Feita</span>
                 // O prêmio do dia abre em tela cheia, que espera este painel fechar.
@@ -48,7 +48,7 @@ export function DailyPanel({ onGo, onClose }: { onGo: (kind: DailyKind) => void;
       </ul>
       <section className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-2.5">
         <h3 className="m-0 flex items-center gap-1.5 text-[13px] leading-5 font-extrabold"><span className="flex-1">{done === tasks.length ? 'Dia completo!' : 'Complete as três'}</span></h3>
-        <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] font-bold"><Money n={dayMoney()} /><Wildcards n={DAILY_RULES.dayWildcards} /></div>
+        <div className="mt-1.5 flex flex-wrap gap-1.5"><Money n={dayMoney()} /><Wildcards n={DAILY_RULES.dayWildcards} /></div>
       </section>
       <section className="mt-2 rounded-xl border border-slate-200 bg-white p-2.5">
         <h3 className="m-0 text-[13px] leading-5 font-extrabold">Dias completos nesta semana</h3>
@@ -57,7 +57,7 @@ export function DailyPanel({ onGo, onClose }: { onGo: (kind: DailyKind) => void;
             <span key={i} className={`grid h-8 flex-1 place-items-center rounded-lg text-sm font-extrabold ${i < days ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'}`}>{i < days ? '✓' : i + 1}</span>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold"><Wildcards n={DAILY_RULES.weekWildcards} /><span className="font-semibold text-slate-600">Não precisam ser seguidos. Recomeça na segunda.</span></div>
+        <div className="flex flex-wrap items-center gap-1.5 text-xs"><Wildcards n={DAILY_RULES.weekWildcards} /><span className="font-semibold text-slate-600">Não precisam ser seguidos. Recomeça na segunda.</span></div>
       </section>
     </Modal>
   );

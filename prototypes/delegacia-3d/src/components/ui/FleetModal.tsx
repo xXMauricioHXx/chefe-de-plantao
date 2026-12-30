@@ -12,7 +12,7 @@ import { isRevealed, trackedWanted, useWantedStore } from '../../store/wantedSto
 import { ActionButton } from './ActionButton.tsx';
 import { GameIcon, InlineIcon } from './GameIcon.tsx';
 import { compactDollars, dollars, plural, TASK_NAME, VEHICLE_ICON, VEHICLE_STATUS, VEHICLE_STATUS_STYLE } from './labels.ts';
-import { Gains, Pill } from './Pills.tsx';
+import { Gains, Pill, PILL_SIZE } from './Pills.tsx';
 import { RoomBottomSheet, type CustomItem } from './RoomBottomSheet.tsx';
 import { rewardFactor, teamRisk } from '../../store/team.ts';
 import { TeamPicker } from './TeamPicker.tsx';
@@ -49,7 +49,7 @@ function Card({ category, name, badge, children, action }: { category: VehicleCa
           <strong className="max-w-full truncate text-sm leading-5 font-bold">{name}</strong>
           {badge}
         </div>
-        <div className="mt-1 flex flex-wrap gap-1 text-[10px] font-semibold">{children}</div>
+        <div className="mt-1 flex flex-wrap gap-1.5">{children}</div>
       </div>
       {action}
     </li>
@@ -67,7 +67,7 @@ function RepairButton({ name, price, short, onConfirm }: { name: string; price: 
 }
 
 const SLOT_LABEL: Record<VehicleStatus, string> = { parked: 'Pátio', on_patrol: 'Patrulha', on_call: 'Chamado', in_operation: 'Operação', maintenance: 'Oficina' };
-const CARD = 'flex h-full items-center gap-3 rounded-xl border px-2.5 text-slate-900';
+const CARD = 'flex h-full items-center gap-3 rounded-xl border px-2.5 py-2 text-slate-900';
 
 /** Viatura escolhida na grade. */
 function VehicleCard({ vehicle: v }: { vehicle: FleetVehicle }) {
@@ -83,11 +83,11 @@ function VehicleCard({ vehicle: v }: { vehicle: FleetVehicle }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <strong className="truncate text-sm leading-5 font-bold">{vehicleName(v)}</strong>
-          <span className={`shrink-0 rounded-full px-2 text-[10px] leading-4 font-bold whitespace-nowrap tabular-nums ${VEHICLE_STATUS_STYLE[v.status]}`}>
+          <span className={`shrink-0 rounded-full ${PILL_SIZE} ${VEHICLE_STATUS_STYLE[v.status]}`}>
             {v.busyUntil !== null ? <><InlineIcon name="workshop" />{countdown(v.busyUntil, now)}</> : VEHICLE_STATUS[v.status]}
           </span>
         </div>
-        <div className="mt-1 flex flex-wrap gap-1 text-[10px] font-semibold"><Stats category={v.category} seats={capacityOf(v)} /></div>
+        <div className="mt-1 flex flex-wrap gap-1.5"><Stats category={v.category} seats={capacityOf(v)} /></div>
       </div>
       {v.status === 'maintenance' && <RepairButton name={vehicleName(v)} price={price} short={gems < price} onConfirm={() => finishRepair(v.id)} />}
       {v.status === 'parked' && v.category !== 'transport_bus' && (
@@ -218,7 +218,7 @@ function PatrolSector({ draft }: { draft: ReturnType<typeof usePatrolDraft> }) {
         })}
       </ul>
       <h3 className={heading}>Nova patrulha</h3>
-      <div className="mb-1 flex flex-wrap gap-1.5 text-[11px] font-semibold">
+      <div className="mb-1.5 flex flex-wrap gap-1.5">
         <Pill color="bg-white text-slate-800"><InlineIcon name="time" />{PATROL_RULES.minMinutes} a {PATROL_RULES.maxMinutes} min por ciclo</Pill>
         <Gains reward={withBonus(PATROL_RULES.reward, draft.vehicleId, 'on_patrol', rewardFactor(draft.officerIds, 'patrol'))} tokens={PATROL_RULES.tokens} each="/policial" />
         {risk > 0 && <Pill color={risk >= 10 ? 'bg-amber-200 text-amber-950' : 'bg-white text-slate-800'}><InlineIcon name="bandage" />Até {risk}% por ciclo</Pill>}

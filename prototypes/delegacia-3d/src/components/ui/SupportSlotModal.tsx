@@ -18,6 +18,7 @@ import { Modal } from './Modal.tsx';
 import { GuideText } from './GuideModal.tsx';
 import { LabModal } from './LabModal.tsx';
 import { RadioCenterModal } from './RadioCenterModal.tsx';
+import { PILL_SIZE } from './Pills.tsx';
 
 const ROOM_MODALS = { kitchen: KitchenModal, gym: GymModal, armory: ArmoryModal, infirmary: InfirmaryModal, forensic_lab: LabModal, radio_center: RadioCenterModal, evidence: EvidenceModal, detectives: DetectivesModal };
 
@@ -48,7 +49,7 @@ function RoomPicker({ zone, at, onClose }: { zone: ZoneConfig; at: TilePos; onCl
         <div className="rounded-xl bg-slate-100 p-2.5">
           {/* min-h: a sala de texto mais longo, para a folha não mudar de altura ao trocar. */}
           <div className="min-h-28"><GuideText id={picked} /></div>
-          <span className="mt-1.5 inline-block rounded-full bg-white px-2 text-[11px] leading-5 font-semibold text-slate-700"><InlineIcon name="time" />Obra: {duration(room.buildMinutes * 60_000)}</span>
+          <span className={`mt-1.5 inline-block rounded-full bg-white text-slate-700 ${PILL_SIZE}`}><InlineIcon name="time" />Obra: {duration(room.buildMinutes * 60_000)}</span>
         </div>
       </div>
     </Modal>
