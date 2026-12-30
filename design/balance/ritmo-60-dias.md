@@ -87,15 +87,15 @@ São 40 casos, com dois finais cada um, que se alternam. Quem joga 1 h por dia v
 | Celas 2 e 3 | 1 | $1,5 mil | $1,5 mil | na hora | 2 min | 1 | 1 |
 | Espaço 1 | 1 | $1 mil | $1 mil | na hora | na hora | 1 | 1 |
 | Arsenal | 1 | $1,5 mil | $1,5 mil | 2 min | 5 min | 1 | 1 |
-| Interrogatório | 2 | $5 mil | $2 mi | na hora | 30 min | 5 | 2 |
-| Central de Rádio | 2 | $15 mil | $5,2 mi | 4 min | 1 h | 7 | 5 |
-| Espaço 2 | 2 | $6 mil | $4,5 mi | na hora | na hora | 6 | 3 |
-| Cozinha | 2 | $1 mil | $2,3 mi | 1 min | 45 min | 6 | 4 |
-| Provas e Apreensões | 2 | $40 mil | $7,1 mi | 6 min | 1,5 h | 9 | 6 |
-| Celas 4 e 5 | 3 | $10 mil | $9,8 mi | na hora | 2 h | 12 | 8 |
-| Espaço 3 | 3 | $25 mil | $9,8 mi | na hora | na hora | 14 | 9 |
-| Laboratório | 3 | $3 mil | $4,9 mi | 3 min | 3 h | 14 | 9 |
-| Sala dos Detetives | 3 | $80 mil | $21 mi | 8 min | 4 h | 17 | 12 |
+| Interrogatório | 2 | $5 mil | $1,4 mi | na hora | 30 min | 5 | 2 |
+| Central de Rádio | 2 | $15 mil | $3,7 mi | 4 min | 1 h | 7 | 5 |
+| Espaço 2 | 2 | $6 mil | $3,2 mi | na hora | na hora | 6 | 3 |
+| Cozinha | 2 | $1 mil | $1,6 mi | 1 min | 45 min | 6 | 4 |
+| Provas e Apreensões | 2 | $40 mil | $5 mi | 6 min | 1,5 h | 9 | 6 |
+| Celas 4 e 5 | 3 | $10 mil | $6,9 mi | na hora | 2 h | 12 | 8 |
+| Espaço 3 | 3 | $25 mil | $6,9 mi | na hora | na hora | 14 | 9 |
+| Laboratório | 3 | $3 mil | $3,4 mi | 3 min | 3 h | 14 | 9 |
+| Sala dos Detetives | 3 | $80 mil | $15 mi | 8 min | 4 h | 17 | 12 |
 | Espaço 4 | 4 | $150 mil | $24 mi | na hora | na hora | 24 | 17 |
 | Academia | 4 | $2 mil | $12 mi | 2 min | 6 h | 24 | 17 |
 | Espaço 5 | 4 | $600 mil | $35 mi | na hora | na hora | 28 | 18 |
@@ -103,6 +103,8 @@ São 40 casos, com dois finais cada um, que se alternam. Quem joga 1 h por dia v
 | Heliponto | 5 | $2 mi | $110 mi | na hora | 12 h | 43 | 28 |
 
 O preço junta terreno e sala nas de lugar fixo (Rádio, Provas, Detetives). Os espaços livres são só o terreno; a sala é paga à parte, e o jogador pode trocar a ordem das salas. Até 2 obras ao mesmo tempo.
+
+Em 29/12/2026 as áreas e salas dos capítulos 2 e 3 ficaram 30% mais baratas. Com 1 h por dia, as visitas em que não dá para comprar nada caem de 25% para 11% entre os dias 5 e 11, e de 23% para 10% entre os dias 12 e 23. A última compra passa do dia 65 para o 62. O Barão continua no dia 59. Os prêmios das missões ligadas a essas áreas não mudaram.
 
 ## 6. Níveis da Recepção e do Fichamento
 

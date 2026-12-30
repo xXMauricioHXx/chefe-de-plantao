@@ -15,7 +15,7 @@ export interface SupportRoomConfig extends Pick<ZoneConfig, 'floorColor' | 'floo
 /** Salas de apoio: as que o jogador escolhe para cada slot e as três de lugar fixo (`fixedRoom`, em zones.ts). Preços e tempos provisórios. Só pode haver uma de cada. */
 export const SUPPORT_ROOMS: Record<SupportRoomId, SupportRoomConfig> = {
   kitchen: {
-    id: 'kitchen', name: 'Cozinha', description: 'Quem descansa à mesa recupera a energia na metade do tempo.', cost: 2_300_000, buildMinutes: 45,
+    id: 'kitchen', name: 'Cozinha', description: 'Quem descansa à mesa recupera a energia na metade do tempo.', cost: 1_600_000, buildMinutes: 45,
     floorColor: '#e2cdb0', floorPattern: 'planks', floorRoughness: 0.7, wallColor: '#c69166',
   },
   armory: {
@@ -31,19 +31,19 @@ export const SUPPORT_ROOMS: Record<SupportRoomId, SupportRoomConfig> = {
     floorColor: '#cad7df', floorPattern: 'tiles', floorRoughness: 0.45, wallColor: '#dfd8ca',
   },
   forensic_lab: {
-    id: 'forensic_lab', name: 'Laboratório Forense', description: 'As etapas de investigação dos casos ficam 25% mais rápidas.', cost: 4_900_000, buildMinutes: 180,
+    id: 'forensic_lab', name: 'Laboratório Forense', description: 'As etapas de investigação dos casos ficam 25% mais rápidas.', cost: 3_400_000, buildMinutes: 180,
     floorColor: '#626876', floorPattern: 'tiles', floorRoughness: 0.5, wallColor: '#dfd8ca',
   },
   radio_center: {
-    id: 'radio_center', name: 'Central de Rádio', description: 'Um atendente resolve os chamados tranquilos que você não despachar a tempo.', cost: 1_700_000, buildMinutes: 60,
+    id: 'radio_center', name: 'Central de Rádio', description: 'Um atendente resolve os chamados tranquilos que você não despachar a tempo.', cost: 1_200_000, buildMinutes: 60,
     floorColor: '#5d6b7c', floorPattern: 'tiles', floorRoughness: 0.55, wallColor: '#93a7ba',
   },
   evidence: {
-    id: 'evidence', name: 'Provas e Apreensões', description: 'Guarda o que a polícia apreende em casos, capturas e chamados perigosos, para vender em leilão.', cost: 2_400_000, buildMinutes: 90,
+    id: 'evidence', name: 'Provas e Apreensões', description: 'Guarda o que a polícia apreende em casos, capturas e chamados perigosos, para vender em leilão.', cost: 1_700_000, buildMinutes: 90,
     floorColor: '#9c9384', wallColor: '#b9ab92',
   },
   detectives: {
-    id: 'detectives', name: 'Sala dos Detetives', description: 'Mais pistas de Procurados, interrogatórios melhores e investigações mais rápidas.', cost: 7_000_000, buildMinutes: 240,
+    id: 'detectives', name: 'Sala dos Detetives', description: 'Mais pistas de Procurados, interrogatórios melhores e investigações mais rápidas.', cost: 4_900_000, buildMinutes: 240,
     floorColor: '#8d6648', floorPattern: 'planks', floorRoughness: 0.6, wallColor: '#cbb994',
   },
 };

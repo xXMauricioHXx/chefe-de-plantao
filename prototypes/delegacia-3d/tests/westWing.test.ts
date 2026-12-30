@@ -50,7 +50,7 @@ test('cada sala tem o seu lugar: não vai para outro slot, e nenhuma outra entra
 });
 
 test('comprar pede a queda da quadrilha anterior, cobra terreno mais sala e abre no fim da obra; não se demole', () => {
-  useGameStore.setState({ money: 5_200_000, reputation: 0 });
+  useGameStore.setState({ money: 3_700_000, reputation: 0 });
   assert.match((buildRoom('slot_radio', 'radio_center', AT, NOW) as { reason: string }).reason, /derrubar a Quadrilha do Asfalto/);
   useGameStore.setState({ chapter: 2 });
   assert.ok(buildRoom('slot_radio', 'radio_center', AT, NOW).ok);

@@ -98,10 +98,10 @@ const bigGrowth = (): Priced[] => [
   { cost: 90_000, mission: roomPart('booking_desks', 'booking_10', 'Fichamento: ter 3 mesas', 3, 15_000, 0) },
   // Depende de fichas, que demoram: mais cedo, segurava a fila por 25 min.
   { cost: 150_000, mission: growth('evolve_1', 'Evoluir um funcionário', 'evolve_staff', 1, 20_000, 0) },
-  { cost: 2_000_000, mission: growth('interrogation', 'Construir o Interrogatório', 'unlock_zone', 1, 300_000, 0, {}, 'interrogation') },
+  { cost: 1_400_000, mission: growth('interrogation', 'Construir o Interrogatório', 'unlock_zone', 1, 300_000, 0, {}, 'interrogation') },
   { cost: 3_500_000, mission: growth('beds_8', 'Ter 8 camas nas celas', 'add_beds', 8, 700_000, 0) },
-  { cost: 6_800_000, mission: growth('build_3', 'Ter três salas de apoio', 'build_support', 3, 1_000_000, 0) },
-  { cost: 9_800_000, mission: growth('cells_4_5', 'Construir as Celas 4 e 5', 'unlock_zone', 1, 1_500_000, 0, { gems: 5 }, 'cells_south') },
+  { cost: 4_800_000, mission: growth('build_3', 'Ter três salas de apoio', 'build_support', 3, 1_000_000, 0) },
+  { cost: 6_900_000, mission: growth('cells_4_5', 'Construir as Celas 4 e 5', 'unlock_zone', 1, 1_500_000, 0, { gems: 5 }, 'cells_south') },
   { cost: 10_000_000, mission: growth('beds_10', 'Ter 10 camas nas celas', 'add_beds', 10, 900_000, 0) },
   { cost: 33_000_000, mission: growth('beds_15', 'Ter 15 camas nas celas', 'add_beds', 15, 9_000_000, 0) },
 ];

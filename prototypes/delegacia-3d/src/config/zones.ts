@@ -169,7 +169,7 @@ export const ZONES: readonly ZoneConfig[] = [
     ],
   },
   {
-    id: 'cells_south', kind: 'essential', name: 'Celas 4 e 5', shortName: 'Celas', description: 'Mais duas celas, em frente às primeiras.', ...locked(3, 9_800_000), requirement: { chapter: 3 }, buildMinutes: 120, bounds: b(18, 24, 21, 25), ...CELL,
+    id: 'cells_south', kind: 'essential', name: 'Celas 4 e 5', shortName: 'Celas', description: 'Mais duas celas, em frente às primeiras.', ...locked(3, 6_900_000), requirement: { chapter: 3 }, buildMinutes: 120, bounds: b(18, 24, 21, 25), ...CELL,
     walls: ['east'], doors: [{ x: 18, z: 21 }, { x: 21, z: 21 }],
     innerWalls: [
       { kind: 'bars', bounds: b(18, 24, 21, 22) },
@@ -186,21 +186,21 @@ export const ZONES: readonly ZoneConfig[] = [
   {
     id: 'chief_office', kind: 'essential', name: 'Sala do Chefe', shortName: 'Chefe', description: 'Telefone e computador para chamados e casos.', ...open, ...westRoom(20), floorColor: '#a2755e', floorPattern: 'planks', floorRoughness: 0.6, wallColor: CREAM,
   },
-  { ...fixedSlot('slot_radio', 'radio_center', 'Central de Rádio', 'Central de Rádio', 2, 3_500_000, 2), ...westRoom(15) },
+  { ...fixedSlot('slot_radio', 'radio_center', 'Central de Rádio', 'Central de Rádio', 2, 2_500_000, 2), ...westRoom(15) },
   // Investigação, a oeste, longe da entrada pública
   {
-    id: 'interrogation', kind: 'essential', name: 'Interrogatório', description: 'Obtém provas e libera etapas dos casos especiais.', ...locked(2, 2_000_000), requirement: { chapter: 2 }, buildMinutes: 30, ...westRoom(10), floorColor: '#6c6f78', wallColor: '#7f8583',
+    id: 'interrogation', kind: 'essential', name: 'Interrogatório', description: 'Obtém provas e libera etapas dos casos especiais.', ...locked(2, 1_400_000), requirement: { chapter: 2 }, buildMinutes: 30, ...westRoom(10), floorColor: '#6c6f78', wallColor: '#7f8583',
   },
-  { ...fixedSlot('slot_detectives', 'detectives', 'Sala dos Detetives', 'Detetives', 3, 14_000_000, 3), ...westRoom(5) },
-  { ...fixedSlot('slot_evidence', 'evidence', 'Provas e Apreensões', 'Provas', 2, 4_700_000, 2), ...westRoom(0) },
+  { ...fixedSlot('slot_detectives', 'detectives', 'Sala dos Detetives', 'Detetives', 3, 9_800_000, 3), ...westRoom(5) },
+  { ...fixedSlot('slot_evidence', 'evidence', 'Provas e Apreensões', 'Provas', 2, 3_300_000, 2), ...westRoom(0) },
   // Espaços livres ao norte das celas
   {
-    id: 'slot_2', ...slotBase, ...locked(2, 4_500_000), requirement: { chapter: 2 }, defaultRoom: 'forensic_lab',
+    id: 'slot_2', ...slotBase, ...locked(2, 3_200_000), requirement: { chapter: 2 }, defaultRoom: 'forensic_lab',
     bounds: b(14, 24, 7, 14), wallColor: CREAM, sideColors: { east: BRICK },
     walls: ['north', 'west', 'east'], doors: [{ x: 14, z: 10 }],
   },
   {
-    id: 'slot_3', ...slotBase, ...locked(3, 9_800_000), requirement: { chapter: 3 }, defaultRoom: 'kitchen',
+    id: 'slot_3', ...slotBase, ...locked(3, 6_900_000), requirement: { chapter: 3 }, defaultRoom: 'kitchen',
     bounds: b(14, 24, 0, 7), sideColors: { east: BRICK },
     walls: ['north', 'west', 'east'], doors: [{ x: 14, z: 3 }],
   },
