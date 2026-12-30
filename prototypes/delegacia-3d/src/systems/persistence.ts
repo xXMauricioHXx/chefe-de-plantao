@@ -91,8 +91,13 @@ function reconcile() {
   });
 }
 
+let loads = 0;
+/** Quantas vezes um save foi carregado ou zerado: quem compara antes e depois sabe que não foi o jogador. */
+export const loadCount = () => loads;
+
 /** Põe o jogo inteiro no ponto salvo; sem dados, no começo. */
 export function applySave(data: SaveData | null) {
+  loads++;
   const map = useMapStore.getState();
   map.resetMap();
   data?.unlockedZones.forEach(map.unlockZone);

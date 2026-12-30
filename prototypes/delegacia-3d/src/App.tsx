@@ -17,6 +17,7 @@ import { PhoneCaseModal } from './components/ui/PhoneCaseModal.tsx';
 import { ReceptionPanel } from './components/ui/ReceptionPanel.tsx';
 import { RewardScreen } from './components/ui/RewardScreen.tsx';
 import { SecretaryTutorialOverlay } from './components/ui/SecretaryTutorialOverlay.tsx';
+import { useSounds } from './components/ui/useSounds.ts';
 import { StaffModal, type StaffScreen } from './components/ui/StaffModal.tsx';
 import { ChiefOfficeProps } from './components/scene/ChiefOfficeProps.tsx';
 import { CustodyFurniture } from './components/scene/CustodyFurniture.tsx';
@@ -61,6 +62,7 @@ const START = { x: param('x', CAM.start.x), z: param('z', CAM.start.z) };
 const START_WIDTH = param('largura', CAM.viewWidth.start);
 
 export function App() {
+  useSounds();
   const labels = useRef<HTMLDivElement>(null!);
   const [receptionOpen, setReceptionOpen] = useState(false);
   const [zoneChoice, setZoneChoice] = useState<ZoneChoice | null>(null);
@@ -158,7 +160,7 @@ export function App() {
       </Canvas>
       <div ref={labels} className="labels" />
       <GameHud onOpenCalls={() => setCallsOpen(true)} onOpenFleet={openFleet} onOpenCases={openCases} onOpenWanted={() => setCaseView({ device: 'computer', tab: 'wanted' })} onOpenStaff={() => setStaffScreen('collection')} onOpenMission={openMission} onOpenGuide={() => setGuide('all')} onOpenDaily={() => setDailyOpen(true)}
-        onOpenAccount={account !== 'off' || TESTING ? () => setAccountOpen(true) : undefined} />
+        onOpenSettings={() => setAccountOpen(true)} />
       {TESTING && devOpen && <DevControls />}
       {receptionOpen && <ReceptionPanel startItem={panelItem} onClose={() => setReceptionOpen(false)} />}
       {bookingOpen && <BookingPanel startItem={panelItem} onClose={() => setBookingOpen(false)} />}

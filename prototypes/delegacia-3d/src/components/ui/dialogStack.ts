@@ -3,7 +3,7 @@ import { useEffect, type RefObject } from 'react';
 import { create } from 'zustand';
 
 /** Janelas abertas, da mais antiga à mais nova. */
-const useDialogs = create<{ open: readonly HTMLElement[] }>()(() => ({ open: [] }));
+export const useDialogs = create<{ open: readonly HTMLElement[] }>()(() => ({ open: [] }));
 
 /** Registra a janela enquanto ela existir. */
 export function useDialogEntry(ref: RefObject<HTMLElement | null>) {

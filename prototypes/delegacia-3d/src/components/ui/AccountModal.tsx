@@ -1,6 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { BUTTON_LOOK } from './buttonLook.ts';
 import { useEffect } from 'react';
+import { useSoundStore } from '../../store/soundStore.ts';
 import { useAccountStore } from '../../store/accountStore.ts';
 import { InlineIcon } from './GameIcon.tsx';
 import { duration } from './labels.ts';
@@ -14,9 +15,22 @@ const PRIMARY = `${BUTTON} ${BUTTON_LOOK.green}`;
 const PLAIN = `${BUTTON} ${BUTTON_LOOK.gray}`;
 const TEXT = 'm-0 text-left text-sm leading-5 text-slate-600';
 
-/** Conta do jogador: entrar com Google, situação do save na nuvem e a escolha entre dois progressos. */
+function SoundSwitch({ label, on, words, onToggle }: { label: string; on: boolean; /** Ligado e desligado. */ words: readonly [string, string]; onToggle: () => void }) {
+  return (
+    <button role="switch" aria-checked={on} onClick={onToggle} className="flex min-h-12 w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-800">
+      {label}
+      <span className="flex items-center gap-2" aria-hidden>
+        <span className="text-xs text-slate-600">{words[on ? 0 : 1]}</span>
+        <span className={`flex h-6 w-11 rounded-full p-0.5 ${on ? 'justify-end bg-emerald-600' : 'bg-slate-400'}`}><span className="size-5 rounded-full bg-white shadow" /></span>
+      </span>
+    </button>
+  );
+}
+
+/** Ajustes: sons, música e a conta do jogador. Entrar com Google, situação do save na nuvem e a escolha entre dois progressos. */
 export function AccountModal({ onClose, onToggleDev }: { onClose: () => void; /** Só com `npm run dev`. */ onToggleDev?: () => void }) {
   const { phase, user, message, lastSyncAt, prepare, signIn, signOut, sync, erase } = useAccountStore();
+  const { on, music, toggle } = useSoundStore();
   const now = useNow(true);
   const erasing = useConfirm(() => { void erase(); });
   useEffect(() => { void prepare(); }, [prepare]);
@@ -24,8 +38,14 @@ export function AccountModal({ onClose, onToggleDev }: { onClose: () => void; /*
     : phase === 'error' ? 'O save na nuvem falhou. O progresso está guardado neste aparelho.'
       : lastSyncAt ? `Salvo na nuvem ${now - lastSyncAt < 60_000 ? 'agora há pouco' : `há ${duration(now - lastSyncAt)}`}.` : '';
   return (
-    <Modal sheet="tall" theme="blue" icon="gear" title="CONTA" detail="" onClose={onClose}>
+    <Modal sheet="tall" theme="blue" icon="gear" title="AJUSTES" detail="" onClose={onClose}>
       <div className="grid gap-3">
+        {phase !== 'choice' && (
+          <>
+            <SoundSwitch label="Sons" on={on} words={['Ligados', 'Desligados']} onToggle={() => toggle('on')} />
+            <SoundSwitch label="Música" on={music} words={['Ligada', 'Desligada']} onToggle={() => toggle('music')} />
+          </>
+        )}
         {phase === 'choice' ? (
           <SaveChoice />
         ) : user ? (

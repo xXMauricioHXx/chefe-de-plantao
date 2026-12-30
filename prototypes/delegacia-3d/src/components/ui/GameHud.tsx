@@ -177,12 +177,11 @@ export interface GameHudProps {
   onOpenDaily: () => void;
   /** Painel em que a missão se cumpre. */
   onOpenMission: (mission: MissionConfig) => void;
-  /** Ausente = sem login nesta versão. */
-  onOpenAccount?: () => void;
+  onOpenSettings: () => void;
 }
 
 /** Interface do jogo nas bordas da tela. O centro fica livre para o mapa; Recepção, Fichamento e salas à venda abrem tocando nelas. */
-export function GameHud({ onOpenCalls, onOpenFleet, onOpenCases, onOpenWanted, onOpenStaff, onOpenGuide, onOpenDaily, onOpenMission, onOpenAccount }: GameHudProps) {
+export function GameHud({ onOpenCalls, onOpenFleet, onOpenCases, onOpenWanted, onOpenStaff, onOpenGuide, onOpenDaily, onOpenMission, onOpenSettings }: GameHudProps) {
   const money = useGameStore((s) => s.money);
   const gems = useGameStore((s) => s.gems);
   return (
@@ -194,8 +193,8 @@ export function GameHud({ onOpenCalls, onOpenFleet, onOpenCases, onOpenWanted, o
         </span>
         <span data-solid className={PILL}><GameIcon name="gem" label="Gemas" className={COIN} />{gems < 10_000 ? number(gems) : compactDollars(gems, 10_000).replace('$', '')}</span>
         {/* after: alvo de toque maior que o desenho. */}
-        {onOpenAccount && <button data-solid className={`${SURFACE} relative ml-auto grid size-9 min-h-0 shrink-0 place-items-center rounded-full p-0 text-base leading-none after:absolute after:-inset-1`}
-          aria-label="Conta" onClick={onOpenAccount}><GameIcon name="gear" className="size-6 brightness-150" /></button>}
+        <button data-solid className={`${SURFACE} relative ml-auto grid size-9 min-h-0 shrink-0 place-items-center rounded-full p-0 text-base leading-none after:absolute after:-inset-1`}
+          aria-label="Ajustes" onClick={onOpenSettings}><GameIcon name="gear" className="size-6 brightness-150" /></button>
       </header>
       <MissionStrip onOpen={onOpenMission} />
       <SideRail onOpenWanted={onOpenWanted} onOpenGuide={onOpenGuide} onOpenDaily={onOpenDaily} />
