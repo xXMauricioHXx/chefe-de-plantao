@@ -122,8 +122,6 @@ export const WANTED: readonly WantedConfig[] = [
 ];
 
 export const WANTED_RULES = {
-  /** Pistas que contam por dia. No primeiro dia de jogo não há limite. */
-  cluesPerDay: 3,
   energyCost: 25,
   /** Risco de a viatura ir para a oficina, antes da resistência dela. */
   wearRisk: { success: 0.25, failure: 0.6 },

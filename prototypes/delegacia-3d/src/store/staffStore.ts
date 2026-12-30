@@ -126,7 +126,9 @@ export function leadBuff(sectorId: SectorId): number {
 /** Força ganha em uma sessão de treino. */
 export const trainingGain = (id: string) => equipmentValue('punching_bag', 0) * (1 + passiveValue(id, 'training_bonus')) * (1 + leadBuff('gym'));
 export const trainingMinutes = () => equipmentValue('weights', 0);
-export const canTrainMore = (m: StaffMember) => m.trainedStrength < RARITIES[staffConfig(m.id).rarity].maxTrainedStrength;
+/** Força que o treino pode dar a este policial: o limite da raridade e o que os Sacos de pancada somam. */
+export const trainingLimit = (id: string) => RARITIES[staffConfig(id).rarity].maxTrainedStrength + equipmentBonus('punching_bag');
+export const canTrainMore = (m: StaffMember) => m.trainedStrength < trainingLimit(m.id);
 
 /** Quanto a pausa na Cozinha acelera a próxima tarefa da equipe: a média dos bônus. */
 export function teamBoost(officerIds: readonly string[]) {
@@ -216,8 +218,8 @@ export const useStaffStore = create<StaffState>()((set, get) => {
     if (m.status === 'resting') {
       patch([m.id], () => ({ ...free, energy: STAFF_RULES.maxEnergy, boost: m.assisted ? equipmentValue('pantry', 0) : 0 }));
     } else if (m.status === 'training') {
-      const limit = RARITIES[staffConfig(m.id).rarity].maxTrainedStrength;
-      const trainedStrength = Math.min(limit, m.trainedStrength + trainingGain(m.id));
+      // Nunca tira força: a sala pode ter saído com alguém acima do limite da raridade.
+      const trainedStrength = Math.max(m.trainedStrength, Math.min(trainingLimit(m.id), m.trainedStrength + trainingGain(m.id)));
       patch([m.id], () => ({ ...free, energy: tired(m, STAFF_RULES.trainingEnergy), trainedStrength }));
       useNoticeStore.getState().notify({
         icon: 'strength', title: 'Treino concluído', text: `${name}: +${(trainedStrength - m.trainedStrength).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} de força.`,
@@ -298,7 +300,7 @@ export const useStaffStore = create<StaffState>()((set, get) => {
       if (!hasRoom('gym')) return fail('Construa a Academia para treinar.');
       const reason = blocked(id, STAFF_RULES.trainingEnergy);
       if (reason) return fail(reason);
-      if (!canTrainMore(get().members[id])) return fail('Já chegou ao limite de treino da raridade.');
+      if (!canTrainMore(get().members[id])) return fail('Já chegou ao limite de treino.');
       patch([id], () => ({ status: 'training', busyUntil: now + minutes(trainingMinutes()), taskTime: minutes(trainingMinutes()) }));
       return OK;
     },

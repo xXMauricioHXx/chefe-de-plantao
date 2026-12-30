@@ -9,7 +9,7 @@ import { EQUIPMENT } from '../src/config/equipment.ts';
 import { SEIZED_ITEMS, SEIZED_KINDS, SEIZURE_RULES } from '../src/config/seizures.ts';
 import { ZONES, type SupportSlotId } from '../src/config/zones.ts';
 import { caseOf, clueChance, stepMinutes, successChance, useCaseStore } from '../src/store/caseStore.ts';
-import { attendantShare, callInterval, callMinutes, useDispatchStore } from '../src/store/dispatchStore.ts';
+import { attendantShare, callInterval, callMinutes, dispatchReward, useDispatchStore } from '../src/store/dispatchStore.ts';
 import { useGameStore } from '../src/store/gameStore.ts';
 import { hasRoom, useMapStore } from '../src/store/mapStore.ts';
 import { auctionQuote, seize, useSeizureStore } from '../src/store/seizureStore.ts';
@@ -89,6 +89,24 @@ test('mesmo com tudo no máximo, o atendente rende menos que despachar', () => {
   useStaffStore.setState((s) => ({ members: { ...s.members, xavier_falcao: { ...s.members.xavier_falcao, stars: 5 } } }));
   lead('radio_center');
   assert.ok(attendantShare() > 0.8 && attendantShare() < 1, String(attendantShare()));
+});
+
+test('o Console nos níveis 8 a 10 paga mais dinheiro só a quem despacha', () => {
+  const { money, reputation } = CALLS.phone_scam.reward;
+  const paid = [1, 7, 8, 9, 10].map((level) => {
+    open('radio_center', level);
+    const reward = dispatchReward('phone_scam', null);
+    assert.equal(reward.reputation, reputation);
+    return reward.money;
+  });
+  assert.deepEqual(paid, [1, 1, 1.05, 1.1, 1.15].map((f) => Math.round(money! * f)));
+  assert.equal(expire('phone_scam').earned, Math.round(money! * 0.82), 'o atendente fica nos 82%');
+
+  // O que a tela promete é o que cai na conta.
+  useDispatchStore.setState({ nextCallAt: Infinity, calls: [{ id: 'c', type: 'phone_scam', status: 'active', endsAt: NOW, vehicleId: null, officerIds: ['ana_prado'] }] });
+  const before = game().money;
+  useDispatchStore.getState().advanceDispatch(NOW, () => 0.99);
+  assert.equal(game().money - before, dispatchReward('phone_scam', null, ['ana_prado']).money);
 });
 
 test('linhas telefônicas e mapa da cidade encurtam a espera e o chamado', () => {

@@ -7,6 +7,20 @@
 
 ## 1. Quando cada chefão cai
 
+> **Mudou depois:** o limite de 3 pistas por dia saiu do jogo, e os níveis 8 a 10 dos equipamentos ficaram mais fortes. Vale esta tabela; as outras deste documento foram simuladas com o limite.
+
+| Capítulo | 1 h por dia, com limite | 1 h por dia, sem limite | 4 h por dia, com limite | 4 h por dia, sem limite |
+|---|---|---|---|---|
+| 1. Asfalto | dia 5 | dia 4 | dia 1 | dia 1 |
+| 2. Arte | dia 11 | dia 11 | dia 7 | dia 3 |
+| 3. Porto | dia 23 | dia 22 | dia 16 | dia 6 |
+| 4. Golpes | dia 38 | dia 36 | dia 25 | dia 13 |
+| 5. O Barão | dia 57 | dia 55 | dia 38 | dia 23 |
+
+São medianas de 150 partidas, em 4 visitas por dia. Sem o limite, quem joga 4 h chega a áreas novas antes de ter dinheiro para elas, e a última compra fica no dia 43.
+
+Tabela original, com o limite:
+
 | Capítulo | 1 h por dia, em 4 visitas | 1 h por dia, em 2 visitas | 4 h por dia, em 4 visitas |
 |---|---|---|---|
 | 1. Asfalto | dia 5 (4 a 6) | dia 5 (4 a 6) | dia 2 (1 a 3) |
@@ -57,7 +71,7 @@ A conta do nível do chefe não muda. Resultado: 250 de reputação passa de 20 
 
 | Regra | Hoje | Proposta |
 |---|---|---|
-| Pistas por dia | sem limite | até 3 (no dia 1, sem limite) |
+| Pistas por dia | sem limite | sem limite (o limite de 3 foi retirado) |
 | Pistas para fechar a história | 48 | 107 |
 | Intervalo entre casos novos | 6 min | 12 min |
 | Tempo de cada etapa | 2 a 6 min | 3 a 45 min, por capítulo; continua com o jogo fechado |
@@ -180,7 +194,38 @@ O nível 1 vem com a sala. Cada nível custa o anterior vezes o fator, arredonda
 |---|---|---|---|---|---|---|---|---|
 | Tempo | na hora | 10 min | 30 min | 1 h | 2 h | 4 h | 6 h | 8 h |
 
-**Força do efeito:** o nível 7 novo vale o mesmo que o nível 3 de hoje, e o 10 passa cerca de 25% disso. Quem já tem o nível 2 vai para o 4, e quem tem o 3 vai para o 7. Leitos, cadeiras da Cozinha e prateleiras ganham lugar só nos níveis 4 e 7; nos outros, melhora a rapidez ou o ganho.
+**Força do efeito:** o nível 7 novo vale o mesmo que o nível 3 de hoje, e os níveis 8 a 10 sobem mais ou menos o mesmo que os níveis 5 a 7 (tabela abaixo). Quem já tem o nível 2 vai para o 4, e quem tem o 3 vai para o 7. Leitos, cadeiras da Cozinha e prateleiras ganham lugar só nos níveis 4 e 7; nos outros, melhora a rapidez ou o ganho.
+
+### Efeito dos níveis 8 a 10
+
+O ganho entre o nível 7 e o 10 é dividido em partes iguais. Preços e tempos não mudaram.
+
+| Equipamento | O que melhora | Nível 7 | Nível 10 antes | Nível 10 agora |
+|---|---|---|---|---|
+| Bancada de café | gasto de energia | −25% | −31% | −40% |
+| Geladeiras e estoque | rapidez após a pausa | +15% | +19% | +30% |
+| Mesas e cadeiras | tempo de pausa | −12% | −21% | −35% |
+| Sacos de pancada | força por sessão | +2 | +2,5 | +3, e +3 no limite de treino |
+| Estação de musculação | duração da sessão | 60 s | 45 s | 30 s |
+| Esteiras | rapidez nas operações | +15% | +19% | +25% |
+| Bancada do armeiro | chance nas operações | +18% | +22,5% | +22,5% |
+| Armário de coletes | risco de ferimento | −70% | −80% | −90% |
+| Cofres de munição | falhas críticas | 10% | 5% | 0% |
+| Leitos médicos | tempo no leito | −12% | −21% | −35% |
+| Armário de medicamentos | tempo de cura | −60% | −70% | −75% |
+| Equipamento de diagnóstico | cura de ferimento leve | +30% | +38% | +45% |
+| Console de rádio | parte do atendente | 80% | 82% | 82%, e +15% de dinheiro ao despachar |
+| Linhas telefônicas | espera por chamado | −20% | −25% | −35% |
+| Mapa da cidade | tempo do chamado | −15% | −19% | −30% |
+| Prateleiras | valor do leilão | +4% | +7% | +15% |
+| Mesa de lacres | valor do leilão | +30% | +38% | +50% |
+| Cofre de provas | chance nos casos | +8% | +10% | +13% |
+| Fichas de suspeitos | chance ao interrogar | +12% | +15% | +18% |
+| Mesas de detetive | tempo de investigação | −20% | −25% | −33% |
+
+- **Limite de treino:** os Sacos de pancada somam +1, +2 e +3 ao limite de força treinada de cada policial nos níveis 8, 9 e 10.
+- **Bônus ao despachar:** o Console soma 5%, 10% e 15% ao dinheiro dos chamados que o jogador despacha. O atendente não recebe esse extra, para não render mais que jogar.
+- **Bancada do armeiro:** ficou em 22,5%. Ainda com o limite de 3 pistas por dia, com 25%, O Barão cairia no dia 56,3 (mediana, 1 h por dia); com 22,5%, cai por volta do dia 57. Antes desta mudança, era o dia 58.
 
 O **Laboratório** ainda não tem equipamentos, então fica fora desta tabela.
 

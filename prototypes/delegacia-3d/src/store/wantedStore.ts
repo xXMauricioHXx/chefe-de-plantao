@@ -12,7 +12,6 @@ import { minutes } from './debugStore.ts';
 import { hasFreeCar, useFleetStore, type FleetVehicle } from './fleetStore.ts';
 import { useGameStore } from './gameStore.ts';
 import { equipmentLevel, equipmentValue, hasRoom } from './mapStore.ts';
-import { dayOf } from './monetizationStore.ts';
 import { useNoticeStore } from './noticeStore.ts';
 import { useNpcStore } from './npcStore.ts';
 import { useRewardStore } from './rewardStore.ts';
@@ -39,18 +38,11 @@ export interface WantedData {
   records: Readonly<Record<string, WantedRecord>>;
   /** Pistas achadas quando ninguém precisava delas. Vão para o próximo procurado que aparecer. */
   spareClues: number;
-  /** Dia em que o jogo começou: nele as pistas não têm limite. Vazio até o relógio rodar. */
-  firstDay: string;
-  /** Pistas que já contaram no último dia em que houve alguma. */
-  clueDay: { day: string; found: number };
 }
 
-/** Em `firstDay`, para quem já jogava antes de haver limite. */
-export const NO_FIRST_DAY = '-';
-
 export interface WantedState extends WantedData {
-  /** Soma ao procurado da vez, até o limite do dia; o que passar do que ele pede fica guardado para o seguinte. `source` diz de onde veio. */
-  addClues: (amount: number, source?: string, now?: number) => void;
+  /** Soma ao procurado da vez; o que passar do que ele pede fica guardado para o seguinte. `source` diz de onde veio. */
+  addClues: (amount: number, source?: string) => void;
   startOperation: (id: string, vehicleId: string, officerIds: readonly string[], now?: number) => Result;
   /** Conclui operações vencidas e entrega as pistas guardadas. */
   advanceWanted: (now: number, random?: () => number) => void;
@@ -105,13 +97,6 @@ export function wantedToStart(records: Records) {
 const cluesMissing = ({ records, spareClues }: Pick<WantedData, 'records' | 'spareClues'>) =>
   WANTED.reduce((sum, w) => sum + (records[w.id].capturedAt === null ? Math.max(0, w.clues - records[w.id].clues) : 0), 0) - spareClues;
 export const needsClues = (data: Pick<WantedData, 'records' | 'spareClues'>) => cluesMissing(data) > 0;
-
-/** Pistas que ainda contam hoje. Infinito no primeiro dia de jogo. */
-export function cluesLeftToday({ firstDay, clueDay }: Pick<WantedData, 'firstDay' | 'clueDay'>, now: number) {
-  const day = dayOf(now);
-  if (firstDay === '' || firstDay === day) return Infinity;
-  return Math.max(0, WANTED_RULES.cluesPerDay - (clueDay.day === day ? clueDay.found : 0));
-}
 
 /** Tira as pistas de quem está solto e as guarda para o alvo da vez. */
 export const poolClues = (data: WantedData): WantedData => {
@@ -170,7 +155,6 @@ const zonesOpened = (from: Chapter, to: Chapter) => {
 
 const initial = (): WantedData => ({
   records: Object.fromEntries(WANTED.map((w) => [w.id, { clues: 0, stage: 0, running: null, capturedAt: null, report: null }])), spareClues: 0,
-  firstDay: '', clueDay: { day: '', found: 0 },
 });
 
 export const useWantedStore = create<WantedState>()((set, get) => {
@@ -237,18 +221,15 @@ export const useWantedStore = create<WantedState>()((set, get) => {
 
   return {
     ...initial(),
-    addClues: (amount, source = 'A equipe', now = Date.now()) => {
-      const counted = Math.min(amount, cluesLeftToday(get(), now), cluesMissing(get()));
+    addClues: (amount, source = 'A equipe') => {
+      const counted = Math.min(amount, cluesMissing(get()));
       if (counted <= 0) return;
-      const day = dayOf(now);
-      set(({ clueDay }) => ({ clueDay: { day, found: (clueDay.day === day ? clueDay.found : 0) + counted } }));
-      const today = cluesLeftToday(get(), now) === 0 ? ' Foi a última pista de hoje.' : '';
       const target = trackedWanted(get().records);
       const used = target ? Math.min(counted, target.clues - get().records[target.id].clues) : 0;
       if (target) {
         const clues = get().records[target.id].clues + used;
         patch(target.id, { clues });
-        if (clues < target.clues) notify({ icon: 'clue', title: `Pista: ${target.alias} (${clues}/${target.clues})`, text: `${source} revelou um rastro de ${target.name}.${today}` });
+        if (clues < target.clues) notify({ icon: 'clue', title: `Pista: ${target.alias} (${clues}/${target.clues})`, text: `${source} revelou um rastro de ${target.name}.` });
         else {
           notify({
             icon: 'siren', title: `${target.alias}: localizado!`,
@@ -259,7 +240,7 @@ export const useWantedStore = create<WantedState>()((set, get) => {
       const left = counted - used;
       if (left === 0) return;
       set((s) => ({ spareClues: s.spareClues + left }));
-      notify({ icon: 'clue', title: left > 1 ? `${left} pistas guardadas` : 'Pista guardada', text: `Vai para o próximo procurado.${today}` });
+      notify({ icon: 'clue', title: left > 1 ? `${left} pistas guardadas` : 'Pista guardada', text: 'Vai para o próximo procurado.' });
     },
     startOperation: (id, vehicleId, officerIds, now = Date.now()) => {
       const config = wantedConfig(id);
@@ -274,12 +255,10 @@ export const useWantedStore = create<WantedState>()((set, get) => {
       return OK;
     },
     advanceWanted: (now, random = Math.random) => {
-      if (get().firstDay === '') set({ firstDay: dayOf(now) });
       for (const config of WANTED) {
         const { running } = get().records[config.id];
         if (running && running.endsAt <= now) finish(config, running, random);
       }
-      // As guardadas já contaram no dia em que foram achadas.
       const { spareClues, records } = get();
       const target = trackedWanted(records);
       if (spareClues === 0 || !target) return;
@@ -290,8 +269,8 @@ export const useWantedStore = create<WantedState>()((set, get) => {
       notify({ icon: 'clue', title: `${target.alias} (${clues + used}/${target.clues} pistas)`, text: 'As pistas guardadas levaram até aqui.' });
     },
     resetWanted: (data) => {
-      const { records, spareClues, firstDay, clueDay } = data ?? initial();
-      set({ records, spareClues, firstDay, clueDay });
+      const { records, spareClues } = data ?? initial();
+      set({ records, spareClues });
     },
   };
 });

@@ -8,7 +8,7 @@ import {
 } from '../../config/staff.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import {
-  evolutionBlock, evolutionQuote, hasSpecialLook, hireCost, newMember, readyToEvolve, staffConfig, strengthOf, useStaffStore, type StaffMember,
+  evolutionBlock, evolutionQuote, hasSpecialLook, hireCost, newMember, readyToEvolve, staffConfig, strengthOf, trainingLimit, useStaffStore, type StaffMember,
 } from '../../store/staffStore.ts';
 import { ActionButton } from './ActionButton.tsx';
 import { Balances } from './Balances.tsx';
@@ -181,7 +181,7 @@ function Profile({ id }: { id: string }) {
   const member = useStaffStore((s) => s.members[id]);
   const now = useNow(true);
   const { name, rarity, role, passives } = staffConfig(id);
-  const { color, name: rarityName, maxTrainedStrength } = RARITIES[rarity];
+  const { color, name: rarityName } = RARITIES[rarity];
   return (
     <div className="staff-file grid gap-3">
       <section className={`${SHEET} flex gap-3 border-l-[6px] ${RARITY_EDGE[rarity]} ${hasSpecialLook(member) ? 'shadow-[0_0_0_2px_#ffd24a]' : ''}`}>
@@ -200,7 +200,7 @@ function Profile({ id }: { id: string }) {
           <strong className="text-[17px] leading-5 font-extrabold">{name}</strong>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="rounded bg-stone-200 px-2 py-0.5 font-bold">{STAFF_ROLE[role]}</span><StarRow stars={member.stars} /></span>
           <EnergyBar energy={member.energy} track="flex-1" total />
-          <span><InlineIcon name="strength" />Força: <strong>{decimal(strengthOf(member))}</strong> (treino {decimal(member.trainedStrength)}/{maxTrainedStrength})</span>
+          <span><InlineIcon name="strength" />Força: <strong>{decimal(strengthOf(member))}</strong> (treino {decimal(member.trainedStrength)}/{trainingLimit(id)})</span>
           <span><InlineIcon name="target" />Ideal em: {idealTasks(role)}</span>
           {passives.map((p) => (
             <span key={p} className="rounded-lg border border-amber-300 bg-amber-100 px-2.5 py-1.5 text-amber-900"><strong className="block">{PASSIVES[p].name}</strong>{PASSIVES[p].description}</span>

@@ -7,7 +7,7 @@ import { fail, OK, type Result } from '../systems/result.ts';
 import { minutes } from './debugStore.ts';
 import { hasFreeCar, useFleetStore, vehicleName } from './fleetStore.ts';
 import { useGameStore } from './gameStore.ts';
-import { equipmentValue } from './mapStore.ts';
+import { equipmentBonus, equipmentValue } from './mapStore.ts';
 import { useNoticeStore } from './noticeStore.ts';
 import { seize } from './seizureStore.ts';
 import { leadBuff, staffConfig, teamBoost, useStaffStore } from './staffStore.ts';
@@ -75,6 +75,13 @@ export function withBonus(reward: Reward, vehicleId: string | null, task: Vehicl
   const bonus = 1 + ((vehicle && VEHICLES[vehicle.category].equipmentBonus[task]) ?? 0);
   const scale = moneyScale(useGameStore.getState().receptionLevel);
   return Object.fromEntries(Object.entries(reward).map(([key, value]) => [key, Math.round(value * bonus * team * (key === 'money' ? scale : 1))]));
+}
+
+/** O que um chamado paga a quem o despacha: o Console de rádio soma dinheiro nos níveis altos. O atendente não recebe esse extra. */
+export function dispatchReward(type: CallType, vehicleId: string | null, officerIds: readonly string[] = []): Reward {
+  const { reward, task } = CALLS[type];
+  const paid = withBonus(reward, vehicleId, 'on_call', officerIds.length > 0 ? rewardFactor(officerIds, task) : 1);
+  return paid.money ? { ...paid, money: Math.round(paid.money * (1 + equipmentBonus('radio_console'))) } : paid;
 }
 
 /**
@@ -150,7 +157,7 @@ export const useDispatchStore = create<DispatchState>()((set, get) => {
     const team = names(patrol.officerIds);
     const ending = { tired: `${team}: fim da patrulha por cansaço.`, broken: 'A viatura foi para a oficina e a patrulha terminou.', hurt: 'A patrulha terminou.' };
     notify({ icon: end === 'broken' ? 'workshop' : 'car_patrol', title: vehicle, text: `${end ? ending[end] : 'Ciclo de patrulha concluído.'}${hurt} ${tokenText(tokens)}.`, reward: total });
-    if (clues > 0) useWantedStore.getState().addClues(clues, `Patrulha (${team})`, now);
+    if (clues > 0) useWantedStore.getState().addClues(clues, `Patrulha (${team})`);
     if (end) {
       endPatrol(patrol, patrol.endsAt, end === 'broken');
       useStaffStore.getState().restTired(patrol.officerIds, patrol.endsAt);
@@ -171,7 +178,7 @@ export const useDispatchStore = create<DispatchState>()((set, get) => {
 
   const finishCall = (call: Call, random: () => number) => {
     const config = CALLS[call.type];
-    const reward = withBonus(config.reward, call.vehicleId, 'on_call', rewardFactor(call.officerIds, config.task));
+    const reward = dispatchReward(call.type, call.vehicleId, call.officerIds);
     const tokens = callTokens(call.type);
     useGameStore.getState().credit(reward);
     useGameStore.getState().tally({ calls: 1, earned: reward.money ?? 0 });

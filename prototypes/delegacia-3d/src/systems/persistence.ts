@@ -36,7 +36,7 @@ export function snapshot(): SaveData {
   const { vehicles, nextVehicle, extraBays } = useFleetStore.getState();
   const { patrols, calls, nextCallAt, nextId, recentCalls } = useDispatchStore.getState();
   const { records, nextCaseAt, tierSeen, clueDue } = useCaseStore.getState();
-  const { records: wantedRecords, spareClues, firstDay, clueDay } = useWantedStore.getState();
+  const { records: wantedRecords, spareClues } = useWantedStore.getState();
   const { items, nextId: nextItem } = useSeizureStore.getState();
   const { day, used } = useMonetizationStore.getState();
   const { day: dailyDay, tasks, totals, week } = useDailyStore.getState();
@@ -51,7 +51,7 @@ export function snapshot(): SaveData {
     missions: { activeMissions, completed, rounds },
     staff: { members, wildcardTokens }, fleet: { vehicles, nextVehicle, extraBays },
     dispatch: { patrols, calls, nextCallAt, nextId, recentCalls }, cases: { records, nextCaseAt, tierSeen, clueDue },
-    wanted: { records: wantedRecords, spareClues, firstDay, clueDay }, seizures: { items, nextId: nextItem }, ads: { day, used },
+    wanted: { records: wantedRecords, spareClues }, seizures: { items, nextId: nextItem }, ads: { day, used },
     daily: { day: dailyDay, tasks, totals, week },
     offline: { money: offlineMoney, ms },
     tutorial: { completedStepIds, tutorialEnabled },

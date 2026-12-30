@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { Reward } from '../../config/calls.ts';
 import { tokenText } from '../../store/dispatchStore.ts';
 import { clueChance, useCaseStore } from '../../store/caseStore.ts';
-import { cluesLeftToday, needsClues, useWantedStore } from '../../store/wantedStore.ts';
+import { needsClues, useWantedStore } from '../../store/wantedStore.ts';
 import { InlineIcon } from './GameIcon.tsx';
 import { dollars } from './labels.ts';
 
@@ -21,7 +21,6 @@ export function CluePill() {
   const due = useCaseStore((s) => s.clueDue);
   const chance = `${Math.round(clueChance() * 100)}%`;
   if (!needsClues(wanted)) return null;
-  if (cluesLeftToday(wanted, Date.now()) === 0) return <Pill color="bg-slate-200 text-slate-800" label="As pistas de Procurado de hoje acabaram"><InlineIcon name="clue" />Pista só amanhã</Pill>;
   return <Pill color="bg-amber-100 text-amber-900" label={due ? 'Pista de Procurado garantida' : `${chance} de chance de pista de Procurado`}><InlineIcon name="clue" />{due ? '+1 Pista' : `+${chance} Pista`}</Pill>;
 }
 

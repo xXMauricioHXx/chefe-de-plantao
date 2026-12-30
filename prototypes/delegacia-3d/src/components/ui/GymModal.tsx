@@ -1,16 +1,15 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-import { RARITIES, STAFF_RULES } from '../../config/staff.ts';
+import { STAFF_RULES } from '../../config/staff.ts';
 import { equipmentValue } from '../../store/mapStore.ts';
-import { canTrainMore, leadBuff, staffConfig, strengthOf, trainingGain, trainingMinutes, useStaffStore, type StaffMember } from '../../store/staffStore.ts';
+import { canTrainMore, leadBuff, staffConfig, strengthOf, trainingGain, trainingLimit, trainingMinutes, useStaffStore, type StaffMember } from '../../store/staffStore.ts';
 import { EquipmentPanel } from './EquipmentPanel.tsx';
 import { decimal, finePercent } from './labels.ts';
 import { SHEET_HEADING, type RoomModalProps } from './RoomSheet.tsx';
 import { Occupants, StaffRows } from './RoomStaff.tsx';
 import { countdown, useNow } from './useNow.ts';
 
-const limitOf = (m: StaffMember) => RARITIES[staffConfig(m.id).rarity].maxTrainedStrength;
-/** O que esta sessão ainda pode dar: o treino para no limite da raridade. */
-const gain = (m: StaffMember) => `+${decimal(Math.min(trainingGain(m.id), limitOf(m) - m.trainedStrength))}`;
+/** O que esta sessão ainda pode dar: o treino para no limite. */
+const gain = (m: StaffMember) => `+${decimal(Math.min(trainingGain(m.id), trainingLimit(m.id) - m.trainedStrength))}`;
 
 /** Academia: equipamentos na grade; quem está treinando e quem pode treinar na aba de treino. */
 export function GymModal(props: RoomModalProps) {
@@ -42,9 +41,9 @@ export function GymModal(props: RoomModalProps) {
             <section>
               <h3 className={SHEET_HEADING}>Escolha quem treina</h3>
               <StaffRows members={idle.filter(canTrainMore)} empty="Nenhum policial livre pode treinar agora." action="Treinar" time={countdown(trainingMinutes() * 60_000, 0)}
-                detail={(m) => `Força ${decimal(strengthOf(m))} (${gain(m)}) · Treino ${decimal(m.trainedStrength)}/${limitOf(m)}`}
+                detail={(m) => `Força ${decimal(strengthOf(m))} (${gain(m)}) · Treino ${decimal(m.trainedStrength)}/${trainingLimit(m.id)}`}
                 blocked={(m) => (m.energy < STAFF_RULES.trainingEnergy ? `Precisa de ${STAFF_RULES.trainingEnergy} de energia` : null)} onAction={(m) => train(m.id)} />
-              {full.length > 0 && <p className="m-0 mt-2 text-left text-[11px] leading-4 text-slate-600">No limite da raridade: {full.map((m) => staffConfig(m.id).name).join(', ')}.</p>}
+              {full.length > 0 && <p className="m-0 mt-2 text-left text-[11px] leading-4 text-slate-600">No limite de treino: {full.map((m) => staffConfig(m.id).name).join(', ')}.</p>}
             </section>
           </div>
         ),

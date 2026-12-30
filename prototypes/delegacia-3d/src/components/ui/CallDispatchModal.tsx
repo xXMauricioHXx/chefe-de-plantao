@@ -2,7 +2,7 @@
 import { BUTTON_LOOK } from './buttonLook.ts';
 import { useState, type ReactNode } from 'react';
 import { CALLS, type CallConfig, type CallType } from '../../config/calls.ts';
-import { attendantTakes, callMinutes, callTokens, useDispatchStore, withBonus, type Call } from '../../store/dispatchStore.ts';
+import { attendantTakes, callMinutes, callTokens, dispatchReward, useDispatchStore, type Call } from '../../store/dispatchStore.ts';
 import { hasFreeCar, useFleetStore, type FleetVehicle } from '../../store/fleetStore.ts';
 import { availableStaff, useStaffStore } from '../../store/staffStore.ts';
 import { suggestTeams } from '../../systems/suggestTeams.ts';
@@ -11,7 +11,7 @@ import { CALL_LOOK, plural } from './labels.ts';
 import { Modal } from './Modal.tsx';
 import { Gains, Pill, PILL_SIZE } from './Pills.tsx';
 import { TeamOptions, useTeams } from './TeamOptions.tsx';
-import { rewardFactor, teamRisk } from '../../store/team.ts';
+import { teamRisk } from '../../store/team.ts';
 import { TeamPicker } from './TeamPicker.tsx';
 import { countdown, useNow } from './useNow.ts';
 
@@ -78,7 +78,7 @@ function CallList({ onPick }: { onPick: (id: string) => void }) {
                 <CallSummary type={type}
                   time={<TimeLeft ms={endsAt - now} color={hurry ? 'bg-red-100 text-red-700' : 'bg-slate-200 text-slate-700'} />}
                   needs={<><Needs {...CALLS[type]} />{attended && <Pill color="bg-cyan-100 text-cyan-900"><InlineIcon name="room_radio" />Atendente assume no fim</Pill>}</>}
-                  gains={<Gains reward={withBonus(CALLS[type].reward, null, 'on_call')} tokens={callTokens(type)} each={each(type)} />}
+                  gains={<Gains reward={dispatchReward(type, null)} tokens={callTokens(type)} each={each(type)} />}
                   action={<span className="shrink-0 rounded-lg bg-[#1E4E8C] px-2 py-1.5 text-[11px] leading-4 font-bold text-white shadow-sm min-[380px]:px-2.5 min-[380px]:text-xs">Despachar</span>} />
               </button>
             </li>
@@ -165,7 +165,7 @@ function CallDetail({ call, onBack, onClose }: { call: Call; onBack: () => void;
         {/* As fichas são iguais em todas as equipes: ficam aqui, fora dos cartões. */}
         {!picking && <Gains reward={{}} tokens={callTokens(call.type)} each={officers > 1 ? '/policial' : ''} />}
         {picking && <>
-          <Gains reward={withBonus(config.reward, vehicleId, 'on_call', rewardFactor(officerIds, config.task))} tokens={callTokens(call.type)} each={officers > 1 ? '/policial' : ''} />
+          <Gains reward={dispatchReward(call.type, vehicleId, officerIds)} tokens={callTokens(call.type)} each={officers > 1 ? '/policial' : ''} />
           <Pill color={plain}><InlineIcon name="time" />{duration(callMinutes(call.type, vehicleId, officerIds))}</Pill>
         </>}
         {attendantTakes(call.type) ? <Pill color="bg-cyan-100 text-cyan-900"><InlineIcon name="room_radio" />Atendente assume em {countdown(call.endsAt, now)}</Pill>
@@ -178,7 +178,7 @@ function CallDetail({ call, onBack, onClose }: { call: Call; onBack: () => void;
         <TeamOptions teams={teams} task={config.task} action="DESPACHAR" tutorialId="call-send" onSend={send}
           riskOf={(t) => teamRisk(t.officerIds, config.task)}
           facts={(t) => <>
-            <Gains reward={withBonus(config.reward, t.vehicleId, 'on_call', rewardFactor(t.officerIds, config.task))} tokens={0} each="" />
+            <Gains reward={dispatchReward(call.type, t.vehicleId, t.officerIds)} tokens={0} each="" />
             <Pill color={plain}><InlineIcon name="time" />{duration(callMinutes(call.type, t.vehicleId, t.officerIds))}</Pill>
           </>} />
         <button className={`mt-3 mb-1 h-11 w-full text-sm font-bold ${BUTTON_LOOK.gray}`} onClick={() => swap(true)}>Montar equipe</button>

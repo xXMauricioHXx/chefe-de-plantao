@@ -9,7 +9,7 @@ import { stepMinutes, successChance, useCaseStore } from '../src/store/caseStore
 import { callMinutes, useDispatchStore } from '../src/store/dispatchStore.ts';
 import { useGameStore } from '../src/store/gameStore.ts';
 import { equipmentLevel, equipmentValue, useMapStore } from '../src/store/mapStore.ts';
-import { bedMinutes, energyUse, staffProgress, useStaffStore } from '../src/store/staffStore.ts';
+import { bedMinutes, canTrainMore, energyUse, staffProgress, trainingLimit, useStaffStore } from '../src/store/staffStore.ts';
 import { demolishRoom, finishUpgradeWithGems, nextUpgrade, refundOf, runningUpgrade, upgradeEquipment } from '../src/systems/construction.ts';
 import { applySave, snapshot } from '../src/systems/persistence.ts';
 import { parseSave } from '../src/systems/saveFormat.ts';
@@ -105,6 +105,31 @@ test('leitos, cadeiras e prateleiras: nos níveis sem lugar novo, melhora outra 
   const slow = bedMinutes('severe');
   build('infirmary', { beds: 1 });
   assert.ok(slow < bedMinutes('severe'));
+});
+
+test('efeitos do nível 10', () => {
+  const top = Object.fromEntries(EQUIPMENT_IDS.map((id) => [id, EQUIPMENT[id].bonus?.values[9] ?? EQUIPMENT[id].values[9]]));
+  assert.deepEqual(top, {
+    coffee: 0.6, pantry: 0.3, tables: 0.35, punching_bag: 3, weights: 0.5, treadmill: 0.25,
+    workbench: 0.225, vests: 0.1, ammo_safe: 0, research: 10, beds: 0.35, medicine: 0.25, diagnosis: 0.55,
+    radio_console: 0.15, phone_lines: 0.35, city_map: 0.3, shelves: 0.15, seal_desk: 0.5, evidence_locker: 0.13,
+    clue_board: 0.9, profiles: 0.18, detective_desks: 0.33,
+  });
+  assert.deepEqual([EQUIPMENT.punching_bag.values[9], EQUIPMENT.radio_console.values[9]], [3, 0.82]);
+});
+
+test('Sacos de pancada nos níveis 8 a 10 aumentam o limite de treino; sem a sala, ninguém perde força', () => {
+  const limits = [1, 7, 8, 9, 10].map((level) => { build('gym', { punching_bag: level, weights: 10 }); return trainingLimit('ana_prado'); });
+  assert.deepEqual(limits.map((l) => l - limits[0]), [0, 0, 1, 2, 3]);
+  const setTrained = (trainedStrength: number) => useStaffStore.setState((s) => ({ members: { ...s.members, ana_prado: { ...s.members.ana_prado, trainedStrength, energy: 100 } } }));
+  setTrained(limits[0]);
+  assert.ok(canTrainMore(member('ana_prado')) && staff().train('ana_prado', NOW).ok);
+  staff().advanceStaff(NOW + MIN);
+  assert.equal(member('ana_prado').trainedStrength, limits[4]);
+  assert.equal(staff().train('ana_prado', NOW).ok, false);
+  build('gym', { punching_bag: 7 });
+  assert.equal(canTrainMore(member('ana_prado')), false);
+  assert.equal(member('ana_prado').trainedStrength, limits[4]);
 });
 
 test('armas e coletes não passam do nível da pesquisa', () => {

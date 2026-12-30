@@ -13,7 +13,8 @@ import { useNoticeStore } from '../src/store/noticeStore.ts';
 import { useNpcStore } from '../src/store/npcStore.ts';
 import { useRewardStore } from '../src/store/rewardStore.ts';
 import { newMember, staffConfig, useStaffStore, type StaffMember } from '../src/store/staffStore.ts';
-import { calculateOperationOdds, cluesLeftToday, currentWanted, isRevealed, trackedWanted, useWantedStore, wantedConfig, wantedStatus, wantedToStart } from '../src/store/wantedStore.ts';
+import { dayOf } from '../src/store/monetizationStore.ts';
+import { calculateOperationOdds, currentWanted, isRevealed, trackedWanted, useWantedStore, wantedConfig, wantedStatus, wantedToStart } from '../src/store/wantedStore.ts';
 import { advanceAll } from '../src/systems/gameClock.ts';
 import { applySave, snapshot } from '../src/systems/persistence.ts';
 import { parseSave } from '../src/systems/saveFormat.ts';
@@ -57,7 +58,7 @@ test('lista: três por quadrilha, na ordem da história; gemas só nos chefões 
 
 test('pistas vão para o procurado da vez; o que sobra espera a captura dele e passa ao seguinte', () => {
   assert.deepEqual([status(FIRST.id), status(SECOND.id)], ['tracking', 'locked']);
-  wanted().addClues(3, 'Ana', NOW);
+  wanted().addClues(3, 'Ana');
   assert.deepEqual([status(FIRST.id), wanted().records[SECOND.id].clues, wanted().spareClues, trackedWanted(wanted().records)], ['ready', 0, 1, undefined]);
   assert.deepEqual(useNoticeStore.getState().notices.map((n) => n.title), ['Duas Rodas: localizado!', 'Pista guardada']);
   assert.ok(wanted().startOperation(FIRST.id, 'vehicle_1', TEAM, NOW).ok);
@@ -76,26 +77,14 @@ test('o comparsa só é revelado pela primeira pista; quem é preso entrega o se
   assert.ok(!known().includes('lola_cartas'), 'o comparsa da quadrilha seguinte ainda é segredo');
 });
 
-test('limite de pistas por dia: não vale no primeiro dia nem trava o seguinte, e quem veio de save antigo já começa com ele', () => {
-  const DAY = 24 * 60 * MIN;
-  wanted().advanceWanted(NOW);
-  wanted().addClues(5, 'Ana', NOW);
-  assert.deepEqual([wanted().records[FIRST.id].clues + wanted().spareClues, cluesLeftToday(wanted(), NOW)], [5, Infinity]);
-  wanted().addClues(2, 'Ana', NOW + DAY);
-  assert.equal(cluesLeftToday(wanted(), NOW + DAY), 1);
-  wanted().addClues(4, 'Ana', NOW + DAY);
-  wanted().addClues(1, 'Ana', NOW + DAY);
-  assert.deepEqual([wanted().records[FIRST.id].clues + wanted().spareClues, cluesLeftToday(wanted(), NOW + DAY)], [5 + WANTED_RULES.cluesPerDay, 0]);
-  const saved = JSON.stringify(snapshot());
-  applySave(null);
-  applySave(parseSave(saved));
-  assert.deepEqual([cluesLeftToday(wanted(), NOW + DAY), cluesLeftToday(wanted(), NOW + 2 * DAY)], [0, WANTED_RULES.cluesPerDay]);
-  const old = JSON.parse(saved);
-  old.version = 5;
-  delete old.wanted.firstDay;
-  delete old.wanted.clueDay;
-  applySave(parseSave(JSON.stringify(old)));
-  assert.equal(cluesLeftToday(wanted(), NOW), WANTED_RULES.cluesPerDay);
+test('não há limite de pistas por dia, nem para um save do tempo em que havia', () => {
+  wanted().addClues(4);
+  const saved = JSON.parse(JSON.stringify(snapshot()));
+  saved.wanted.firstDay = '-';
+  saved.wanted.clueDay = { day: dayOf(NOW), found: 3 };
+  applySave(parseSave(JSON.stringify(saved)));
+  wanted().addClues(6);
+  assert.equal(wanted().records[FIRST.id].clues + wanted().spareClues, 10);
 });
 
 test('chefão: três etapas, cada uma com a sua equipe; falhar custa pistas, mas não desfaz as etapas vencidas; a queda abre o capítulo', () => {
@@ -273,7 +262,7 @@ test('coletes do Arsenal e Imbatível evitam ferimentos', () => {
 
 test('save: operação em andamento volta, conclui com o jogo fechado e saves antigos trazem as pistas', () => {
   launch();
-  wanted().addClues(1, 'Ana', NOW);
+  wanted().addClues(1, 'Ana');
   const text = JSON.stringify(snapshot());
   const before = wanted().records;
   applySave(null);

@@ -28,7 +28,7 @@ import { newMember, type StaffMember, type StaffState } from '../store/staffStor
 import type { SeizureData } from '../store/seizureStore.ts';
 import type { CaseTotals, DailyData, DailyTask } from '../store/dailyStore.ts';
 import type { TutorialData } from '../store/tutorialStore.ts';
-import { NO_FIRST_DAY, poolClues, type WantedData, type WantedRecord } from '../store/wantedStore.ts';
+import { poolClues, type WantedData, type WantedRecord } from '../store/wantedStore.ts';
 
 export const SAVE_VERSION = 6;
 
@@ -243,8 +243,7 @@ function readWanted(d: Raw): SaveData['wanted'] {
       capturedAt: isAmount(r.capturedAt) ? r.capturedAt : null, report: isText(r.report) ? r.report : null,
     }];
   }));
-  const day = isObject(raw.clueDay) && isText(raw.clueDay.day) && isCount(raw.clueDay.found) ? { day: raw.clueDay.day, found: raw.clueDay.found } : { day: '', found: 0 };
-  const data = { records, spareClues: isCount(spare) ? spare : 0, firstDay: isText(raw.firstDay) ? raw.firstDay : NO_FIRST_DAY, clueDay: day };
+  const data = { records, spareClues: isCount(spare) ? spare : 0 };
   // Até o formato 5, a ordem era outra: as pistas de quem ainda está solto vão para quem é investigado agora.
   return before(d.version, 6) ? poolClues(data) : data;
 }

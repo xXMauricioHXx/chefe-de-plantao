@@ -7,7 +7,7 @@ import { useGameStore } from '../../store/gameStore.ts';
 import { useMapStore } from '../../store/mapStore.ts';
 import { useStaffStore } from '../../store/staffStore.ts';
 import { teamRisk } from '../../store/team.ts';
-import { cluesLeftToday, currentOdds, currentWanted, isRevealed, needsClues, operationMinutes, stageOf, useWantedStore, wantedConfig, wantedReward, wantedStatus, type WantedStatus } from '../../store/wantedStore.ts';
+import { currentOdds, currentWanted, isRevealed, needsClues, operationMinutes, stageOf, useWantedStore, wantedConfig, wantedReward, wantedStatus, type WantedStatus } from '../../store/wantedStore.ts';
 import { suggestWantedTeams } from '../../systems/suggestTeams.ts';
 import { BUTTON_LOOK } from './buttonLook.ts';
 import { GameIcon, InlineIcon } from './GameIcon.tsx';
@@ -155,14 +155,12 @@ export function WantedList({ onStart }: { onStart: (id: string) => void }) {
   const target = currentWanted(wanted.records);
   const down = (chapter: Chapter) => WANTED.every((w) => w.chapter !== chapter || wanted.records[w.id].capturedAt !== null);
   const order = [...CHAPTER_IDS.filter((c) => !down(c)), ...CHAPTER_IDS.filter(down)];
-  const left = cluesLeftToday(wanted, Date.now());
   return (
     <>
       <p className="note">Casos e patrulhas dão pistas. Cada preso entrega o próximo, até o chefão.</p>
-      {needsClues(wanted) && (
-        <p className="m-0! mb-2! flex justify-between gap-2 rounded bg-white px-2 py-1.5 text-xs! leading-4 font-bold text-[#22303f]">
-          <span><InlineIcon name="clue" />{left === Infinity ? 'Pistas sem limite hoje' : left > 0 ? `Pistas de hoje: ${WANTED_RULES.cluesPerDay - left}/${WANTED_RULES.cluesPerDay}` : 'Pistas de hoje: todas achadas. Amanhã há mais.'}</span>
-          {wanted.spareClues > 0 && <span>Guardadas: {wanted.spareClues}</span>}
+      {needsClues(wanted) && wanted.spareClues > 0 && (
+        <p className="m-0! mb-2! rounded bg-white px-2 py-1.5 text-xs! leading-4 font-bold text-[#22303f]">
+          <InlineIcon name="clue" />Pistas guardadas: {wanted.spareClues}
         </p>
       )}
       <div className="grid gap-2">{order.map((c) => <Gang key={c} chapter={c} target={target} onStart={onStart} />)}</div>

@@ -16,7 +16,7 @@ import { useRewardStore } from './rewardStore.ts';
 import { seize } from './seizureStore.ts';
 import { availableStaff, leadBuff, passiveValue, teamBoost, useStaffStore } from './staffStore.ts';
 import { failureRisk, hurtText, injureTeam, injuryRisk, investigationFactor, reserveTeam, strengthOfTeam, teamRisk } from './team.ts';
-import { cluesLeftToday, needsClues, useWantedStore } from './wantedStore.ts';
+import { needsClues, useWantedStore } from './wantedStore.ts';
 
 export type CaseStatus = 'new' | 'accepted' | 'in_progress' | 'completed' | 'failed' | 'rejected' | 'expired';
 
@@ -259,7 +259,7 @@ export const useCaseStore = create<CaseState>()((set, get) => {
     return OK;
   };
 
-  const finishStep = (record: CaseRecord, random: () => number, now: number) => {
+  const finishStep = (record: CaseRecord, random: () => number) => {
     const { steps, tier, reward, tokens, title } = caseOf(record);
     const step = steps[record.step];
     const { endsAt, officerIds, vehicleId } = record.running!;
@@ -293,14 +293,12 @@ export const useCaseStore = create<CaseState>()((set, get) => {
     useGameStore.getState().tally({ earned: reward.money });
     officerIds.forEach((id) => staff.addTokens(id, tokens));
     update(record.id, { status: 'completed', running: null, clues }, endsAt, `Caso concluído.${hurt}`);
-    // Sem procurado à espera de pistas, ou com o limite do dia atingido, o sorteio nem acontece e a garantia fica para depois.
-    const wanted = useWantedStore.getState();
-    const missing = needsClues(wanted);
-    const useful = missing && cluesLeftToday(wanted, now) > 0;
+    // Sem procurado à espera de pistas, o sorteio nem acontece e a garantia fica para depois.
+    const useful = needsClues(useWantedStore.getState());
     const found = useful && (get().clueDue || random() < clueChance());
     if (useful) set({ clueDue: !found });
     const seized = seize(tier, reward.money, title);
-    const miss = useful && !found ? ' Sem pista de Procurado: o próximo caso resolvido traz uma.' : missing && !useful ? ' As pistas de hoje acabaram: amanhã há mais.' : '';
+    const miss = useful && !found ? ' Sem pista de Procurado: o próximo caso resolvido traz uma.' : '';
     useRewardStore.getState().showReward({
       icon: 'success', title: 'CASO CONCLUÍDO', subtitle: title,
       items: [
@@ -310,7 +308,7 @@ export const useCaseStore = create<CaseState>()((set, get) => {
       ],
       notes: `${hurt}${seized.item ? '' : seized.text}${miss}`.trim(),
     });
-    if (found) wanted.addClues(1, `O caso "${title}"`, now);
+    if (found) useWantedStore.getState().addClues(1, `O caso "${title}"`);
   };
 
   return {
@@ -357,7 +355,7 @@ export const useCaseStore = create<CaseState>()((set, get) => {
     },
     advanceCases: (now, random = Math.random) => {
       for (const record of get().records) {
-        if (record.running && record.running.endsAt <= now) finishStep(record, random, now);
+        if (record.running && record.running.endsAt <= now) finishStep(record, random);
         else if (record.status === 'new' && record.decideBy !== null && record.decideBy <= now) {
           update(record.id, { status: 'expired' }, record.decideBy, 'O prazo para responder acabou.');
         }
