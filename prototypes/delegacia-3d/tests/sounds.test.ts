@@ -71,6 +71,7 @@ test('obra pronta e dinheiro de quando o jogo estava fechado', () => {
 test('prêmio, chefão e falha; fechar a tela de prêmio soa como moedas', () => {
   const boss = WANTED.find((w) => w.role === 'boss')!;
   assert.equal(after(() => reward('success')), 'success');
+  assert.equal(after(() => reward('trophy'), true, ['tap']), 'mission');
   assert.equal(after(() => reward(`wanted_${WANTED[0].id}`)), 'caught');
   assert.equal(after(() => reward(`wanted_${boss.id}`)), 'boss');
   assert.equal(after(() => useRewardStore.getState().dismissReward(useRewardStore.getState().rewards[0].id), true, ['tap']), 'coins');

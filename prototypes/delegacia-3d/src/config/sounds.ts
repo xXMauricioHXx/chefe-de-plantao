@@ -8,6 +8,8 @@ export const SOUNDS = {
   // Prisão, de chefão ou não: a porta da cela bate.
   boss: [part('door-slam', 0, 0.5)],
   caught: [part('door-slam', 0, 0.5)],
+  // Missão com tela de prêmio, do topo ou do dia. Caso concluído é o de baixo.
+  mission: [part('mission-complete', 0, 0.4)],
   success: [part('success', 0, 0.4)],
   fail: [part('error', 0, 0.45)],
   phone: [part('old-phone', 0, 0.35)],

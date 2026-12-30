@@ -1,6 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { useEffect } from 'react';
 import { SOUND_GATHER_MS, type SoundId } from '../../config/sounds.ts';
+import { useRewardStore } from '../../store/rewardStore.ts';
 import { useSoundStore } from '../../store/soundStore.ts';
 import { hearing, onGameChange, soundFor } from '../../systems/soundEvents.ts';
 import { useDialogs } from './dialogStack.ts';
@@ -55,7 +56,8 @@ export function useSounds() {
         if (s.open.length <= old.open.length) return;
         // Quem abriu uma tela já ouviu o telefone.
         player.stop('phone');
-        gather('open');
+        // A tela de prêmio já tem o som dela, e pode abrir um instante depois dele.
+        if (useRewardStore.getState().rewards.length === 0) gather('open');
       }),
       useSoundStore.subscribe((s, old) => {
         if (!s.on) player.stopAll();

@@ -16,6 +16,13 @@ import { loadCount } from './persistence.ts';
 
 const BOSS_ICONS = new Set(WANTED.filter((w) => w.role === 'boss').map((w) => `wanted_${w.id}`));
 
+/** O som de uma tela de prêmio, pelo ícone dela. */
+function rewardSound(icon: string): SoundId {
+  if (BOSS_ICONS.has(icon)) return 'boss';
+  if (icon.startsWith('wanted_')) return 'caught';
+  return icon === 'trophy' ? 'mission' : 'success';
+}
+
 /** Só o que faz barulho quando muda. */
 export function hearing() {
   const { money, gems } = useGameStore.getState();
@@ -28,7 +35,7 @@ export function hearing() {
     works: runningWorks(useMapStore.getState().zones),
     claims: completed.length + rounds.reduce((sum, n) => sum + n, 0) + useDailyStore.getState().tasks.filter((t) => t.claimed).length,
     offline: useOfflineStore.getState().money,
-    rewards: useRewardStore.getState().rewards.map(({ id, icon }) => ({ id, sound: BOSS_ICONS.has(icon) ? 'boss' as const : icon.startsWith('wanted_') ? 'caught' as const : 'success' as const })),
+    rewards: useRewardStore.getState().rewards.map(({ id, icon }) => ({ id, sound: rewardSound(icon) })),
     fails: useNoticeStore.getState().notices.filter((n) => n.icon === 'fail').map((n) => n.id),
     /** O que toca o telefone: chamados e casos à espera. */
     ringing: [...calls.filter((c) => c.status === 'open').map((c) => c.id), ...newCases(cases).map((c) => `case ${c.id}`)],

@@ -20,3 +20,5 @@ select.wav: "select.mp3", fornecido pelo dono do projeto, sem o silencio das pon
 error.wav e obra-pronta.wav: "error.mp3" e "obra-pronta.mp3", fornecidos pelo dono do projeto, sem o silencio das pontas.
 
 ../music/background-music.mp3: fornecido pelo dono do projeto, sem alteracao.
+
+mission-complete.wav: "mission-complete.mp3", fornecido pelo dono do projeto, sem o silencio das pontas.
