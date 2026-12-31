@@ -37,10 +37,10 @@ export const fitOf = (profession: Profession, task: TaskKind): Fit =>
 export const TEAM_SUGGESTIONS = 3;
 
 export const FIT_RULES = {
-  /** Multiplica a força nas tarefas que podem falhar. */
+  /** Multiplica a força de cada um na tarefa: muda o tempo de todas e a chance das que podem falhar. */
   strength: { ideal: 1.25, ok: 1, wrong: 0.6 },
-  /** Multiplica o tempo da investigação. */
-  investigationTime: { ideal: 0.85, ok: 1, wrong: 1.4 },
+  /** O tempo cai na proporção da força: com o dobro do pedido, metade. Entre estes limites do tempo normal. */
+  teamTime: { min: 0.5, max: 1.5 },
   /** Multiplica a recompensa de patrulhas e chamados. */
   reward: { ideal: 1, ok: 1, wrong: 0.75 },
   /** No apoio comunitário, quem é da área rende mais. */

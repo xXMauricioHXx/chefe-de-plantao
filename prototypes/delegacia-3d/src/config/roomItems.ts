@@ -17,7 +17,7 @@ export const ROOM_ITEMS = {
   reception_desks: { room: 'reception', costs: [4000, 50_000], oldLevels: [1, 7, 10], count: (step) => slotsAtStep('service_desk', step) },
   reception_seats: { room: 'reception', costs: [300, 1600, 12_000], oldLevels: [1, 4, 7, 10], count: (step) => slotsAtStep('seat', step) },
   booking_desks: { room: 'booking', costs: [20_000, 90_000], oldLevels: [1, 7, 10], count: (step) => slotsAtStep('booking', step) },
-  booking_officers: { room: 'booking', costs: [1100, 9000, 45_000, 2_600_000, 5_900_000, 11_000_000], oldLevels: [1, 4, 7, 10, 20, 30, 40], count: (step) => step + 1 },
+  booking_officers: { room: 'booking', costs: [1100, 9000, 45_000, 100_000, 360_000, 1_000_000], oldLevels: [1, 4, 7, 10, 20, 30, 40], count: (step) => step + 1 },
 } as const satisfies Record<string, RoomItemConfig>;
 export type RoomItemId = keyof typeof ROOM_ITEMS;
 export const ROOM_ITEM_IDS = Object.keys(ROOM_ITEMS) as RoomItemId[];

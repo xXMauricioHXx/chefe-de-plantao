@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { CASES } from '../src/config/cases.ts';
 import { EQUIPMENT, EQUIPMENT_IDS, EQUIPMENT_MAX, equipmentIn, levelEffect, stepEffect, type EquipmentId, type EquipmentLevel } from '../src/config/equipment.ts';
 import { SUPPORT_ROOMS, type SupportRoomId } from '../src/config/rooms.ts';
-import { FIT_RULES } from '../src/config/taskFit.ts';
 import { stepMinutes, successChance, useCaseStore } from '../src/store/caseStore.ts';
 import { callMinutes, useDispatchStore } from '../src/store/dispatchStore.ts';
 import { useGameStore } from '../src/store/gameStore.ts';
@@ -65,7 +64,7 @@ test('do nível 4 em diante a melhoria leva tempo: o nível atual vale até o fi
   build('kitchen', { coffee: 3, pantry: 3, tables: 3 });
   useGameStore.setState({ money: 1e9 });
   assert.ok(upgradeEquipment('coffee', NOW).ok);
-  assert.deepEqual([equipmentLevel('coffee'), runningUpgrade('coffee')], [3, { level: 4, readyAt: NOW + 10 * MIN }]);
+  assert.deepEqual([equipmentLevel('coffee'), runningUpgrade('coffee')], [3, { level: 4, readyAt: NOW + 5 * MIN }]);
   assert.equal(upgradeEquipment('coffee', NOW).ok, false, 'uma por vez no mesmo equipamento');
   assert.ok(upgradeEquipment('pantry', NOW + MIN).ok);
   const { money } = useGameStore.getState();
@@ -75,12 +74,12 @@ test('do nível 4 em diante a melhoria leva tempo: o nível atual vale até o fi
   const save = parseSave(JSON.stringify(snapshot()));
   applySave(null);
   applySave(save);
-  useMapStore.getState().finishBuilds(NOW + 10 * MIN);
+  useMapStore.getState().finishBuilds(NOW + 5 * MIN);
   assert.deepEqual([equipmentLevel('coffee'), equipmentLevel('pantry'), runningUpgrade('coffee')], [4, 3, null]);
-  assert.ok(upgradeEquipment('tables', NOW + 10 * MIN).ok, 'abriu lugar');
+  assert.ok(upgradeEquipment('tables', NOW + 5 * MIN).ok, 'abriu lugar');
   useGameStore.setState({ gems: 1 });
   assert.equal(finishUpgradeWithGems('pantry', NOW + MIN).ok, false);
-  useGameStore.setState({ gems: 21 });
+  useGameStore.setState({ gems: 8 });
   assert.ok(finishUpgradeWithGems('pantry', NOW + MIN).ok);
   assert.deepEqual([useGameStore.getState().gems, equipmentLevel('pantry'), equipmentLevel('tables')], [1, 4, 3]);
   assert.ok(runningUpgrade('tables'), 'a outra continua');
@@ -175,12 +174,13 @@ test('energia: raridade e estrelas gastam menos; o café reduz para todos', () =
 });
 
 test('pausa na Cozinha acelera só a tarefa seguinte', () => {
+  const time = { one: callMinutes('shoplifting', 'vehicle_1', ['ana_prado']), two: callMinutes('disturbance', 'vehicle_1', ['ana_prado', 'beto_lima']) };
   staff().tire(['ana_prado'], 50);
   build('kitchen', { pantry: 4 });
   staff().rest('ana_prado', NOW);
   staff().advanceStaff(NOW + 5 * MIN);
-  assert.equal(callMinutes('shoplifting', 'vehicle_1', ['ana_prado']), 2 * 0.9);
-  assert.equal(callMinutes('disturbance', 'vehicle_1', ['ana_prado', 'beto_lima']), 2 * 0.95, 'média da equipe');
+  assert.equal(callMinutes('shoplifting', 'vehicle_1', ['ana_prado']), time.one * 0.9);
+  assert.equal(callMinutes('disturbance', 'vehicle_1', ['ana_prado', 'beto_lima']), time.two * 0.95, 'média da equipe');
   useDispatchStore.setState({ calls: [{ id: 'c', type: 'shoplifting', status: 'open', endsAt: NOW + MIN, vehicleId: null, officerIds: [] }] });
   assert.ok(useDispatchStore.getState().dispatchCall('c', 'vehicle_1', ['ana_prado'], NOW).ok);
   useDispatchStore.getState().advanceDispatch(NOW + 2 * MIN, () => 0.9);
@@ -210,12 +210,13 @@ test('Arsenal e esteiras mudam a operação, e só ela', () => {
   const weak = { ...stakeout, difficulty: 100 };
   const chance = () => successChance(weak, 1, ['ana_prado', 'beto_lima'], 'vehicle_1');
   const before = [chance(), successChance(questioning, 2, ['ana_prado'], null)];
+  const time = [stepMinutes(stakeout, ['ana_prado', 'beto_lima'], 'vehicle_1'), stepMinutes(evidence, ['ana_prado'], null)];
   build('armory', { workbench: 7, research: 7 });
   assert.ok(Math.abs(chance() - before[0] - 0.18) < 1e-9);
   assert.equal(successChance(questioning, 2, ['ana_prado'], null), before[1]);
   build('gym', { treadmill: 4 });
-  assert.equal(stepMinutes(stakeout, ['ana_prado', 'beto_lima'], 'vehicle_1'), 3 * 0.9);
-  assert.equal(stepMinutes(evidence, ['ana_prado'], null), 3 * FIT_RULES.investigationTime.wrong);
+  assert.equal(stepMinutes(stakeout, ['ana_prado', 'beto_lima'], 'vehicle_1'), time[0] * 0.9);
+  assert.equal(stepMinutes(evidence, ['ana_prado'], null), time[1]);
 });
 
 test('falha crítica fere com gravidade; os cofres reduzem a chance dela', () => {

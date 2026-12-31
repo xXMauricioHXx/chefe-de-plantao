@@ -15,9 +15,11 @@ import { useGameStore } from '../../store/gameStore.ts';
 import { hasRoom, useMapStore } from '../../store/mapStore.ts';
 import { useStaffStore } from '../../store/staffStore.ts';
 import { readyWanted, useWantedStore, wantedConfig } from '../../store/wantedStore.ts';
+import { finishStepWithGems } from '../../systems/speedUp.ts';
 import { suggestStepTeams } from '../../systems/suggestTeams.ts';
 import { BUTTON_LOOK } from './buttonLook.ts';
 import { CaseDecision, CaseSummary } from './CaseDecision.tsx';
+import { FinishNow } from './FinishNow.tsx';
 import { GameIcon, InlineIcon } from './GameIcon.tsx';
 import { CASE_STATUS, CLUE_KIND, dollars, RISK } from './labels.ts';
 import { LeadSlot } from './LeadSlot.tsx';
@@ -117,7 +119,7 @@ function StepStart({ record, blockedBy, bar }: { record: CaseRecord; blockedBy: 
     <>
       {manual && !blockedBy && teams.length > 0 && <button ref={scrollHere} className={`mb-2 h-11 w-full text-sm font-bold ${BUTTON_LOOK.gray}`} onClick={() => swap(false)}>Ver equipes prontas</button>}
       {!blockedBy ? (
-        <TeamPicker task={step.kind} usesStrength={step.difficulty !== undefined} needsVehicle={!!step.needsVehicle} minSeats={step.officers} maxOfficers={step.officers} energy={CASE_RULES.energyCost}
+        <TeamPicker task={step.kind} needsVehicle={!!step.needsVehicle} minSeats={step.officers} maxOfficers={step.officers} energy={CASE_RULES.energyCost}
           vehicleId={vehicleId} officerIds={officerIds} onChange={(v, o) => { setVehicle(v); setOfficers(o); setError(null); }} />
       ) : step.needsVehicle && (!step.requiredRoom || hasRoom(step.requiredRoom)) && <VehicleHelp minSeats={step.officers} />}
       {bar && createPortal(
@@ -190,14 +192,23 @@ function StepLine({ record }: { record: CaseRecord }) {
 function CurrentStep({ record, step, bar }: { record: CaseRecord; step: NonNullable<ComputerView['step']>; bar: HTMLElement | null }) {
   const now = useNow(step.endsAt !== null);
   const decides = !step.blockedBy && asksApproach(record);
+  const { steps } = caseOf(record);
+  const hook = record.step > 0 ? steps[record.step - 1].hook : undefined;
   return (
     <section className="pane">
       <h3>Etapa {step.number} de {step.count}</h3>
       <StepLine record={record} />
+      {hook && <p className="m-0! mb-2! rounded border-l-4 border-[#e0a100] bg-[#fff6db] px-2 py-1.5 text-left! text-[13px]! leading-[18px] text-[#3a2c00]"><b className="block text-[11px] leading-4">Novidade na investigação</b>{hook}</p>}
       <strong className="block text-[15px] leading-5">{step.objective}</strong>
       <p className="note">Risco {RISK[step.risk]}.</p>
       {step.endsAt !== null
-        ? <p className="feedback">Equipe em ação. Termina em {countdown(step.endsAt, now)}.</p>
+        ? (
+          <div className="mt-2 grid gap-2 rounded bg-[#22344f] p-2.5 text-center text-white">
+            <span className="text-[13px] leading-5">{step.number < step.count ? 'A etapa termina em' : 'A última etapa termina em'} <b className="text-lg tabular-nums">{countdown(step.endsAt, now)}</b></span>
+            <FinishNow endsAt={step.endsAt} now={now} what={step.objective} onFinish={() => finishStepWithGems(record.id)} />
+            {step.risk !== 'low' && <span className="text-[11px] leading-4">Se a equipe falhar, as gemas voltam.</span>}
+          </div>
+        )
         : (
           <>
             <ul className="checks">

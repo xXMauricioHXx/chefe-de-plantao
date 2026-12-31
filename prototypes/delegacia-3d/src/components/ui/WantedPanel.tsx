@@ -8,8 +8,10 @@ import { useMapStore } from '../../store/mapStore.ts';
 import { useStaffStore } from '../../store/staffStore.ts';
 import { teamRisk } from '../../store/team.ts';
 import { currentOdds, currentWanted, isRevealed, needsClues, operationMinutes, stageOf, useWantedStore, wantedConfig, wantedReward, wantedStatus, type WantedStatus } from '../../store/wantedStore.ts';
+import { finishOperationWithGems } from '../../systems/speedUp.ts';
 import { suggestWantedTeams } from '../../systems/suggestTeams.ts';
 import { BUTTON_LOOK } from './buttonLook.ts';
+import { FinishNow } from './FinishNow.tsx';
 import { GameIcon, InlineIcon } from './GameIcon.tsx';
 import { decimal, plural } from './labels.ts';
 import { Gains, Pill } from './Pills.tsx';
@@ -27,9 +29,10 @@ const percent = (n: number) => `${Math.round(n * 100)}%`;
 
 /** Topo da ficha: retrato, vulgo, crime e recompensa. */
 function Poster({ config, status, children }: { config: WantedConfig; status: WantedStatus; children?: ReactNode }) {
-  const receptionLevel = useGameStore((s) => s.receptionLevel);
+  // O prêmio acompanha a renda, que muda com a Recepção e o Fichamento.
+  useGameStore();
   const { id, tier, role, name, alias, crime, tokens } = config;
-  const reward = wantedReward(config, receptionLevel);
+  const reward = wantedReward(config);
   return (
     <div className="flex gap-2.5 text-left">
       <span aria-hidden className={`grid h-18 w-14 shrink-0 grid-rows-[1fr_auto] overflow-hidden rounded border-2 text-center ${status === 'ready' ? 'border-[#a1382c]' : 'border-[#8d99a8]'} bg-[#e4e9ef]`}>
@@ -101,6 +104,10 @@ function Dossier({ config, onStart }: { config: WantedConfig; onStart: (id: stri
         {status === 'captured' && <span className="mt-1 block text-xs leading-4 italic">“{config.testimony}”</span>}
         {status !== 'in_operation' && record.report && <span className="mt-1 block text-[11px] leading-4 text-[#4a5768]">{record.report}</span>}
       </Poster>
+      {status === 'in_operation' && <>
+        <FinishNow className="mt-2" endsAt={record.running!.endsAt} now={now} what={`operação contra ${config.alias}`} onFinish={() => finishOperationWithGems(config.id)} />
+        {stageOf(config, records).difficulty !== null && <span className="mt-1 block text-center text-[11px] leading-4 text-[#4a5768]">Se a equipe falhar, as gemas voltam.</span>}
+      </>}
       {status === 'ready' && <button className="upgrade mt-2" onClick={() => onStart(config.id)} aria-label={`Montar operação: ${config.alias}`}>Montar Operação</button>}
     </div>
   );
@@ -222,7 +229,7 @@ export function WantedOperation({ id, onSent }: { id: string; onSent: () => void
           }} />}
         {!picking && error && <p className="m-0 mt-2 text-center text-xs font-semibold text-[#8f4a00]" role="status">{error}</p>}
         {picking && teams.length > 0 && <button ref={scrollHere} className={`mb-2 h-11 w-full text-sm font-bold ${BUTTON_LOOK.gray}`} onClick={() => swap(false)}>Ver equipes prontas</button>}
-        {picking && <TeamPicker task={stage.kind} usesStrength={!safe} needsVehicle minSeats={Math.max(min, officerIds.length)} maxOfficers={vehicle ? Math.min(max, capacityOf(vehicle)) : max} energy={WANTED_RULES.energyCost}
+        {picking && <TeamPicker task={stage.kind} needsVehicle minSeats={Math.max(min, officerIds.length)} maxOfficers={vehicle ? Math.min(max, capacityOf(vehicle)) : max} energy={WANTED_RULES.energyCost}
           vehicleId={vehicleId} officerIds={officerIds} onChange={(v, o) => { setVehicle(v); setOfficers(o); setError(null); }} />}
       </section>
       {!picking && <button className={`mt-3 mb-1 h-11 w-full text-sm font-bold ${BUTTON_LOOK.gray}`} onClick={() => swap(true)}>Montar equipe</button>}

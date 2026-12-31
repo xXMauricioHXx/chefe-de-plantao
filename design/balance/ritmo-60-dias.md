@@ -1,5 +1,7 @@
 # Ritmo de 60 dias: proposta
 
+> **A meta de 60 dias foi abandonada.** Preços, tempos, pistas e contratações valem os da seção 13; onde as seções 1 a 11 disserem outra coisa, vale a 13.
+
 > **Situação:** aprovada, menos as gemas (seção 9), que ficam como estão. O resto está no protótipo, com os cinco capítulos e os chefões.
 > **Limite de 2 obras:** soma salas, áreas e melhorias de equipamento.
 > **Exceção:** o Console de rádio para em 82% no nível 10, para o atendente nunca render mais que despachar.
@@ -292,3 +294,53 @@ Os chefões não mudam de dia porque dependem das pistas. As fichas coringa (em 
 - **Prêmios das missões:** entram como 10% a mais de renda, e não um por um.
 - **Ordem de compra:** o jogador simulado guarda dinheiro para as áreas e, no resto, compra o mais barato.
 - **Repetição:** em 60 dias são cerca de 180 casos e 430 chamados. Para os casos, ver a seção 4. Quem joga 4 h por dia ainda vê muita repetição nos capítulos 2 e 3.
+
+## 13. Novo ritmo: campanha curta, casos longos e gemas
+
+**Objetivo:** o jogador sentir que progride, que casos e telefone fazem diferença e que uma equipe melhor resolve mais rápido. A campanha pode ser curta; conteúdo novo vem depois. Os casos continuam demorando, e quem quiser concluir uma etapa na hora paga com gemas.
+
+### Regras
+
+| Regra | Valor | Onde fica |
+|---|---|---|
+| Etapa de caso, por capítulo | 3, 10, 25, 45 e 75 min | `chapters.ts` |
+| Efeito da equipe no tempo | da metade (forte) a 1,5 vez (fraca) | `taskFit.ts` |
+| Chamado atendido | cerca de 1,5 min de renda | `calls.ts` |
+| Caso resolvido | cerca de 10 min de renda | `cases.ts` |
+| Captura (comparsa, braço direito, chefão) | 10, 15 e 30 min de renda | `wanted.ts` |
+| Preço em gemas para encerrar uma espera | 2 × minutos^0,8, no mínimo 1 | `monetization.ts` |
+| Do nível 10 em diante, por nível | preço +13%, renda +6% | `economy.ts` |
+
+- **Gemas:** 10 min custam 13; 45 min, 42; 75 min, 63; 8 h, 279. Cada minuto sai mais barato numa espera longa. Se a etapa ou a captura acelerada falhar, as gemas voltam.
+- **Ganchos:** cada etapa, menos a última, termina com uma frase que puxa a próxima. Todos os casos com mais de uma etapa têm. O gancho não pode adiantar o desfecho, porque cada caso tem dois.
+- **Quem já jogava:** o dinheiro guardado é convertido uma vez para os preços novos, com aviso na abertura (save versão 7).
+
+### Preços (antes → agora)
+
+| Compra | Antes | Agora |
+|---|---|---|
+| Interrogatório | 1,4 mi | 340 mil |
+| Central de Rádio (terreno + sala) | 3,7 mi | 920 mil |
+| Provas e Apreensões (terreno + sala) | 5 mi | 1,2 mi |
+| Sala dos Detetives (terreno + sala) | 14,7 mi | 2,8 mi |
+| Celas 4 e 5 | 6,9 mi | 1,5 mi |
+| Academia (terreno + sala) | 36 mi | 5,1 mi |
+| Enfermaria (terreno + sala) | 49 mi | 6,8 mi |
+| Heliponto | 110 mi | 12 mi |
+| Vagas extras do pátio | 1,5 / 3 / 7,3 / 14 mi | 280 / 440 / 880 mil / 1,4 mi |
+| Policial raro, por ponto de força | 74 mil | 16 mil |
+| Policial épico, por ponto de força | 410 mil | 53 mil |
+| Policial lendário, por ponto de força | 1,7 mi (chefe nível 20) | 150 mil (chefe nível 14) |
+
+### Resultado simulado
+
+24 partidas por tipo de jogador, com os preços do jogo e sem gastar gemas:
+
+| | Equipe forte, 1 h por dia | Equipe forte, 4 h por dia | Equipe fraca, 1 h por dia | Equipe fraca, 4 h por dia |
+|---|---|---|---|---|
+| O Barão cai no dia | 32 | 13 | 44 | 29 |
+
+- Casos, telefone e capturas passam a ser de 35% a 58% do dinheiro (antes, 1% a 7%).
+- A primeira área de 1 milhão ou mais aparece no dia 4; a primeira melhoria desse preço, no dia 7.
+- **Ponto fraco:** quem joga 1 h por dia fica cerca de 8 dias sem nada novo para comprar antes do Barão (última compra no dia 24).
+- As patrulhas continuam pagando pouco; não foram mexidas.

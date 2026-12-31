@@ -2,7 +2,7 @@
 import { create } from 'zustand';
 import { APPROACHES, CASE_RULES, CASE_TIERS, CASES, unlockedTier, type Approach, type CaseConfig, type CaseStep, type CaseTier, type Clue } from '../config/cases.ts';
 import { CHAPTERS, type Chapter } from '../config/chapters.ts';
-import { chiefLevel, moneyScale } from '../config/economy.ts';
+import { chiefLevel } from '../config/economy.ts';
 import type { TaskKind } from '../config/taskFit.ts';
 import { VEHICLES } from '../config/vehicles.ts';
 import { fail, OK, type Result } from '../systems/result.ts';
@@ -12,10 +12,11 @@ import { hasFreeCar, useFleetStore } from './fleetStore.ts';
 import { useGameStore } from './gameStore.ts';
 import { equipmentValue, hasRoom, roomName } from './mapStore.ts';
 import { useNoticeStore } from './noticeStore.ts';
+import { incomePerMinute } from './offlineStore.ts';
 import { useRewardStore } from './rewardStore.ts';
 import { seize } from './seizureStore.ts';
 import { availableStaff, leadBuff, passiveValue, teamBoost, useStaffStore } from './staffStore.ts';
-import { failureRisk, hurtText, injureTeam, injuryRisk, investigationFactor, reserveTeam, strengthOfTeam, teamRisk } from './team.ts';
+import { failureRisk, hurtText, injureTeam, injuryRisk, refundGems, reserveTeam, strengthOfTeam, teamRisk, teamTime } from './team.ts';
 import { needsClues, useWantedStore } from './wantedStore.ts';
 
 export type CaseStatus = 'new' | 'accepted' | 'in_progress' | 'completed' | 'failed' | 'rejected' | 'expired';
@@ -40,7 +41,7 @@ export interface CaseRecord {
   /** Etapa atual, ou a próxima a começar. */
   step: number;
   /** Etapa em andamento; null = à espera do jogador. */
-  running: { endsAt: number; officerIds: readonly string[]; vehicleId: string | null } | null;
+  running: { endsAt: number; officerIds: readonly string[]; vehicleId: string | null; /** Pagas para concluir agora: voltam se falhar. */ gems?: number } | null;
   /** Jeito de agir na última etapa; null = ainda não escolhido, sem efeito. */
   approach: Approach | null;
   /** Texto das pistas descobertas, na ordem. */
@@ -103,22 +104,22 @@ export const caseConfig = (id: string): CaseConfig => {
 
 /**
  * O caso como ele é desta vez. Os finais se alternam. Um caso de capítulo anterior volta com a dificuldade e o prêmio do atual.
- * O dinheiro também acompanha a renda da delegacia e o jeito de agir; a reputação, só o capítulo.
+ * O dinheiro vale `CASE_RULES.payMinutes` da renda de agora, mais ou menos conforme o caso e o jeito de agir; a reputação, só o capítulo.
  */
 export function caseOf({ id, round, approach = null }: Pick<CaseRecord, 'id' | 'round'> & { approach?: Approach | null }): OpenCase {
   const config = caseConfig(id);
   const times = Math.min(round, CASE_RULES.maxRound);
   const [harder, richer] = [1 + CASE_RULES.repeatDifficulty * times, 1 + CASE_RULES.repeatReward * times];
   const { money, xp } = config.reward;
-  const { receptionLevel, chapter } = useGameStore.getState();
+  const { chapter } = useGameStore.getState();
   // Quem ainda não chegou ao capítulo do caso (só em testes) o encontra como ele é.
   const [here, home] = [CHAPTERS[Math.max(chapter, config.chapter) as Chapter], CHAPTERS[config.chapter]];
   const act = approach && APPROACHES[approach];
   const last = config.steps.length - 1;
-  const scale = moneyScale(receptionLevel) * (1 + leadBuff('detectives'));
+  const pay = CASE_RULES.payMinutes * incomePerMinute() * (money / home.casePay.money) * (1 + leadBuff('detectives'));
   return {
     ...config,
-    reward: { money: Math.round(money * richer * scale * (here.casePay.money / home.casePay.money) * (act?.money ?? 1)), reputation: CHAPTERS[chapter].stepReputation * config.steps.length, xp: Math.round(xp * richer * (here.casePay.xp / home.casePay.xp)) },
+    reward: { money: Math.round(pay * richer * (act?.money ?? 1)), reputation: CHAPTERS[chapter].stepReputation * config.steps.length, xp: Math.round(xp * richer * (here.casePay.xp / home.casePay.xp)) },
     steps: config.steps.map((s, i) => ({
       ...s,
       ...(s.difficulty && { difficulty: Math.round(s.difficulty * harder * (here.officerStrength / home.officerStrength)) }),
@@ -218,12 +219,13 @@ export const stepRisk = (step: CaseStep, tier: CaseTier, officerIds: readonly st
 /** Chance de um caso resolvido dar uma pista de Procurado, com o quadro dos detetives. */
 export const clueChance = () => equipmentValue('clue_board', CASE_RULES.clueChance);
 
-/** Minutos da etapa: os do capítulo, com laboratório, mesas de detetive, esteiras, negociador, pausa na Cozinha e velocidade da viatura. */
+/** Minutos da etapa: os do capítulo, conforme a força da equipe, com laboratório, mesas de detetive, esteiras, negociador, pausa na Cozinha e velocidade da viatura. */
 export function stepMinutes(step: CaseStep, officerIds: readonly string[], vehicleId: string | null) {
-  let time = CHAPTERS[useGameStore.getState().chapter].stepMinutes * (1 - teamBoost(officerIds));
+  const { stepMinutes: base, officerStrength } = CHAPTERS[useGameStore.getState().chapter];
+  let time = base * teamTime(officerIds, step.kind, step.difficulty ?? officerStrength * step.officers) * (1 - teamBoost(officerIds));
   if (step.kind === 'operation') time *= 1 - equipmentValue('treadmill', 0);
   if (step.kind === 'investigation' && hasRoom('forensic_lab')) time *= CASE_RULES.labTimeFactor;
-  if (step.kind === 'investigation') time *= investigationFactor(officerIds) * (1 - leadBuff('forensic_lab')) * (1 - leadBuff('chief_office')) * (1 - equipmentValue('detective_desks', 0));
+  if (step.kind === 'investigation') time *= (1 - leadBuff('forensic_lab')) * (1 - leadBuff('chief_office')) * (1 - equipmentValue('detective_desks', 0));
   if (step.kind === 'interrogation') time *= 1 - Math.max(0, ...officerIds.map((id) => passiveValue(id, 'interrogation_discount')));
   const vehicle = useFleetStore.getState().vehicles.find((v) => v.id === vehicleId);
   return vehicle ? time / VEHICLES[vehicle.category].speed : time;
@@ -262,7 +264,7 @@ export const useCaseStore = create<CaseState>()((set, get) => {
   const finishStep = (record: CaseRecord, random: () => number) => {
     const { steps, tier, reward, tokens, title } = caseOf(record);
     const step = steps[record.step];
-    const { endsAt, officerIds, vehicleId } = record.running!;
+    const { endsAt, officerIds, vehicleId, gems = 0 } = record.running!;
     const staff = useStaffStore.getState();
     const chance = successChance(step, tier, officerIds, vehicleId);
     const success = random() < chance;
@@ -274,7 +276,7 @@ export const useCaseStore = create<CaseState>()((set, get) => {
         ? injureTeam(officerIds, (m) => failureRisk(m, CASE_RULES.injuryChance), endsAt, random, true)
         : injureTeam(officerIds, (m) => injuryRisk(m, step.kind, tier), endsAt, random);
       staff.restTired(officerIds, endsAt);
-      const reason = `Falhou em "${step.objective}": a equipe tinha ${Math.round(chance * 100)}% de chance e não conseguiu.${names && ` ${critical ? 'Falha crítica, feridos com gravidade' : 'Feridos'}: ${names}.`}`;
+      const reason = `Falhou em "${step.objective}": a equipe tinha ${Math.round(chance * 100)}% de chance e não conseguiu.${names && ` ${critical ? 'Falha crítica, feridos com gravidade' : 'Feridos'}: ${names}.`}${refundGems(gems)}`;
       update(record.id, { status: 'failed', running: null }, endsAt, reason);
       notify({ icon: 'fail', title: `Caso falhou: ${title}`, text: reason });
       return;
@@ -286,7 +288,7 @@ export const useCaseStore = create<CaseState>()((set, get) => {
     const clues = [...record.clues, ...step.clues.map((c) => c.text).filter((c) => !record.clues.includes(c))];
     if (!last) {
       update(record.id, { step: record.step + 1, running: null, clues }, endsAt, `Etapa concluída: ${step.objective}.${hurt}`);
-      notify({ icon: 'item_computer', title, text: `Etapa ${record.step + 1} de ${steps.length} concluída ✓${hurt} Escolha a equipe para a próxima: ${steps[record.step + 1].objective}.` });
+      notify({ icon: 'item_computer', title, text: `Etapa ${record.step + 1} de ${steps.length} concluída ✓${hurt} ${step.hook ?? `Escolha a equipe para a próxima: ${steps[record.step + 1].objective}.`}` });
       return;
     }
     useGameStore.getState().credit(reward);

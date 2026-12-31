@@ -6,7 +6,7 @@ import type { Fit, TaskKind } from '../config/taskFit.ts';
 import { TEAM_SUGGESTIONS } from '../config/taskFit.ts';
 import { VEHICLES } from '../config/vehicles.ts';
 import { WANTED_RULES, WANTED_TIERS, type WantedConfig } from '../config/wanted.ts';
-import { successChance } from '../store/caseStore.ts';
+import { stepMinutes, successChance } from '../store/caseStore.ts';
 import { currentOdds, stageOf, useWantedStore } from '../store/wantedStore.ts';
 import { capacityOf, policeCars, useFleetStore, type FleetVehicle } from '../store/fleetStore.ts';
 import { availableStaff } from '../store/staffStore.ts';
@@ -28,8 +28,8 @@ const levelOf = (fits: readonly Fit[]): TeamLevel => {
 const mixes = (n: number, from = 0): Fit[][] =>
   (n === 0 ? [[]] : FITS.slice(from).flatMap((fit, i) => mixes(n - 1, from + i).map((rest) => [fit, ...rest])));
 
-/** O que a tarefa pede. `canFail`: a força decide a chance, então ela vale mais que o descanso. */
-interface Need { task: TaskKind; officers: number; needsVehicle: boolean; energy: number; canFail: boolean }
+/** O que a tarefa pede. `strong`: demora ou pode falhar, então a força vale mais que o descanso. */
+interface Need { task: TaskKind; officers: number; needsVehicle: boolean; energy: number; strong: boolean }
 
 const successBonus = (v: FleetVehicle) => VEHICLES[v.category].equipmentBonus.in_operation ?? 0;
 
@@ -39,9 +39,9 @@ const carsFor = (vehicles: readonly FleetVehicle[], seats: number, canFail: bool
   .sort((a, b) => (canFail ? successBonus(b) - successBonus(a) : 0) || capacityOf(a) - capacityOf(b) || VEHICLES[b.category].speed - VEHICLES[a.category].speed);
 
 /** Vazio quando falta viatura ou gente. */
-function suggest({ task, officers, needsVehicle, energy, canFail }: Need): SuggestedTeam[] {
+function suggest({ task, officers, needsVehicle, energy, strong }: Need): SuggestedTeam[] {
   const max = TEAM_SUGGESTIONS;
-  const cars = needsVehicle ? carsFor(useFleetStore.getState().vehicles, officers, canFail) : [];
+  const cars = needsVehicle ? carsFor(useFleetStore.getState().vehicles, officers, strong) : [];
   if (needsVehicle && cars.length === 0) return [];
   // Só de viatura: uma opção por modelo.
   if (officers === 0) {
@@ -49,7 +49,7 @@ function suggest({ task, officers, needsVehicle, energy, canFail }: Need): Sugge
       .map((v) => ({ level: 'ideal', vehicleId: v.id, officerIds: [] }));
   }
   // Os mais descansados primeiro, para revezar a equipe; `availableStaff` já desempata pela força.
-  const staff = availableStaff(energy).sort((a, b) => (canFail ? strengthAt(b, task) - strengthAt(a, task) : b.energy - a.energy))
+  const staff = availableStaff(energy).sort((a, b) => (strong ? strengthAt(b, task) - strengthAt(a, task) : b.energy - a.energy))
     .map((m) => ({ id: m.id, fit: staffFit(m.id, task) }));
   /** A equipe com esta mistura, sem quem está em `skip`; null = falta gente. */
   const build = (mix: readonly Fit[], skip: readonly string[]): SuggestedTeam | null => {
@@ -73,14 +73,15 @@ function suggest({ task, officers, needsVehicle, energy, canFail }: Need): Sugge
 
 export const suggestTeams = (type: CallType) => {
   const { task, officers, vehicles, energyCost } = CALLS[type];
-  return suggest({ task, officers, needsVehicle: vehicles > 0, energy: energyCost, canFail: false });
+  return suggest({ task, officers, needsVehicle: vehicles > 0, energy: energyCost, strong: false });
 };
 
-/** Para a etapa de um caso, da maior chance de sucesso para a menor. */
+/** Para a etapa de um caso, da maior chance de sucesso para a menor; com a mesma chance, a mais rápida primeiro. */
 export const suggestStepTeams = (step: CaseStep, tier: CaseTier) => {
   const chance = (t: SuggestedTeam) => successChance(step, tier, t.officerIds, t.vehicleId);
-  return suggest({ task: step.kind, officers: step.officers, needsVehicle: !!step.needsVehicle, energy: CASE_RULES.energyCost, canFail: step.difficulty !== undefined })
-    .sort((a, b) => chance(b) - chance(a));
+  const time = (t: SuggestedTeam) => stepMinutes(step, t.officerIds, t.vehicleId);
+  return suggest({ task: step.kind, officers: step.officers, needsVehicle: !!step.needsVehicle, energy: CASE_RULES.energyCost, strong: true })
+    .sort((a, b) => chance(b) - chance(a) || time(a) - time(b));
 };
 
 /** Para a parte de agora da captura, da maior chance para a menor. Vai o máximo de gente que há livre e que cabe em uma viatura, porque cada um soma força; se não há como falhar, só o mínimo. */
@@ -90,7 +91,7 @@ export const suggestWantedTeams = (config: WantedConfig) => {
   const { kind, difficulty } = stageOf(config, useWantedStore.getState().records);
   const canFail = difficulty !== null;
   for (let officers = canFail ? max : min; officers >= min; officers--) {
-    const teams = suggest({ task: kind, officers, needsVehicle: true, energy: WANTED_RULES.energyCost, canFail });
+    const teams = suggest({ task: kind, officers, needsVehicle: true, energy: WANTED_RULES.energyCost, strong: true });
     if (teams.length > 0) return teams.sort((a, b) => chance(b) - chance(a));
   }
   return [];

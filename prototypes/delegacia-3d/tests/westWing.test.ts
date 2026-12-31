@@ -2,7 +2,7 @@
 /** Salas de lugar fixo da ala oeste: Central de Rádio, Provas e Apreensões e Sala dos Detetives. */
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { CALL_RULES, CALLS, type CallType } from '../src/config/calls.ts';
+import { CALL_RULES, callPayMinutes, CALLS, type CallType } from '../src/config/calls.ts';
 import { CASE_RULES, CASES } from '../src/config/cases.ts';
 import type { EquipmentLevel } from '../src/config/equipment.ts';
 import { EQUIPMENT } from '../src/config/equipment.ts';
@@ -11,6 +11,7 @@ import { ZONES, type SupportSlotId } from '../src/config/zones.ts';
 import { caseOf, clueChance, stepMinutes, successChance, useCaseStore } from '../src/store/caseStore.ts';
 import { attendantShare, callInterval, callMinutes, dispatchReward, useDispatchStore } from '../src/store/dispatchStore.ts';
 import { useGameStore } from '../src/store/gameStore.ts';
+import { incomePerMinute } from '../src/store/offlineStore.ts';
 import { hasRoom, useMapStore } from '../src/store/mapStore.ts';
 import { auctionQuote, seize, useSeizureStore } from '../src/store/seizureStore.ts';
 import { useStaffStore } from '../src/store/staffStore.ts';
@@ -50,7 +51,7 @@ test('cada sala tem o seu lugar: não vai para outro slot, e nenhuma outra entra
 });
 
 test('comprar pede a queda da quadrilha anterior, cobra terreno mais sala e abre no fim da obra; não se demole', () => {
-  useGameStore.setState({ money: 3_700_000, reputation: 0 });
+  useGameStore.setState({ money: buildCost(zone('slot_radio'), 'radio_center'), reputation: 0 });
   assert.match((buildRoom('slot_radio', 'radio_center', AT, NOW) as { reason: string }).reason, /derrubar a Quadrilha do Asfalto/);
   useGameStore.setState({ chapter: 2 });
   assert.ok(buildRoom('slot_radio', 'radio_center', AT, NOW).ok);
@@ -79,7 +80,7 @@ const expire = (type: CallType) => {
 test('o atendente assume o chamado tranquilo que venceu; o perigoso e a falta da sala o perdem', () => {
   assert.deepEqual(expire('phone_scam'), { earned: 0, done: 0, left: 0 });
   open('radio_center');
-  assert.deepEqual(expire('phone_scam'), { earned: CALLS.phone_scam.reward.money! / 2, done: 1, left: 0 });
+  assert.deepEqual(expire('phone_scam'), { earned: Math.round(callPayMinutes('phone_scam') * incomePerMinute() / 2), done: 1, left: 0 });
   assert.equal(useDispatchStore.getState().reports[0].tokens, 0);
   assert.deepEqual(expire('bar_fight'), { earned: 0, done: 0, left: 0 });
 });
@@ -92,15 +93,16 @@ test('mesmo com tudo no máximo, o atendente rende menos que despachar', () => {
 });
 
 test('o Console nos níveis 8 a 10 paga mais dinheiro só a quem despacha', () => {
-  const { money, reputation } = CALLS.phone_scam.reward;
+  const { reputation } = CALLS.phone_scam.reward;
+  const money = callPayMinutes('phone_scam') * incomePerMinute();
   const paid = [1, 7, 8, 9, 10].map((level) => {
     open('radio_center', level);
     const reward = dispatchReward('phone_scam', null);
     assert.equal(reward.reputation, reputation);
     return reward.money;
   });
-  assert.deepEqual(paid, [1, 1, 1.05, 1.1, 1.15].map((f) => Math.round(money! * f)));
-  assert.equal(expire('phone_scam').earned, Math.round(money! * 0.82), 'o atendente fica nos 82%');
+  assert.deepEqual(paid, [1, 1, 1.05, 1.1, 1.15].map((f) => Math.round(Math.round(money) * f)));
+  assert.equal(expire('phone_scam').earned, Math.round(money * 0.82), 'o atendente fica nos 82%');
 
   // O que a tela promete é o que cai na conta.
   useDispatchStore.setState({ nextCallAt: Infinity, calls: [{ id: 'c', type: 'phone_scam', status: 'active', endsAt: NOW, vehicleId: null, officerIds: ['ana_prado'] }] });
@@ -175,9 +177,10 @@ test('caso resolvido guarda uma apreensão do tier dele', () => {
     id: c.id, round: 0, status: 'in_progress', decideBy: null, step: c.steps.length - 1, clues: [], history: [],
     running: { endsAt: NOW, officerIds: ['ana_prado'], vehicleId: null },
   }] });
+  const { money } = caseOf(useCaseStore.getState().records[0]).reward;
   useCaseStore.getState().advanceCases(NOW, () => 0);
   const [item] = seizures().items;
-  assert.deepEqual([SEIZED_ITEMS[item.kind].source, item.from, item.value], [c.tier, c.title, Math.round(c.reward.money * SEIZURE_RULES.valueShare)]);
+  assert.deepEqual([SEIZED_ITEMS[item.kind].source, item.from, item.value], [c.tier, c.title, Math.round(money * SEIZURE_RULES.valueShare)]);
 });
 
 test('chamado perigoso traz apreensão só às vezes; o tranquilo, nunca', () => {

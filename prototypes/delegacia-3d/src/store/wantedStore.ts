@@ -2,10 +2,9 @@
 import { create } from 'zustand';
 import { CASE_RULES } from '../config/cases.ts';
 import { CHAPTERS, LAST_CHAPTER, type Chapter } from '../config/chapters.ts';
-import { moneyScale } from '../config/economy.ts';
 import { EQUIPMENT, type EquipmentLevel } from '../config/equipment.ts';
 import { VEHICLES } from '../config/vehicles.ts';
-import { WANTED, WANTED_RULES, WANTED_TIERS, type WantedConfig, type WantedReward, type WantedStage } from '../config/wanted.ts';
+import { CAPTURE_PAY_MINUTES, WANTED, WANTED_RULES, WANTED_TIERS, type WantedConfig, type WantedReward, type WantedStage } from '../config/wanted.ts';
 import { ZONES } from '../config/zones.ts';
 import { fail, OK, type Result } from '../systems/result.ts';
 import { minutes } from './debugStore.ts';
@@ -14,10 +13,11 @@ import { useGameStore } from './gameStore.ts';
 import { equipmentLevel, equipmentValue, hasRoom } from './mapStore.ts';
 import { useNoticeStore } from './noticeStore.ts';
 import { useNpcStore } from './npcStore.ts';
+import { incomePerMinute } from './offlineStore.ts';
 import { useRewardStore } from './rewardStore.ts';
 import { seize } from './seizureStore.ts';
 import { availableStaff, leadBuff, passiveValue, staffConfig, teamBoost, useStaffStore, type StaffMember } from './staffStore.ts';
-import { failureRisk, hurtText, injureTeam, injuryRisk, investigationFactor, reserveTeam, strengthOfTeam } from './team.ts';
+import { failureRisk, hurtText, injureTeam, injuryRisk, refundGems, reserveTeam, strengthOfTeam, teamTime } from './team.ts';
 
 /** `locked` = ainda não é a vez dele; `tracking` = juntando pistas; `ready` = pronto para a operação. */
 export type WantedStatus = 'locked' | 'tracking' | 'ready' | 'in_operation' | 'captured';
@@ -28,7 +28,7 @@ export interface WantedRecord {
   /** Partes da captura já vencidas. Uma falha não as desfaz. */
   stage: number;
   /** `chance` é a que o jogador viu ao despachar: nada que mude depois altera o sorteio. */
-  running: { endsAt: number; officerIds: readonly string[]; vehicleId: string; chance: number } | null;
+  running: { endsAt: number; officerIds: readonly string[]; vehicleId: string; chance: number; /** Pagas para concluir agora: voltam se falhar. */ gems?: number } | null;
   capturedAt: number | null;
   /** Relatório da última operação. */
   report: string | null;
@@ -107,9 +107,9 @@ export const poolClues = (data: WantedData): WantedData => {
   };
 };
 
-/** O dinheiro acompanha a renda da delegacia, como nos casos. */
-export const wantedReward = ({ reward }: WantedConfig, receptionLevel: number): WantedReward =>
-  ({ ...reward, money: Math.round(reward.money * moneyScale(receptionLevel)) });
+/** Com o dinheiro, que acompanha a renda de agora, como nos casos. */
+export const wantedReward = ({ reward, role }: WantedConfig): WantedReward & { money: number } =>
+  ({ ...reward, money: Math.round(CAPTURE_PAY_MINUTES[role] * incomePerMinute()) });
 
 /** Chance e de onde ela vem, em fração. */
 export interface OperationOdds { chance: number; strength: number; vehicle: number; armory: number; passives: number }
@@ -141,9 +141,10 @@ export function currentOdds(config: WantedConfig, vehicleId: string | null, offi
   return { vehicle, odds: calculateOperationOdds({ tier: config.tier, ...stage }, vehicle, officerIds.map((id) => members[id]), equipmentLevel('workbench'), leadBuff('armory')) };
 }
 
-/** Minutos de uma parte da captura, com pausa na Cozinha, velocidade da viatura e esteiras ou faro de investigador. */
-export const operationMinutes = ({ chapter }: WantedConfig, { kind }: Pick<WantedStage, 'kind'>, vehicle: Pick<FleetVehicle, 'category'> | null, officerIds: readonly string[]) =>
-  CHAPTERS[chapter].stepMinutes * (1 - teamBoost(officerIds)) * (kind === 'investigation' ? investigationFactor(officerIds) : 1 - equipmentValue('treadmill', 0))
+/** Minutos de uma parte da captura, conforme a força da equipe, com pausa na Cozinha, velocidade da viatura e esteiras. */
+export const operationMinutes = ({ chapter }: WantedConfig, { kind, difficulty }: Pick<WantedStage, 'kind' | 'difficulty'>, vehicle: Pick<FleetVehicle, 'category'> | null, officerIds: readonly string[]) =>
+  CHAPTERS[chapter].stepMinutes * (1 - teamBoost(officerIds)) * teamTime(officerIds, kind, difficulty ?? CHAPTERS[chapter].officerStrength * officerIds.length)
+  * (kind === 'investigation' ? 1 : 1 - equipmentValue('treadmill', 0))
   / (vehicle ? VEHICLES[vehicle.category].speed : 1);
 
 /** Salas e espaços que abrem ao passar de um capítulo a outro, para contar ao jogador. */
@@ -161,7 +162,7 @@ export const useWantedStore = create<WantedState>()((set, get) => {
   const { notify } = useNoticeStore.getState();
   const patch = (id: string, change: Partial<WantedRecord>) => set((s) => ({ records: { ...s.records, [id]: { ...s.records[id], ...change } } }));
 
-  const finish = (config: WantedConfig, { endsAt, officerIds, vehicleId, chance }: NonNullable<WantedRecord['running']>, random: () => number) => {
+  const finish = (config: WantedConfig, { endsAt, officerIds, vehicleId, chance, gems: paid = 0 }: NonNullable<WantedRecord['running']>, random: () => number) => {
     const staff = useStaffStore.getState();
     const team = officerIds.map((id) => staffConfig(id).name).join(', ');
     const stage = stageOf(config, get().records);
@@ -176,7 +177,7 @@ export const useWantedStore = create<WantedState>()((set, get) => {
       const lost = Math.min(stage.failClues, get().records[config.id].clues);
       const { names, critical } = injureTeam(officerIds, (m) => failureRisk(m, WANTED_TIERS[config.tier].injuryChance), endsAt, random, true);
       staff.restTired(officerIds, endsAt);
-      const report = `${parts > 1 ? `Etapa ${part} de ${parts}: e` : 'E'}scapou de ${team}. A chance era de ${Math.round(chance * 100)}%. ${names ? `${critical ? 'Feridos com gravidade' : 'Feridos'}: ${names}.` : 'Ninguém se feriu.'}${workshop} Ele mudou de esconderijo: faltam mais ${lost === 1 ? '1 pista' : `${lost} pistas`}.`;
+      const report = `${parts > 1 ? `Etapa ${part} de ${parts}: e` : 'E'}scapou de ${team}. A chance era de ${Math.round(chance * 100)}%. ${names ? `${critical ? 'Feridos com gravidade' : 'Feridos'}: ${names}.` : 'Ninguém se feriu.'}${workshop} Ele mudou de esconderijo: faltam mais ${lost === 1 ? '1 pista' : `${lost} pistas`}.${refundGems(paid)}`;
       patch(config.id, { running: null, report, clues: get().records[config.id].clues - lost });
       notify({ icon: 'fail', title: `${config.alias} escapou`, text: report });
       return;
@@ -190,7 +191,7 @@ export const useWantedStore = create<WantedState>()((set, get) => {
       notify({ icon: 'siren', title: `${config.alias}: etapa ${part} de ${parts} ✓`, text: `${hurt}${workshop} Escolha a equipe para a próxima: ${config.stages[part].objective}.`.trim() });
       return;
     }
-    const { money, reputation, gems = 0, wildcards = 0 } = wantedReward(config, useGameStore.getState().receptionLevel);
+    const { money, reputation, gems = 0, wildcards = 0 } = wantedReward(config);
     useGameStore.getState().credit({ money, reputation, gems });
     useGameStore.getState().tally({ earned: money });
     officerIds.forEach((id) => staff.addTokens(id, config.tokens));

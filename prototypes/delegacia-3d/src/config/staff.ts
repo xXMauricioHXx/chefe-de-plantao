@@ -28,9 +28,9 @@ export const RARITIES: Record<Rarity, {
  */
 export const HIRING: Record<Rarity, { chiefLevel: number; pricePerStrength: number }> = {
   common: { chiefLevel: 1, pricePerStrength: 600 },
-  rare: { chiefLevel: 3, pricePerStrength: 74_000 },
-  epic: { chiefLevel: 10, pricePerStrength: 410_000 },
-  legendary: { chiefLevel: 20, pricePerStrength: 1_700_000 },
+  rare: { chiefLevel: 3, pricePerStrength: 16_000 },
+  epic: { chiefLevel: 10, pricePerStrength: 53_000 },
+  legendary: { chiefLevel: 14, pricePerStrength: 150_000 },
 };
 
 /** O que cada passiva altera. `value` é uma fração: 0,15 = 15%. */

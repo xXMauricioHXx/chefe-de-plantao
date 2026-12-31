@@ -13,6 +13,8 @@ import {
 import { ActionButton } from './ActionButton.tsx';
 import { Balances } from './Balances.tsx';
 import { EnergyBar } from './EnergyBar.tsx';
+import { finishStaffWithGems } from '../../systems/speedUp.ts';
+import { FinishNow } from './FinishNow.tsx';
 import { GameIcon, InlineIcon } from './GameIcon.tsx';
 import {
   decimal, dollars, idealTasks, passiveLabel, plural, PROFESSION_NAME, RARITY_EDGE, RARITY_TAG, shortName, STAFF_ROLE, STAFF_STATUS_DOT, STAFF_STATUS_STYLE, starText, statusText,
@@ -207,6 +209,7 @@ function Profile({ id }: { id: string }) {
           ))}
         </div>
       </section>
+      {member.busyUntil !== null && <FinishNow endsAt={member.busyUntil} now={now} what={`${statusText(member)}, ${name}`} label="LIBERAR AGORA" onFinish={() => finishStaffWithGems(id)} />}
       <Evolution key={member.stars} member={member} />
     </div>
   );

@@ -4,15 +4,17 @@ import { EQUIPMENT, type EquipmentId } from '../../config/equipment.ts';
 import { PROFESSION, RARITIES } from '../../config/staff.ts';
 import { equipmentValue } from '../../store/mapStore.ts';
 import { staffConfig, staffProgress, type StaffMember } from '../../store/staffStore.ts';
+import { finishStaffWithGems } from '../../systems/speedUp.ts';
 import { ActionButton } from './ActionButton.tsx';
 import { EnergyBar } from './EnergyBar.tsx';
+import { FinishNow } from './FinishNow.tsx';
 import { GameIcon } from './GameIcon.tsx';
 import { PROFESSION_NAME, RARITY_TAG } from './labels.ts';
 import { Portrait } from './LeadSlot.tsx';
 import { SHEET_HEADING } from './RoomSheet.tsx';
 import { countdown } from './useNow.ts';
 
-const SLOT = 'grid content-center gap-1 rounded-xl p-2 text-center text-[11px] leading-4';
+const SLOT = 'grid grid-cols-[minmax(0,1fr)] content-center gap-1 rounded-xl p-2 text-center text-[11px] leading-4';
 const COLUMNS = { 2: 'grid-cols-2', 3: 'grid-cols-3' };
 
 /** Quem está ocupado na sala: nome, barra, etiqueta e tempo que falta. */
@@ -25,6 +27,7 @@ export function Occupant({ member: m, now, tag }: { member: StaffMember; now: nu
         <span className="block h-full rounded-full bg-(--accent)" style={{ width: `${done}%` }} />
       </span>
       <span className="flex items-center justify-center gap-1.5 font-bold tabular-nums">{tag}{countdown(m.busyUntil!, now)}</span>
+      <FinishNow small endsAt={m.busyUntil!} now={now} what={staffConfig(m.id).name} label="Liberar" onFinish={() => finishStaffWithGems(m.id)} />
     </>
   );
 }

@@ -36,6 +36,8 @@ export interface CaseStep {
   difficulty?: number;
   /** Somado à chance de sucesso: vem do jeito de agir que o jogador escolheu. */
   chanceBonus?: number;
+  /** O gancho para a etapa seguinte, contado quando esta acaba. Não pode adiantar o final, que muda de uma vez para outra. */
+  hook?: string;
   /** Pistas reveladas ao concluir. Só aparecem no computador depois disso. */
   clues: readonly Clue[];
 }
@@ -77,7 +79,9 @@ export const CASE_RULES = {
   /** Nível de chefe em que o telefone começa a trazer casos. Antes, só chamados. */
   minChiefLevel: 2,
   /** Minutos entre a chegada de um caso e outro. */
-  intervalMinutes: 12,
+  intervalMinutes: 10,
+  /** Minutos da renda da delegacia que um caso na média do capítulo paga. */
+  payMinutes: 10,
   /** Casos abertos ao mesmo tempo: os que esperam decisão e os aceitos. Cheio, só chega outro quando um deles acaba ou é recusado. */
   maxOpen: 3,
   /** Minutos entre o fim de um caso e a volta dele, quando não há inéditos. */

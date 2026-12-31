@@ -17,8 +17,8 @@ const byLevel = <T>(list: readonly T[]): Record<number, T> => Object.fromEntries
 /** Níveis escritos à mão. Dali até ROOM_MAX vale LATE: nada fica mais rápido, só rende mais. */
 const HAND_LEVELS = 10;
 const ROOM_MAX = 50;
-/** É isto que decide quanto o jogo dura: do nível 10 em diante, o preço sobe mais que a renda. Medir de novo depois de mudar. Origem: design/balance/ritmo-60-dias.md. */
-const LATE = { cost: 1.22, income: 1.12 } as const;
+/** Do nível 10 em diante, o preço sobe mais que a renda. Medir de novo depois de mudar. Origem: design/balance/ritmo-60-dias.md, seção 13. */
+const LATE = { cost: 1.13, income: 1.06 } as const;
 /** Quantas vezes a renda do nível supera a do último escrito à mão. 1 até ele. Os prêmios em dinheiro crescem junto. */
 export const moneyScale = (level: number) => LATE.income ** Math.max(0, level - HAND_LEVELS);
 /** Dois algarismos, para o preço caber no botão: 1.234.567 vira 1.200.000. */
@@ -87,11 +87,11 @@ export const BOOKING_MAX: BookingLevel = Object.keys(BOOKING_LEVELS).length;
 
 /** Preço da 2ª e da 3ª cama de cada cela. Provisório. */
 export const BED_COSTS: Record<string, readonly number[]> = {
-  cell_1: [2500, 2_000_000],
-  cell_2: [6000, 3_500_000],
-  cell_3: [50_000, 7_300_000],
-  cell_4: [2_400_000, 16_000_000],
-  cell_5: [3_800_000, 33_000_000],
+  cell_1: [2500, 60_000],
+  cell_2: [6000, 72_000],
+  cell_3: [50_000, 240_000],
+  cell_4: [140_000, 1_000_000],
+  cell_5: [440_000, 2_200_000],
 };
 export const CELL_IDS = Object.keys(BED_COSTS);
 

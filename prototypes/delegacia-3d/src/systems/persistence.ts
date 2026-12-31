@@ -91,6 +91,19 @@ function reconcile() {
   });
 }
 
+/** Conta o que mudou a quem jogava com os preços antigos. Aparece uma vez: o próximo save já é do formato novo. */
+function announcePrices({ from, to }: NonNullable<SaveData['repriced']>) {
+  const money = (n: number) => `$${n.toLocaleString('pt-BR')}`;
+  useRewardStore.getState().showReward({
+    icon: 'cash', title: 'TUDO MAIS BARATO', subtitle: 'O jogo mudou desde a sua última visita', notes: '', noAd: true,
+    items: [
+      { kind: 'news', icon: 'build', title: 'Preços menores', text: `Salas, melhorias e contratações custam bem menos.${to < from ? ` A renda também mudou, então o seu dinheiro foi convertido: ${money(from)} virou ${money(to)}, e agora compra mais.` : ''}` },
+      { kind: 'news', icon: 'strength', title: 'Equipe forte resolve mais rápido', text: 'A força dos policiais agora encurta chamados, casos e capturas.' },
+      { kind: 'news', icon: 'folder', title: 'Trabalho que vale a pena', text: 'Chamados, casos e capturas pagam muito mais.' },
+    ],
+  });
+}
+
 let loads = 0;
 /** Quantas vezes um save foi carregado ou zerado: quem compara antes e depois sabe que não foi o jogador. */
 export const loadCount = () => loads;
@@ -112,6 +125,7 @@ export function applySave(data: SaveData | null) {
   useSeizureStore.getState().resetSeizures(data?.seizures);
   useMonetizationStore.getState().resetAds(data?.ads);
   useRewardStore.getState().resetRewards();
+  if (data?.repriced) announcePrices(data.repriced);
   useOfflineStore.getState().resetOffline(data?.offline);
   useTutorialStore.getState().loadTutorial(data?.tutorial);
   reconcile();

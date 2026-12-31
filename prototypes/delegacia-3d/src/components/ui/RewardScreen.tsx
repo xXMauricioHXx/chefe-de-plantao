@@ -157,7 +157,7 @@ function RewardModal({ reward, onClose }: { reward: PendingReward; onClose: () =
               </button>
             )}
             {done
-              ? <button className={`h-13 text-base font-extrabold ${BUTTON_LOOK.green}`} onClick={() => dialog.current?.close()}>{doubled ? 'CONTINUAR' : 'OBTER'}</button>
+              ? <button className={`h-13 text-base font-extrabold ${BUTTON_LOOK.green}`} onClick={() => dialog.current?.close()}>{doubled ? 'CONTINUAR' : items.every((i) => i.kind === 'news') ? 'ENTENDI' : 'OBTER'}</button>
               : <p className="m-0 text-center text-xs leading-5 text-slate-300">Toque para ver tudo</p>}
           </footer>
         </div>

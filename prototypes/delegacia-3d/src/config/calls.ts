@@ -199,6 +199,8 @@ export const CALL_RULES = {
   noRepeat: 10,
   /** Chamados à espera de decisão ao mesmo tempo. */
   maxOpen: 2,
+  /** Minutos da renda da delegacia que um chamado na média da faixa paga. */
+  payMinutes: 1.5,
   /** Minutos até um chamado sem resposta sumir. */
   expiresMinutes: 10,
   /** Chance de um chamado perigoso trazer uma apreensão. */
@@ -206,6 +208,14 @@ export const CALL_RULES = {
   /** Fichas para cada policial enviado. */
   tokens: 2,
 } as const;
+
+/** Média do dinheiro dos chamados que tocam na faixa: a medida para saber quais pagam mais. */
+const bandPay = (band: number) => {
+  const pays = CALL_TYPES.filter((t) => CALLS[t].bands[0] <= band && CALLS[t].bands[1] >= band).map((t) => CALLS[t].reward.money ?? 0);
+  return pays.reduce((a, b) => a + b, 0) / pays.length;
+};
+/** Minutos da renda da delegacia que o chamado paga: os que dão mais reputação rendem menos dinheiro. */
+export const callPayMinutes = (type: CallType) => (CALL_RULES.payMinutes * (CALLS[type].reward.money ?? 0)) / bandPay(CALLS[type].bands[0]);
 
 export const PATROL_RULES = {
   minMinutes: 5,

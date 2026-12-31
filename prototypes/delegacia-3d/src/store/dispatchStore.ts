@@ -1,7 +1,8 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { moneyScale } from '../config/economy.ts';
 import { create } from 'zustand';
-import { callBand, CALL_RULES, CALL_TYPES, CALLS, PATROL_RULES, type CallType, type Reward } from '../config/calls.ts';
+import { callBand, callPayMinutes, CALL_RULES, CALL_TYPES, CALLS, PATROL_RULES, type CallType, type Reward } from '../config/calls.ts';
+import { CHAPTERS } from '../config/chapters.ts';
 import { VEHICLES, type VehicleTask } from '../config/vehicles.ts';
 import { fail, OK, type Result } from '../systems/result.ts';
 import { minutes } from './debugStore.ts';
@@ -9,9 +10,10 @@ import { hasFreeCar, useFleetStore, vehicleName } from './fleetStore.ts';
 import { useGameStore } from './gameStore.ts';
 import { equipmentBonus, equipmentValue } from './mapStore.ts';
 import { useNoticeStore } from './noticeStore.ts';
+import { incomePerMinute } from './offlineStore.ts';
 import { seize } from './seizureStore.ts';
 import { leadBuff, staffConfig, teamBoost, useStaffStore } from './staffStore.ts';
-import { hurtText, injureTeam, injuryRisk, reserveTeam, rewardFactor } from './team.ts';
+import { hurtText, injureTeam, injuryRisk, reserveTeam, rewardFactor, teamTime } from './team.ts';
 import { useWantedStore } from './wantedStore.ts';
 
 export interface Patrol {
@@ -63,24 +65,28 @@ const initial = (): DispatchData => ({ patrols: [], calls: [], nextCallAt: 0, ne
 
 const cycleTime = (random: () => number) => minutes(PATROL_RULES.minMinutes + random() * (PATROL_RULES.maxMinutes - PATROL_RULES.minMinutes));
 
-/** Minutos de um chamado com a viatura e a equipe escolhidas. */
+/** Minutos de um chamado com a viatura e a equipe escolhidas: quanto mais forte a equipe para o capítulo, mais rápido. */
 export function callMinutes(type: CallType, vehicleId: string | null, officerIds: readonly string[]) {
   const vehicle = useFleetStore.getState().vehicles.find((v) => v.id === vehicleId);
-  return CALLS[type].minutes * (1 - teamBoost(officerIds)) * (1 - equipmentValue('city_map', 0)) / (vehicle ? VEHICLES[vehicle.category].speed : 1);
+  const { minutes: base, task } = CALLS[type];
+  const needed = CHAPTERS[useGameStore.getState().chapter].officerStrength * officerIds.length;
+  return base * teamTime(officerIds, task, needed) * (1 - teamBoost(officerIds)) * (1 - equipmentValue('city_map', 0)) / (vehicle ? VEHICLES[vehicle.category].speed : 1);
 }
 
-/** Recompensa com o bônus de equipamento da viatura e o da equipe (`team`, de `rewardFactor`). O dinheiro acompanha a renda da delegacia. */
-export function withBonus(reward: Reward, vehicleId: string | null, task: VehicleTask, team = 1): Reward {
+/** Recompensa com o bônus de equipamento da viatura e o da equipe (`team`, de `rewardFactor`). O dinheiro é multiplicado por `scale`: sem ele, acompanha o nível da Recepção. */
+export function withBonus(reward: Reward, vehicleId: string | null, task: VehicleTask, team = 1, scale = moneyScale(useGameStore.getState().receptionLevel)): Reward {
   const vehicle = useFleetStore.getState().vehicles.find((v) => v.id === vehicleId);
   const bonus = 1 + ((vehicle && VEHICLES[vehicle.category].equipmentBonus[task]) ?? 0);
-  const scale = moneyScale(useGameStore.getState().receptionLevel);
   return Object.fromEntries(Object.entries(reward).map(([key, value]) => [key, Math.round(value * bonus * team * (key === 'money' ? scale : 1))]));
 }
 
+/** Prêmio do chamado, com o dinheiro em minutos da renda de agora. */
+const callReward = (type: CallType, vehicleId: string | null, team: number) =>
+  withBonus({ ...CALLS[type].reward, money: callPayMinutes(type) }, vehicleId, 'on_call', team, incomePerMinute());
+
 /** O que um chamado paga a quem o despacha: o Console de rádio soma dinheiro nos níveis altos. O atendente não recebe esse extra. */
 export function dispatchReward(type: CallType, vehicleId: string | null, officerIds: readonly string[] = []): Reward {
-  const { reward, task } = CALLS[type];
-  const paid = withBonus(reward, vehicleId, 'on_call', officerIds.length > 0 ? rewardFactor(officerIds, task) : 1);
+  const paid = callReward(type, vehicleId, officerIds.length > 0 ? rewardFactor(officerIds, CALLS[type].task) : 1);
   return paid.money ? { ...paid, money: Math.round(paid.money * (1 + equipmentBonus('radio_console'))) } : paid;
 }
 
@@ -168,7 +174,7 @@ export const useDispatchStore = create<DispatchState>()((set, get) => {
 
   /** O prazo acabou e o atendente resolveu pelo rádio: conta como chamado concluído, sem fichas nem risco. */
   const attend = ({ id, type }: Call) => {
-    const reward = withBonus(CALLS[type].reward, null, 'on_call', attendantShare());
+    const reward = callReward(type, null, attendantShare());
     useGameStore.getState().credit(reward);
     useGameStore.getState().tally({ calls: 1, earned: reward.money ?? 0 });
     const text = 'Resolvido pelo atendente da Central de Rádio.';

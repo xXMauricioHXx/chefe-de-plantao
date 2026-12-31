@@ -14,7 +14,7 @@ import { useNpcStore } from '../src/store/npcStore.ts';
 import { useRewardStore } from '../src/store/rewardStore.ts';
 import { newMember, staffConfig, useStaffStore, type StaffMember } from '../src/store/staffStore.ts';
 import { dayOf } from '../src/store/monetizationStore.ts';
-import { calculateOperationOdds, currentWanted, isRevealed, trackedWanted, useWantedStore, wantedConfig, wantedStatus, wantedToStart } from '../src/store/wantedStore.ts';
+import { calculateOperationOdds, currentWanted, isRevealed, trackedWanted, useWantedStore, wantedConfig, wantedReward, wantedStatus, wantedToStart } from '../src/store/wantedStore.ts';
 import { advanceAll } from '../src/systems/gameClock.ts';
 import { applySave, snapshot } from '../src/systems/persistence.ts';
 import { parseSave } from '../src/systems/saveFormat.ts';
@@ -52,7 +52,7 @@ test('lista: três por quadrilha, na ordem da história; gemas só nos chefões 
   assert.deepEqual(WANTED.map((w) => [w.chapter, w.role]), CHAPTER_IDS.flatMap((c) => ['runner', 'lieutenant', 'boss'].map((role) => [c, role])));
   assert.ok(WANTED.reduce((sum, w) => sum + (w.reward.gems ?? 0), 0) <= WANTED_GEM_BUDGET);
   assert.ok(WANTED.every((w) => w.role === 'boss' || !w.reward.gems));
-  assert.deepEqual(WANTED.map((w) => w.clues), [2, 2, 3, 4, 5, 6, 7, 8, 9, 8, 9, 10, 10, 11, 13]);
+  assert.deepEqual(WANTED.map((w) => w.clues), [2, 2, 3, 3, 3, 4, 4, 4, 5, 4, 5, 6, 5, 6, 7]);
   assert.deepEqual(WANTED.map((w) => w.stages.length), CHAPTER_IDS.flatMap(() => [1, 1, 3]));
 });
 
@@ -121,9 +121,9 @@ test('o último chefão encerra a história, sem capítulo novo', () => {
   reach('o_barao');
   useGameStore.setState({ chapter: 5 });
   useStaffStore.getState().recruit('yara_trovao');
-  useWantedStore.setState((s) => ({ records: { ...s.records, o_barao: { ...s.records.o_barao, stage: 2, clues: 13 } } }));
+  useWantedStore.setState((s) => ({ records: { ...s.records, o_barao: { ...s.records.o_barao, stage: 2, clues: wantedConfig('o_barao').clues } } }));
   assert.ok(wanted().startOperation('o_barao', 'vehicle_1', TEAM, NOW).ok);
-  wanted().advanceWanted(NOW + 60 * MIN, sequence(0, 0.99));
+  wanted().advanceWanted(NOW + 200 * MIN, sequence(0, 0.99));
   assert.deepEqual([useGameStore.getState().chapter, currentWanted(wanted().records), useRewardStore.getState().rewards[0].title], [5, undefined, 'O SINDICATO CAIU']);
 });
 
@@ -192,12 +192,13 @@ test('Tier 2 aceita patrulha, resposta rápida e tática; três policiais só ca
 test('sucesso: prende, paga uma vez, dá fichas e leva o procurado às celas', () => {
   launch();
   const { money, reputation, earned } = useGameStore.getState();
-  wanted().advanceWanted(NOW + CHAPTERS[1].stepMinutes * MIN - 1, () => 0);
+  const prize = wantedReward(FIRST).money;
+  wanted().advanceWanted(wanted().records[FIRST.id].running!.endsAt - 1, () => 0);
   assert.equal(status(FIRST.id), 'in_operation');
   // Sucesso; a viatura não quebra.
   for (let i = 0; i < 2; i++) wanted().advanceWanted(NOW + 4 * MIN, sequence(0, 0.99));
   const game = useGameStore.getState();
-  assert.deepEqual([status(FIRST.id), game.money - money, game.earned - earned, game.reputation - reputation], ['captured', FIRST.reward.money, FIRST.reward.money, FIRST.reward.reputation]);
+  assert.deepEqual([status(FIRST.id), game.money - money, game.earned - earned, game.reputation - reputation], ['captured', prize, prize, FIRST.reward.reputation]);
   assert.deepEqual([staff('ana_prado').tokens, staff('ana_prado').status, vehicle('vehicle_1').status], [FIRST.tokens, 'idle', 'parked']);
   assert.match(wanted().records[FIRST.id].report!, /Capturado por Ana Prado, Beto Lima.*celas/);
   assert.equal(useNpcStore.getState().npcs.filter((n) => n.kind === 'detainee').length, 1);

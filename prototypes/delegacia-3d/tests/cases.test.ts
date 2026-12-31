@@ -10,6 +10,7 @@ import { useFleetStore } from '../src/store/fleetStore.ts';
 import { useGameStore } from '../src/store/gameStore.ts';
 import { useMapStore } from '../src/store/mapStore.ts';
 import { useNoticeStore } from '../src/store/noticeStore.ts';
+import { incomePerMinute } from '../src/store/offlineStore.ts';
 import { useStaffStore } from '../src/store/staffStore.ts';
 import { generateTestCase } from '../src/systems/debugCase.ts';
 import { applySave, snapshot } from '../src/systems/persistence.ts';
@@ -67,7 +68,7 @@ test('cada mudança importante avisa o jogador', () => {
   cases().startStep('forged_bills', ['ana_prado'], null, NOW);
   // Patrulheiro fora da área: 3 min viram 4,2.
   cases().advanceCases(NOW + 6 * MIN, () => 0);
-  assert.match(useNoticeStore.getState().notices.at(-1)!.text, /Escolha a equipe para a próxima: Interrogar/);
+  assert.ok(useNoticeStore.getState().notices.at(-1)!.text.endsWith(CASES.find((c) => c.id === 'forged_bills')!.steps[0].hook!), 'o aviso termina com o gancho');
   assert.deepEqual(view('forged_bills').clues.map((c) => c.kind), ['evidence', 'suspect']);
 });
 
@@ -140,6 +141,8 @@ test('sem casos inéditos, o encerrado há mais tempo volta mais difícil e paga
   useCaseStore.setState({ records: cases().records.map((r) => (r.id === 'stolen_cars' ? { ...r, step: 1 } : r)) });
   const base = caseOf(record('stolen_cars'));
   assert.ok(cases().startStep('stolen_cars', ['ana_prado', 'beto_lima'], 'vehicle_1', NOW).ok);
+  // Termina exatamente em `step`, seja qual for a força da equipe.
+  useCaseStore.setState({ records: cases().records.map((r) => (r.running ? { ...r, running: { ...r.running, endsAt: NOW + step } } : r)) });
   cases().advanceCases(NOW + step, () => 0);
   assert.equal(record('stolen_cars').status, 'completed');
   cases().advanceCases(NOW + step + wait - 1, () => 0);
@@ -162,7 +165,7 @@ test('prêmios em dinheiro acompanham a renda da delegacia', () => {
   const before = view('missing_bikes').reward;
   useGameStore.setState({ receptionLevel: 20 });
   const after = view('missing_bikes').reward;
-  assert.ok(after.money > before.money * 3);
+  assert.ok(after.money > before.money * 1.5);
   assert.equal(after.reputation, before.reputation);
 });
 
@@ -171,9 +174,25 @@ test('capítulo define o tempo da etapa e a reputação do caso', () => {
   const { steps } = caseOf(record('night_graffiti'));
   const found = CHAPTER_IDS.map((chapter) => {
     useGameStore.setState({ chapter });
-    return [stepMinutes(steps[1], ['ana_prado'], null), caseOf(record('night_graffiti')).reward.reputation];
+    return [stepMinutes(steps[1], [], null), caseOf(record('night_graffiti')).reward.reputation];
   });
   assert.deepEqual(found, CHAPTER_IDS.map((c) => [CHAPTERS[c].stepMinutes, 2 * CHAPTERS[c].stepReputation]));
+});
+
+test('equipe forte resolve mais rápido: dobro da força, metade do tempo, dentro dos limites', () => {
+  accept('stolen_cars');
+  const [both, raid] = caseOf(record('stolen_cars')).steps;
+  const look = { ...both, officers: 1 };
+  const at = (needed: number) => stepMinutes({ ...raid, difficulty: needed }, ['ana_prado', 'beto_lima'], null) / CHAPTERS[1].stepMinutes;
+  // Ana (10) e Beto (11), da área: (10 + 11) × 1,25 = 26,25.
+  assert.deepEqual([26.25, 21, 26.25 / 2, 1, 1000].map((n) => Number(at(n).toFixed(9))), [1, 0.8, 0.5, 0.5, 1.5]);
+  assert.ok(stepMinutes(look, ['ana_prado'], null) > CHAPTERS[1].stepMinutes, 'fora da área, investiga devagar');
+  useStaffStore.getState().recruit('karen_dutra');
+  assert.ok(stepMinutes(look, ['karen_dutra'], null) < CHAPTERS[1].stepMinutes, 'investigadora, rápido');
+});
+
+test('em todos os casos, toda etapa que não é a última termina com um gancho', () => {
+  for (const c of CASES) assert.deepEqual(c.steps.map((s) => !!s.hook), c.steps.map((_, i) => i < c.steps.length - 1), c.id);
 });
 
 test('40 casos: cada capítulo tem os seus, pagando a média dele, com dois finais e, em metade, alguém da quadrilha', () => {
@@ -211,8 +230,9 @@ test('chegam primeiro os casos do capítulo; um antigo só de vez em quando, val
   assert.equal(nextCase(cases().records, 3, NOW + CASE_RULES.repeatMinutes * MIN, home)!.id, 'port_network');
   const at = (chapter: 2 | 5) => { useGameStore.setState({ chapter }); return caseOf({ id: 'stolen_cars', round: 0 }); };
   const [then, now] = [at(2), at(5)];
-  assert.equal(then.reward.money, caseConfig('stolen_cars').reward.money);
-  assert.equal(now.reward.money, then.reward.money * CHAPTERS[5].casePay.money / CHAPTERS[2].casePay.money);
+  const share = caseConfig('stolen_cars').reward.money / CHAPTERS[2].casePay.money;
+  assert.equal(then.reward.money, Math.round(CASE_RULES.payMinutes * incomePerMinute() * share));
+  assert.equal(now.reward.money, then.reward.money, 'o dinheiro acompanha a renda, não o capítulo');
   assert.ok(now.steps[1].difficulty! > then.steps[1].difficulty! * 3);
 });
 
@@ -227,7 +247,8 @@ test('jeito de agir: só na última etapa; troca chance por dinheiro, não muda 
   for (const id of ['calm', 'bold'] as const) {
     assert.ok(cases().chooseApproach('stolen_cars', id).ok);
     assert.ok(Math.abs(now().chance - plain.chance - APPROACHES[id].chance) < 1e-9);
-    assert.deepEqual([now().money, now().reputation, now().xp], [Math.round(plain.money * APPROACHES[id].money), plain.reputation, plain.xp]);
+    assert.ok(Math.abs(now().money - plain.money * APPROACHES[id].money) <= 1);
+    assert.deepEqual([now().reputation, now().xp], [plain.reputation, plain.xp]);
   }
   const text = JSON.stringify(snapshot());
   applySave(null);
@@ -237,7 +258,7 @@ test('jeito de agir: só na última etapa; troca chance por dinheiro, não muda 
   assert.ok(cases().startStep('stolen_cars', TEAM, 'vehicle_1', NOW).ok);
   assert.equal(cases().chooseApproach('stolen_cars', 'calm').ok, false, 'a equipe já saiu');
   cases().advanceCases(NOW + 10 * MIN, () => 0);
-  assert.equal(useGameStore.getState().money - money, plain.money * APPROACHES.bold.money);
+  assert.ok(Math.abs(useGameStore.getState().money - money - plain.money * APPROACHES.bold.money) <= 1);
   accept('night_graffiti');
   useCaseStore.setState({ records: cases().records.map((r) => ({ ...r, step: 1 })) });
   assert.equal(asksApproach(record('night_graffiti')), false, 'caso simples não pede escolha');

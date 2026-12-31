@@ -16,13 +16,13 @@ export const AD_TIME_CUT = 0.5;
 export const GEMS_PER_TOKEN = 2;
 /** Gemas só completam: pelo menos esta parte do custo precisa ser paga em fichas. */
 export const MIN_TOKEN_SHARE = 0.5;
-/** Gemas por minuto restante ao concluir na hora. */
-export const GEMS_PER_MINUTE = 2;
+/** Gemas para concluir na hora: `base` pelo primeiro minuto que falta; `curve` menor que 1 dá desconto às esperas longas. */
+export const GEM_SPEED = { base: 2, curve: 0.8 } as const;
 
 export const gemsForTokens = (tokens: number) => Math.max(0, tokens) * GEMS_PER_TOKEN;
 /** Fichas completas que uma quantia de gemas cobre. */
 export const tokensForGems = (gems: number) => Math.floor(Math.max(0, gems) / GEMS_PER_TOKEN);
 /** Gemas para terminar agora algo que acaba em `endsAt`. */
-export const gemsToFinish = (endsAt: number, now: number) => Math.max(1, Math.ceil(((endsAt - now) / 60_000) * GEMS_PER_MINUTE));
+export const gemsToFinish = (endsAt: number, now: number) => Math.max(1, Math.round(GEM_SPEED.base * (Math.max(0, endsAt - now) / 60_000) ** GEM_SPEED.curve));
 /** Novo fim depois de assistir a um anúncio. */
 export const endAfterAd = (endsAt: number, now: number) => Math.round(now + Math.max(0, endsAt - now) * (1 - AD_TIME_CUT));

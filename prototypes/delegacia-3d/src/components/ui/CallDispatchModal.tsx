@@ -5,7 +5,9 @@ import { CALLS, type CallConfig, type CallType } from '../../config/calls.ts';
 import { attendantTakes, callMinutes, callTokens, dispatchReward, useDispatchStore, type Call } from '../../store/dispatchStore.ts';
 import { hasFreeCar, useFleetStore, type FleetVehicle } from '../../store/fleetStore.ts';
 import { availableStaff, useStaffStore } from '../../store/staffStore.ts';
+import { finishCallWithGems } from '../../systems/speedUp.ts';
 import { suggestTeams } from '../../systems/suggestTeams.ts';
+import { FinishNow } from './FinishNow.tsx';
 import { GameIcon, InlineIcon } from './GameIcon.tsx';
 import { CALL_LOOK, plural } from './labels.ts';
 import { Modal } from './Modal.tsx';
@@ -87,7 +89,8 @@ function CallList({ onPick }: { onPick: (id: string) => void }) {
       </ul>
       {active.length > 0 && <h3 className={heading}>Em andamento</h3>}
       <ul className={list}>
-        {active.map((c) => <li key={c.id} className={CARD}><CallSummary type={c.type} needs={<Needs {...CALLS[c.type]} />} time={<TimeLeft ms={c.endsAt - now} color="bg-blue-100 text-blue-800" />} /></li>)}
+        {active.map((c) => <li key={c.id} className={CARD}><CallSummary type={c.type} gains={<Needs {...CALLS[c.type]} />} time={<TimeLeft ms={c.endsAt - now} color="bg-blue-100 text-blue-800" />}
+          action={<FinishNow small endsAt={c.endsAt} now={now} what={CALLS[c.type].title} label="Terminar" onFinish={() => finishCallWithGems(c.id)} />} /></li>)}
       </ul>
       {reports.length > 0 && <h3 className={heading}>Últimos relatórios</h3>}
       <ul className={list}>

@@ -8,7 +8,7 @@ import { FLEET_RULES } from '../src/config/vehicles.ts';
 import { FLEET_YARD, GRID } from '../src/config/zones.ts';
 import { useCaseStore } from '../src/store/caseStore.ts';
 import { useDebugStore } from '../src/store/debugStore.ts';
-import { useDispatchStore } from '../src/store/dispatchStore.ts';
+import { dispatchReward, useDispatchStore } from '../src/store/dispatchStore.ts';
 import { hasFreeCar, useFleetStore, type FleetVehicle } from '../src/store/fleetStore.ts';
 import { vehicleShortcuts } from '../src/systems/vehicleShortcuts.ts';
 import { useGameStore } from '../src/store/gameStore.ts';
@@ -73,14 +73,14 @@ test('quem termina um chamado sem energia descansa sozinho; ninguém fica parado
   dispatch().advanceDispatch(NOW + 2 * MIN, () => 0.99);
   assert.deepEqual(TEAM.map((id) => staff().members[id].status), ['resting', 'idle']);
   assert.equal(notices()[0].title, CALLS.disturbance.title);
-  assert.deepEqual(notices()[0].reward, CALLS.disturbance.reward);
+  assert.deepEqual(notices()[0].reward, dispatchReward('disturbance', 'vehicle_1', TEAM));
 });
 
 test('gemas terminam o reparo na hora', () => {
   fleet().returnVehicle('vehicle_1', Infinity, NOW, () => 0.5);
-  useGameStore.setState({ gems: 7 });
+  useGameStore.setState({ gems: 5 });
   assert.equal(fleet().finishRepairWithGems('vehicle_1', NOW).ok, false);
-  useGameStore.setState({ gems: 8 });
+  useGameStore.setState({ gems: 6 });
   assert.ok(fleet().finishRepairWithGems('vehicle_1', NOW).ok);
   assert.deepEqual([useGameStore.getState().gems, fleet().vehicles[0].status], [0, 'parked']);
   assert.equal(fleet().finishRepairWithGems('vehicle_1', NOW).ok, false);

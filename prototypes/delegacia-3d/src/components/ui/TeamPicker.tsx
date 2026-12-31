@@ -14,8 +14,6 @@ import { decimal, PROFESSION_NAME, RARITY_EDGE, RARITY_TAG, shortName, statusTex
 export interface TeamPickerProps {
   /** Define quem é da área. */
   task: TaskKind;
-  /** A tarefa pode falhar: a força que vale nela aparece no cartão. */
-  usesStrength?: boolean;
   /** Falso = a tarefa não usa viatura. */
   needsVehicle: boolean;
   /** Menos lugares que isto e a viatura não serve. */
@@ -40,7 +38,7 @@ const Photo = ({ size, picked, faded, children }: { size: string; picked: boolea
 );
 
 /** Escolha manual de viatura e policiais. A viatura que não pode ir aparece apagada; os policiais ficam em uma seção recolhida, com o motivo. */
-export function TeamPicker({ task, usesStrength, needsVehicle, minSeats, maxOfficers, energy, vehicleId, officerIds, onChange }: TeamPickerProps) {
+export function TeamPicker({ task, needsVehicle, minSeats, maxOfficers, energy, vehicleId, officerIds, onChange }: TeamPickerProps) {
   const vehicles = policeCars(useFleetStore((s) => s.vehicles));
   const blocked = (m: StaffMember) => (m.status !== 'idle' ? statusText(m) : m.energy < energy ? 'Sem energia' : null);
   const officers = Object.values(useStaffStore((s) => s.members)).filter((m) => m.owned)
@@ -62,8 +60,8 @@ export function TeamPicker({ task, usesStrength, needsVehicle, minSeats, maxOffi
     const { name, rarity, role } = staffConfig(m.id);
     const fit = staffFit(m.id, task);
     const base = strengthOf(m);
-    // Já com o acerto da profissão: é o número que entra na chance. A seta diz se subiu ou caiu.
-    const now = usesStrength ? Math.round(strengthAt(m, task) * 10) / 10 : base;
+    // Já com o acerto da profissão: é o número que decide o tempo e a chance. A seta diz se subiu ou caiu. Na patrulha a força não conta.
+    const now = task !== 'patrol' ? Math.round(strengthAt(m, task) * 10) / 10 : base;
     const change = now > base ? { color: 'text-green-700', arrow: '▲', label: 'mais por ser da área' } : now < base ? { color: 'text-red-700', arrow: '▼', label: 'menos por não ser da área' } : null;
     return (
       <button key={m.id} data-tutorial-id={mark(m.id)} aria-pressed={picked} disabled={!picked && (reason !== null || complete)} data-blocked={reason ? '' : undefined} onClick={() => toggle(m.id)}

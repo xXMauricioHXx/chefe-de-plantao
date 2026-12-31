@@ -36,8 +36,6 @@ export const strengthAt = (m: StaffMember, task: TaskKind) => strengthOf(m) * FI
 const teamFactor = (officerIds: readonly string[], task: TaskKind, table: Record<Fit, number>) =>
   officerIds.length === 0 ? 1 : officerIds.reduce((sum, id) => sum + table[staffFit(id, task)], 0) / officerIds.length;
 
-/** Quanto a equipe multiplica o tempo de uma investigação. */
-export const investigationFactor = (officerIds: readonly string[]) => teamFactor(officerIds, 'investigation', FIT_RULES.investigationTime);
 /** Quanto a equipe multiplica a recompensa de uma patrulha ou chamado. */
 export const rewardFactor = (officerIds: readonly string[], task: TaskKind) =>
   teamFactor(officerIds, task, task === 'community' ? FIT_RULES.communityReward : FIT_RULES.reward);
@@ -47,6 +45,14 @@ export const strengthOfTeam = (officers: readonly StaffMember[], task: TaskKind)
   const fromOthers = officers.reduce((b, other) => b + (other === m ? 0 : passiveValue(other.id, 'team_strength')), 0);
   return sum + strengthAt(m, task) * (1 + fromOthers);
 }, 0);
+
+/** Quanto a equipe multiplica o tempo de um trabalho que pede `needed` de força. 1 sem ninguém: chamado só de viatura, ou equipe ainda não escolhida. */
+export function teamTime(officerIds: readonly string[], task: TaskKind, needed: number) {
+  const { members } = useStaffStore.getState();
+  if (officerIds.length === 0) return 1;
+  const { min, max } = FIT_RULES.teamTime;
+  return Math.min(max, Math.max(min, needed / strengthOfTeam(officerIds.map((id) => members[id]), task)));
+}
 
 const capped = (risk: number) => Math.min(FIT_RULES.maxRisk, risk) * equipmentValue('vests', 1);
 
@@ -82,6 +88,13 @@ export function injureTeam(officerIds: readonly string[], risk: (m: StaffMember)
   });
   hurt.forEach((id) => injure(id, at, critical ? 'severe' : 'light'));
   return { hurt, critical, names: hurt.map((id) => staffConfig(id).name).join(', ') };
+}
+
+/** A etapa falhou depois de o jogador pagar para vê-la: as gemas voltam. Devolve a frase para o aviso. */
+export function refundGems(gems: number) {
+  if (gems === 0) return '';
+  useGameStore.getState().credit({ gems });
+  return gems === 1 ? ' A gema gasta voltou.' : ` As ${gems} gemas gastas voltaram.`;
 }
 
 /** Frase para o aviso; vazia se ninguém se feriu. */
