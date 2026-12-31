@@ -173,3 +173,7 @@ $RECYCLE.BIN/
 # the project root. Anchored so a reports/ folder elsewhere stays tracked.
 /reports/
 /test-results/
+
+# Arquivos de terceiros usados como fonte ou consulta: ficam só no computador
+/assets/audio/originais/
+/assets/referencias/

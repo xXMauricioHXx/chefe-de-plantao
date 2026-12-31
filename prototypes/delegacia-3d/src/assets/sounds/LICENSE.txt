@@ -1,6 +1,5 @@
 Sons de Kenney (www.kenney.nl), convertidos de OGG para WAV mono de 22 kHz.
-Usados como CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/) por decisao do dono do projeto.
-O arquivo de licenca original nao veio na pasta recebida: junta-lo aqui se for encontrado.
+Licenca CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), conforme o License.txt do pacote "Interface Sounds (1.0)".
 
 siren.wav: trecho de "police-siren-99029", de freesound_community.
 Uso autorizado pelo dono do som, conforme informado pelo dono do projeto em 30/12/2026.

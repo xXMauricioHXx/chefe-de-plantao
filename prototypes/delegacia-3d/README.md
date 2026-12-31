@@ -3,7 +3,7 @@
 
 **Hipótese:** uma delegacia contínua em grade única, aberta por etapas, fica legível em tela vertical, e ver cidadãos e detentos passando por ela dá vontade de melhorar a recepção e comprar celas.
 
-**Status:** em andamento, falta o teste em celular real. O passo 1 (whitebox da recepção) está guardado em `passo-1/`.
+**Status:** em andamento, falta o teste em celular real. O passo 1 (whitebox da recepção) está no histórico do Git, no commit `29d51ca`, em `passo-1/`.
 
 ## Como rodar
 
