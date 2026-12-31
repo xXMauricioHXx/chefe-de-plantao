@@ -8,7 +8,7 @@ import {
 } from '../../config/staff.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import {
-  evolutionBlock, evolutionQuote, hasSpecialLook, hireCost, newMember, readyToEvolve, staffConfig, strengthOf, trainingLimit, useStaffStore, type StaffMember,
+  evolutionBlock, evolutionQuote, hasSpecialLook, hireCost, inPool, newMember, readyToEvolve, staffConfig, strengthOf, trainingLimit, useStaffStore, type StaffMember,
 } from '../../store/staffStore.ts';
 import { ActionButton } from './ActionButton.tsx';
 import { Balances } from './Balances.tsx';
@@ -96,7 +96,8 @@ function StaffCard({ member: m, wildcardTokens, onPick }: { member: StaffMember;
 /** Contratados e, abaixo, quem falta; os mais raros primeiro. */
 function Collection({ filter, onPick }: { filter: Filter; onPick: (id: string) => void }) {
   const { members, wildcardTokens } = useStaffStore();
-  const shown = Object.values(members).filter((m) => filter === 'all' || PROFESSION[staffConfig(m.id).role] === filter)
+  const chapter = useGameStore((s) => s.chapter);
+  const shown = Object.values(members).filter((m) => (m.owned || inPool(m.id, chapter)) && (filter === 'all' || PROFESSION[staffConfig(m.id).role] === filter))
     .sort((a, b) => rank(b) - rank(a) || strengthOf(b) - strengthOf(a));
   const section = (title: string, group: StaffMember[], empty: string) => (
     <section className="mb-3">
@@ -274,7 +275,8 @@ function useHiring() {
 function Hiring({ filter }: { filter: 'all' | Rarity }) {
   const members = useStaffStore((s) => s.members);
   const { hired, onHire, status } = useHiring();
-  const candidates = STAFF.filter((s) => !members[s.id].owned || hired.includes(s.id));
+  const chapter = useGameStore((s) => s.chapter);
+  const candidates = STAFF.filter((s) => inPool(s.id, chapter) && (!members[s.id].owned || hired.includes(s.id)));
   const shown = candidates.filter((s) => filter === 'all' || s.rarity === filter)
     .sort((a, b) => RARITY_IDS.indexOf(a.rarity) - RARITY_IDS.indexOf(b.rarity) || hireCost(a.id) - hireCost(b.id));
   return (
@@ -311,6 +313,8 @@ export function StaffModal({ start = 'collection', onClose }: { start?: StaffScr
   const [rarity, setRarity] = useState<'all' | Rarity>('all');
   const members = useStaffStore((s) => s.members);
   const size = Object.values(members).filter((m) => m.owned).length;
+  const chapter = useGameStore((s) => s.chapter);
+  const total = STAFF.filter((s) => members[s.id].owned || inPool(s.id, chapter)).length;
   const back = useRef<HTMLButtonElement>(null);
   const listScroll = useRef(0);
   const body = () => back.current?.closest('.screen')?.querySelector('.body');
@@ -334,13 +338,13 @@ export function StaffModal({ start = 'collection', onClose }: { start?: StaffScr
   const footer = (
     <div className="flex gap-2">
       <button ref={back} className="shrink-0 px-4 font-semibold" onClick={() => (screen === 'collection' ? onClose() : setScreen('collection'))}>‹ Voltar</button>
-      {screen !== 'hire' && size < STAFF.length && (
+      {screen !== 'hire' && size < total && (
         <button data-tutorial-id="staff-hire" className="flex-1 bg-amber-500 font-extrabold text-slate-950 shadow-[0_3px_0_#b45309]" onClick={() => open('hire')}>Contrate mais!</button>
       )}
     </div>
   );
   return (
-    <Modal title={classifieds ? 'CLASSIFICADOS' : 'EQUIPE'} detail={`${size}/${STAFF.length}`} onClose={onClose} topBar={<Balances wildcards />} theme={classifieds ? 'paper' : 'blue'} footer={footer}
+    <Modal title={classifieds ? 'CLASSIFICADOS' : 'EQUIPE'} detail={`${size}/${total}`} onClose={onClose} topBar={<Balances wildcards />} theme={classifieds ? 'paper' : 'blue'} footer={footer}
       toolbar={toolbar}>
       {screen === 'collection' ? <Collection filter={filter} onPick={(staff) => open({ staff })} />
         : screen === 'hire' ? <Hiring filter={rarity} />

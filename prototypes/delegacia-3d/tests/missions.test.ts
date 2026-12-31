@@ -3,6 +3,7 @@ import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { equipmentMissionId, findMission, MISSION_CATEGORIES, MISSION_GEM_BUDGET, MISSIONS, REPEATABLES, repeatMission } from '../src/config/missions.ts';
 import { BED_COSTS } from '../src/config/economy.ts';
+import { LAST_CHAPTER } from '../src/config/chapters.ts';
 import { EQUIPMENT_IDS, EQUIPMENT_MAX } from '../src/config/equipment.ts';
 import { itemsAtLevels } from '../src/config/roomItems.ts';
 import { ZONES, type SupportSlotId } from '../src/config/zones.ts';
@@ -154,7 +155,7 @@ test('save parado na missão da Sala do Chefe, que saiu do jogo, recebe outra', 
 
 test('sempre há três: depois da fila vêm missões sem fim, e a meta cresce até um teto', () => {
   map().unlockStage(4);
-  useGameStore.setState({ receptionLevel: 50, bookingLevel: 50, roomItems: itemsAtLevels(40, 40), reputation: 1000, beds: Object.fromEntries(Object.entries(BED_COSTS).map(([id, costs]) => [id, costs.length + 1])) });
+  useGameStore.setState({ chapter: LAST_CHAPTER, receptionLevel: 50, bookingLevel: 50, roomItems: itemsAtLevels(40, 40), reputation: 1000, beds: Object.fromEntries(Object.entries(BED_COSTS).map(([id, costs]) => [id, costs.length + 1])) });
   const more = () => {
     const g = game();
     useGameStore.setState({ served: g.served + 1e4, transferred: g.transferred + 1e4, earned: g.earned + 1e7, calls: g.calls + 100, patrols: g.patrols + 100, reputation: g.reputation + 1000 });

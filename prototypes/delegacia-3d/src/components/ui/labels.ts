@@ -31,7 +31,7 @@ const percent = (v: number) => `${Math.round(v * 100)}%`;
 export const finePercent = (v: number) => `${(v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-export const ROOM_ICON: Record<SupportRoomId, string> = { kitchen: 'room_kitchen', armory: 'room_armory', gym: 'room_gym', infirmary: 'room_infirmary', forensic_lab: 'room_lab', radio_center: 'room_radio', evidence: 'room_evidence', detectives: 'room_detectives' };
+export const ROOM_ICON: Record<SupportRoomId, string> = { kitchen: 'room_kitchen', armory: 'room_armory', gym: 'room_gym', infirmary: 'room_infirmary', forensic_lab: 'room_lab', radio_center: 'room_radio', evidence: 'room_evidence', detectives: 'room_detectives', helipad: 'room_helipad' };
 
 export const VEHICLE_STATUS: Record<VehicleStatus, string> = {
   parked: 'No pátio', on_patrol: 'Em patrulha', on_call: 'Em chamado', in_operation: 'Em operação', maintenance: 'Manutenção',
@@ -116,6 +116,8 @@ export const CASE_ICON: Record<string, string> = {
   cloned_voices: 'item_phone', rigged_lottery: 'trophy', ghost_school: 'item_stamp', blackout_heist: 'bolt',
   silent_witness: 'chat', judge_letter: 'item_files', theater_box: 'item_chair', bridge_toll: 'seized_truck', pickpocket_ball: 'citizen',
   old_debt: 'item_counter', double_mayor: 'secretary', chess_messages: 'item_table', blank_newspaper: 'item_book', four_keys: 'lock',
+  last_lamp: 'warning', frozen_elevator: 'build', dark_bakery: 'item_fridge', green_wave: 'car_patrol', candle_boom: 'cart',
+  night_orchestra: 'megaphone', blind_cameras: 'item_monitor', meter_reader: 'item_files', stopped_clock: 'time', dark_map: 'item_map',
 };
 const PASSIVE_SHORT: Record<PassiveEffect, (value: number) => string> = {
   salary_discount: (v) => `-${percent(v)} salário`,
@@ -146,14 +148,14 @@ export const EQUIPMENT_ICON: Record<EquipmentId, string> = {
   beds: 'item_bed', medicine: 'item_medicine', diagnosis: 'item_monitor',
   radio_console: 'item_radio', phone_lines: 'item_phone', city_map: 'item_map',
   shelves: 'item_shelves', seal_desk: 'item_stamp', evidence_locker: 'item_vault',
-  clue_board: 'item_clue_board', profiles: 'item_profiles', detective_desks: 'item_detective_desk',
+  clue_board: 'item_clue_board', profiles: 'item_profiles', detective_desks: 'item_detective_desk', helicopter: 'item_helicopter', spotlight: 'item_spotlight',
 };
 /** Nome curto do equipamento, para a grade da sala e o cartão de missão. */
 export const EQUIPMENT_SHORT: Record<EquipmentId, string> = {
   coffee: 'Café', pantry: 'Geladeira', tables: 'Mesa', punching_bag: 'Sacos', weights: 'Musculação', treadmill: 'Esteiras',
   workbench: 'Bancada', ammo_safe: 'Munição', vests: 'Coletes', research: 'Pesquisa', beds: 'Leitos', medicine: 'Remédios', diagnosis: 'Diagnóstico',
   radio_console: 'Console', phone_lines: 'Linhas', city_map: 'Mapa', shelves: 'Prateleiras', seal_desk: 'Lacres', evidence_locker: 'Cofre',
-  clue_board: 'Quadro', profiles: 'Suspeitos', detective_desks: 'Mesas',
+  clue_board: 'Quadro', profiles: 'Suspeitos', detective_desks: 'Mesas', helicopter: 'Helicóptero', spotlight: 'Holofote',
 };
 const PART_LABEL: Record<RoomPartId, { icon: string; text: string }> = {
   reception_seats: { icon: 'item_chair', text: 'Cadeiras' }, reception_desks: { icon: 'item_counter', text: 'Balcões' }, reception_equipment: { icon: 'item_computer', text: 'Equip. Recepção' },

@@ -149,8 +149,11 @@ const changed = (game: Resources, delta: Partial<Resources>, sign: 1 | -1) =>
   Object.fromEntries(RESOURCES.map((key) => [key, game[key] + sign * (delta[key] ?? 0)])) as unknown as Resources;
 
 /** O que ainda falta para poder comprar a zona, além do dinheiro. Null = liberada. */
-export function missingRequirement({ requirement }: ZoneConfig, game: Pick<GameState, 'chapter' | 'transferred'>): string | null {
-  if (requirement?.chapter && game.chapter < requirement.chapter) return `Requer derrubar a ${CHAPTERS[(requirement.chapter - 1) as Chapter].gang}`;
+export function missingRequirement({ requirement }: Pick<ZoneConfig, 'requirement'>, game: Pick<GameState, 'chapter' | 'transferred'>): string | null {
+  if (requirement?.chapter && game.chapter < requirement.chapter) {
+    const { gang } = CHAPTERS[(requirement.chapter - 1) as Chapter];
+    return `Requer derrubar ${gang.startsWith('O ') ? gang.replace('O ', 'o ') : `a ${gang}`}`;
+  }
   if (requirement?.arrests && game.transferred < requirement.arrests) return `Requer ${requirement.arrests} prisões (${game.transferred}/${requirement.arrests})`;
   return null;
 }

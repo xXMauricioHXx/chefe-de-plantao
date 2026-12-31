@@ -48,11 +48,11 @@ beforeEach(() => {
 });
 
 test('lista: três por quadrilha, na ordem da história; gemas só nos chefões e dentro do limite', () => {
-  assert.equal(new Set(WANTED.map((w) => w.id)).size, 15);
+  assert.equal(new Set(WANTED.map((w) => w.id)).size, 18);
   assert.deepEqual(WANTED.map((w) => [w.chapter, w.role]), CHAPTER_IDS.flatMap((c) => ['runner', 'lieutenant', 'boss'].map((role) => [c, role])));
   assert.ok(WANTED.reduce((sum, w) => sum + (w.reward.gems ?? 0), 0) <= WANTED_GEM_BUDGET);
   assert.ok(WANTED.every((w) => w.role === 'boss' || !w.reward.gems));
-  assert.deepEqual(WANTED.map((w) => w.clues), [2, 2, 3, 3, 3, 4, 4, 4, 5, 4, 5, 6, 5, 6, 7]);
+  assert.deepEqual(WANTED.map((w) => w.clues), [2, 2, 3, 3, 3, 4, 4, 4, 5, 4, 5, 6, 5, 6, 7, 5, 6, 7]);
   assert.deepEqual(WANTED.map((w) => w.stages.length), CHAPTER_IDS.flatMap(() => [1, 1, 3]));
 });
 
@@ -118,13 +118,14 @@ test('chefão: três etapas, cada uma com a sua equipe; falhar custa pistas, mas
 });
 
 test('o último chefão encerra a história, sem capítulo novo', () => {
-  reach('o_barao');
-  useGameStore.setState({ chapter: 5 });
+  reach('enzo_blecaute');
+  useGameStore.setState({ chapter: 6 });
   useStaffStore.getState().recruit('yara_trovao');
-  useWantedStore.setState((s) => ({ records: { ...s.records, o_barao: { ...s.records.o_barao, stage: 2, clues: wantedConfig('o_barao').clues } } }));
-  assert.ok(wanted().startOperation('o_barao', 'vehicle_1', TEAM, NOW).ok);
+  useWantedStore.setState((s) => ({ records: { ...s.records, enzo_blecaute: { ...s.records.enzo_blecaute, stage: 2, clues: wantedConfig('enzo_blecaute').clues } } }));
+  assert.ok(wanted().startOperation('enzo_blecaute', 'vehicle_1', TEAM, NOW).ok);
   wanted().advanceWanted(NOW + 200 * MIN, sequence(0, 0.99));
-  assert.deepEqual([useGameStore.getState().chapter, currentWanted(wanted().records), useRewardStore.getState().rewards[0].title], [5, undefined, 'O SINDICATO CAIU']);
+  assert.deepEqual([useGameStore.getState().chapter, currentWanted(wanted().records), useRewardStore.getState().rewards[0].title], [6, undefined, 'CHEFÃO CAPTURADO']);
+  assert.match(JSON.stringify(useRewardStore.getState().rewards[0].items), /Continua/);
 });
 
 test('save do formato 5: capturas e acesso às áreas ficam; as pistas de quem está solto vão para o alvo da vez', () => {
@@ -284,7 +285,7 @@ test('save: operação em andamento volta, conclui com o jogo fechado e saves an
   const broken = JSON.parse(text);
   broken.wanted = { records: { [FIRST.id]: { clues: -4, running: { endsAt: 1 } }, sumiu: {} }, spareClues: 'x' };
   applySave(parseSave(JSON.stringify(broken)));
-  assert.deepEqual([wanted().records[FIRST.id], wanted().spareClues, Object.keys(wanted().records).length], [{ clues: 0, stage: 0, running: null, capturedAt: null, report: null }, 0, 15]);
+  assert.deepEqual([wanted().records[FIRST.id], wanted().spareClues, Object.keys(wanted().records).length], [{ clues: 0, stage: 0, running: null, capturedAt: null, report: null }, 0, 18]);
 });
 
 test('caso resolvido, com sorte, dá 1 pista; etapa intermediária e caso que falha não dão', () => {
@@ -365,6 +366,7 @@ test('caso parado é apontado sempre, com o que falta; pronto para começar, só
   assert.deepEqual(marks(), [['night_graffiti'], []], 'a captura precisa de viatura; esta etapa, não');
 });
 
+/** Imagem ainda não feita: a tela mostra a de reserva. Tirar daqui quando o arquivo chegar. */
 test('todo procurado tem retrato', () => {
   for (const { id } of WANTED) assert.ok(existsSync(new URL(`../src/assets/icons/wanted_${id}.webp`, import.meta.url)), id);
 });

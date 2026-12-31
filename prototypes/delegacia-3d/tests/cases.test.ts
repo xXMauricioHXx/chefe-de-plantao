@@ -195,9 +195,9 @@ test('em todos os casos, toda etapa que não é a última termina com um gancho'
   for (const c of CASES) assert.deepEqual(c.steps.map((s) => !!s.hook), c.steps.map((_, i) => i < c.steps.length - 1), c.id);
 });
 
-test('40 casos: cada capítulo tem os seus, pagando a média dele, com dois finais e, em metade, alguém da quadrilha', () => {
-  assert.equal(new Set(CASES.map((c) => c.id)).size, 40);
-  assert.deepEqual(CHAPTER_IDS.map((ch) => CASES.filter((c) => c.chapter === ch).length), [6, 7, 8, 9, 10]);
+test('50 casos: cada capítulo tem os seus, pagando a média dele, com dois finais e, em metade, alguém da quadrilha', () => {
+  assert.equal(new Set(CASES.map((c) => c.id)).size, 50);
+  assert.deepEqual(CHAPTER_IDS.map((ch) => CASES.filter((c) => c.chapter === ch).length), [6, 7, 8, 9, 10, 10]);
   for (const ch of CHAPTER_IDS) {
     const list = CASES.filter((c) => c.chapter === ch);
     const mean = (f: (c: typeof list[number]) => number) => list.reduce((sum, c) => sum + f(c), 0) / list.length;

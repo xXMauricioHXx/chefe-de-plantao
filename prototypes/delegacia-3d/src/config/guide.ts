@@ -2,7 +2,7 @@
 /** Textos do guia: o que é cada setor, para que serve e como usar. */
 import type { SectorId } from './sectorBuffs.ts';
 
-export type GuideId = SectorId | 'interrogation' | 'helipad';
+export type GuideId = SectorId | 'interrogation';
 
 export interface GuideEntry {
   icon: string;
@@ -74,8 +74,8 @@ export const GUIDE: Record<GuideId, GuideEntry> = {
     gain: 'Mais pistas de Procurados, interrogatórios melhores e investigações mais rápidas.', how: 'Trabalha sozinha. Melhore os equipamentos e coloque um chefe do setor para os casos pagarem mais.',
   },
   helipad: {
-    icon: 'room_helipad', name: 'Heliponto', about: 'É a base prevista para as operações especiais.',
-    gain: 'Por enquanto, nenhuma vantagem: a função ainda não existe no jogo.', how: 'Deixe para o fim e invista primeiro nas outras salas.',
+    icon: 'room_helipad', name: 'Heliponto', about: 'É a base do helicóptero, que persegue os Procurados pelo ar.',
+    gain: 'Capturas mais rápidas e, com o Holofote, menos pistas perdidas quando alguém escapa.', how: 'Trabalha sozinho. O Holofote só pode ser melhorado depois da queda do Sindicato.',
   },
 };
 export const GUIDE_IDS = Object.keys(GUIDE) as GuideId[];

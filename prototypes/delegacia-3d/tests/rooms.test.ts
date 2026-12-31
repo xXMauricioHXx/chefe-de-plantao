@@ -112,7 +112,7 @@ test('efeitos do nível 10', () => {
     coffee: 0.6, pantry: 0.3, tables: 0.35, punching_bag: 3, weights: 0.5, treadmill: 0.25,
     workbench: 0.225, vests: 0.1, ammo_safe: 0, research: 10, beds: 0.35, medicine: 0.25, diagnosis: 0.55,
     radio_console: 0.15, phone_lines: 0.35, city_map: 0.3, shelves: 0.15, seal_desk: 0.5, evidence_locker: 0.13,
-    clue_board: 0.9, profiles: 0.18, detective_desks: 0.33,
+    clue_board: 0.9, profiles: 0.18, detective_desks: 0.33, helicopter: 0.3, spotlight: 0.75,
   });
   assert.deepEqual([EQUIPMENT.punching_bag.values[9], EQUIPMENT.radio_console.values[9]], [3, 0.82]);
 });

@@ -1,4 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
+import { CHAPTERS, type Chapter } from '../config/chapters.ts';
 import type { SlotState, SupportSlotId, ZoneId } from '../config/zones.ts';
 import { useCaseStore } from '../store/caseStore.ts';
 import { useDailyStore } from '../store/dailyStore.ts';
@@ -14,7 +15,7 @@ import { useRewardStore } from '../store/rewardStore.ts';
 import { useSeizureStore } from '../store/seizureStore.ts';
 import { useStaffStore } from '../store/staffStore.ts';
 import { useTutorialStore } from '../store/tutorialStore.ts';
-import { useWantedStore } from '../store/wantedStore.ts';
+import { chapterNews, useWantedStore } from '../store/wantedStore.ts';
 import { parseSave, SAVE_VERSION, type SaveData } from './saveFormat.ts';
 
 /** A chave não muda com o formato: `version`, dentro do save, diz qual é. */
@@ -104,6 +105,15 @@ function announcePrices({ from, to }: NonNullable<SaveData['repriced']>) {
   });
 }
 
+/** Conta a quem já tinha terminado a história que ela continua. */
+function announceChapter(chapter: Chapter) {
+  const { gang, intro } = CHAPTERS[chapter];
+  useRewardStore.getState().showReward({
+    icon: 'siren', title: 'A HISTÓRIA CONTINUA', subtitle: gang, notes: '', noAd: true,
+    items: [{ kind: 'news', icon: 'night', title: `Capítulo ${chapter}`, text: intro }, ...chapterNews((chapter - 1) as Chapter, chapter)],
+  });
+}
+
 let loads = 0;
 /** Quantas vezes um save foi carregado ou zerado: quem compara antes e depois sabe que não foi o jogador. */
 export const loadCount = () => loads;
@@ -126,6 +136,7 @@ export function applySave(data: SaveData | null) {
   useMonetizationStore.getState().resetAds(data?.ads);
   useRewardStore.getState().resetRewards();
   if (data?.repriced) announcePrices(data.repriced);
+  if (data?.continued) announceChapter(data.chapter);
   useOfflineStore.getState().resetOffline(data?.offline);
   useTutorialStore.getState().loadTutorial(data?.tutorial);
   reconcile();

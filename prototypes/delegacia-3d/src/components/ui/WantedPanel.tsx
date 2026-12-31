@@ -4,7 +4,7 @@ import { CHAPTERS, CHAPTER_IDS, type Chapter } from '../../config/chapters.ts';
 import { WANTED, WANTED_RULES, WANTED_TIERS, type WantedConfig, type WantedRole } from '../../config/wanted.ts';
 import { capacityOf, hasFreeCar, useFleetStore } from '../../store/fleetStore.ts';
 import { useGameStore } from '../../store/gameStore.ts';
-import { useMapStore } from '../../store/mapStore.ts';
+import { equipmentValue, useMapStore } from '../../store/mapStore.ts';
 import { useStaffStore } from '../../store/staffStore.ts';
 import { teamRisk } from '../../store/team.ts';
 import { currentOdds, currentWanted, isRevealed, needsClues, operationMinutes, stageOf, useWantedStore, wantedConfig, wantedReward, wantedStatus, type WantedStatus } from '../../store/wantedStore.ts';
@@ -156,7 +156,7 @@ function Gang({ chapter, target, onStart }: { chapter: Chapter; target: WantedCo
   );
 }
 
-/** Aba Procurados: o mural das cinco quadrilhas. A da vez vem primeiro; as derrubadas vão para o fim. */
+/** Aba Procurados: o mural das quadrilhas. A da vez vem primeiro; as derrubadas vão para o fim. */
 export function WantedList({ onStart }: { onStart: (id: string) => void }) {
   const wanted = useWantedStore();
   const target = currentWanted(wanted.records);
@@ -217,7 +217,7 @@ export function WantedOperation({ id, onSent }: { id: string; onSent: () => void
       <section className="pane">
         <h3>{config.stages.length > 1 ? `Etapa ${stageIndex + 1} de ${config.stages.length}` : 'Equipe de captura'} <span>{min} a {max} policiais</span></h3>
         {config.stages.length > 1 && <strong className="mb-1.5 block text-[15px] leading-5">{stage.objective}</strong>}
-        {safe ? <p className="note">Investigação: a equipe não falha nem se fere.</p> : <p className="note">Se falhar, {config.alias} foge e a busca pede mais {plural(stage.failClues, 'pista', 'pistas')}. {advice}</p>}
+        {safe ? <p className="note">Investigação: a equipe não falha nem se fere.</p> : <p className="note">Se falhar, {config.alias} foge e a busca pede {equipmentValue('spotlight', 0) > 0 ? 'até mais' : 'mais'} {plural(stage.failClues, 'pista', 'pistas')}. {advice}</p>}
         {!picking && <TeamOptions teams={teams} task={stage.kind} action="INICIAR" onSend={send}
           riskOf={(t) => riskOf(t.officerIds, currentOdds(config, t.vehicleId, t.officerIds).odds.chance)}
           facts={(t) => {

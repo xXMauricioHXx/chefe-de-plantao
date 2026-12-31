@@ -1,8 +1,8 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-/** A história em cinco capítulos: um por quadrilha. Prender o chefão abre o seguinte. Números: design/balance/ritmo-60-dias.md. */
+/** A história em capítulos: um por quadrilha. Prender o chefão abre o seguinte. Números: design/balance/ritmo-60-dias.md; do 6 em diante, design/novas-quadrilhas.md. */
 import type { CaseTier } from './cases.ts';
 
-export type Chapter = 1 | 2 | 3 | 4 | 5;
+export type Chapter = 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface ChapterConfig {
   gang: string;
@@ -46,8 +46,13 @@ export const CHAPTERS: Record<Chapter, ChapterConfig> = {
   5: {
     gang: 'O Sindicato', tier: 3, stepMinutes: 75, stepReputation: 22, casePay: { money: 12_000, xp: 550 }, officerStrength: 45,
     intro: 'As quatro quadrilhas obedeciam às mesmas pessoas. Falta chegar a quem manda.',
-    fallen: 'O Sindicato acabou, e a cidade inteira sabe o nome da sua delegacia.',
+    fallen: 'O Sindicato acabou. Mas, na noite da prisão, meia cidade ficou no escuro, e ninguém sabe por quê.',
+  },
+  6: {
+    gang: 'Quadrilha dos Apagões', tier: 3, stepMinutes: 75, stepReputation: 26, casePay: { money: 15_000, xp: 650 }, officerStrength: 60,
+    intro: 'Os bairros se apagam um por vez. Quando a luz volta, as lojas estão vazias.',
+    fallen: 'A luz voltou. Os apagões escondiam caminhões que desciam da serra, com papéis carimbados na sua delegacia.',
   },
 };
 export const CHAPTER_IDS = Object.keys(CHAPTERS).map(Number) as Chapter[];
-export const LAST_CHAPTER: Chapter = 5;
+export const LAST_CHAPTER: Chapter = 6;

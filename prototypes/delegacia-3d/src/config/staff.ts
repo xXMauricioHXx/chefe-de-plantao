@@ -1,4 +1,6 @@
 // PROTOTYPE - NOT FOR PRODUCTION
+import type { Chapter } from './chapters.ts';
+
 export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
 export type StaffStatus = 'idle' | 'patrolling' | 'on_call' | 'in_operation' | 'resting' | 'training' | 'injured' | 'assigned_lead';
 export type Stars = 1 | 2 | 3 | 4 | 5;
@@ -65,12 +67,16 @@ export interface StaffConfig {
   passives: readonly PassiveId[];
   /** Já faz parte da equipe no início do jogo. */
   starter?: boolean;
+  /** Preço próprio; sem ele, vale o da raridade. */
+  price?: number;
+  /** Capítulo em que aparece nos Classificados; sem ele, desde o início. */
+  chapter?: Chapter;
 }
 
 const person = (id: string, name: string, rarity: Rarity, role: StaffRole, baseStrength: number, baseSalary: number, passives: PassiveId[] = [], starter = false): StaffConfig =>
   ({ id, name, rarity, role, baseStrength, baseSalary, passives, starter });
 
-/** Os 26 funcionários do MVP. Nomes, força e salário são provisórios. */
+/** Os 26 funcionários do MVP e, no fim, um lendário por quadrilha depois do Barão. Nomes, força e salário são provisórios. */
 export const STAFF: readonly StaffConfig[] = [
   person('ana_prado', 'Ana Prado', 'common', 'patrol', 10, 100, [], true),
   person('beto_lima', 'Beto Lima', 'common', 'patrol', 11, 105, [], true),
@@ -101,6 +107,9 @@ export const STAFF: readonly StaffConfig[] = [
   person('xavier_falcao', 'Xavier "Falcão" Dias', 'legendary', 'hero', 12, 150, ['sixth_sense']),
   person('yara_trovao', 'Yara "Trovão" Mendes', 'legendary', 'hero', 14, 150, ['unbeatable']),
   person('zeca_muralha', 'Zeca "Muralha" Pinto', 'legendary', 'hero', 13, 150, ['field_strategist', 'unit_leader']),
+
+  // Origem do preço: design/novas-quadrilhas.md
+  { ...person('nina_coruja', 'Nina "Coruja" Vargas', 'legendary', 'hero', 16, 160, ['sixth_sense', 'resilient']), price: 40_000_000, chapter: 6 },
 ];
 
 /** `severe` vem de falha crítica em uma operação. */

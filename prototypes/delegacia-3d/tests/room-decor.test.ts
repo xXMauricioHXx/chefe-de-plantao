@@ -19,6 +19,7 @@ import { ARMORY_STATIONS, armoryDecor } from '../src/components/scene/armoryDeco
 import { GYM_STATIONS, gymDecor, TRAINING_SPOTS } from '../src/components/scene/gymDecor.ts';
 import { INFIRMARY_STATIONS, infirmaryDecor } from '../src/components/scene/infirmaryDecor.ts';
 import { LAB_STATIONS, labDecor } from '../src/components/scene/labDecor.ts';
+import { HELIPAD_STATIONS, helipadDecor } from '../src/components/scene/helipadDecor.ts';
 import { corridorDecor } from '../src/components/scene/corridorDecor.ts';
 import { workshopDecor } from '../src/components/scene/workshopDecor.ts';
 import { generateCar } from '../src/components/scene/carGenerator.ts';
@@ -95,7 +96,7 @@ for (const [name, draw] of [['Cozinha', kitchenDecor], ['Arsenal', armoryDecor],
 });
 
 test('salas de apoio: cada nível de equipamento acrescenta peças', () => {
-  for (const [id, draw] of Object.entries({ ...KITCHEN_STATIONS, ...RADIO_STATIONS, ...DETECTIVE_STATIONS, ...EVIDENCE_STATIONS, ...ARMORY_STATIONS, ...GYM_STATIONS, ...INFIRMARY_STATIONS })) {
+  for (const [id, draw] of Object.entries({ ...KITCHEN_STATIONS, ...RADIO_STATIONS, ...DETECTIVE_STATIONS, ...EVIDENCE_STATIONS, ...ARMORY_STATIONS, ...GYM_STATIONS, ...INFIRMARY_STATIONS, ...HELIPAD_STATIONS })) {
     const counts = [1, 2, 3].map((level) => { const k = propKit(); draw(k, level); return k.build().attributes.position.count; });
     assert.ok(counts[1] > counts[0] && counts[2] > counts[1], `${id}: ${counts}`);
   }
@@ -123,6 +124,28 @@ for (const { name, id, decor, stations, stands } of WEST_ROOMS) test(`${name}: o
     for (const { x, y, z } of vertices(k.build())) {
       assert.ok(Math.abs(x) < 1.46 && z >= 0 && y <= CONFIG.wall.height, `${key}, fora da estação: ${x}, ${y}, ${z}`);
       assert.ok(Math.hypot(x, z - stand) > 0.3, `${key}, no lugar de quem trabalha: ${x}, ${z}`);
+    }
+  }
+});
+
+test('Heliponto: tudo cabe na sala, o helicóptero não toca o cenário nem o corredor de quem trabalha, e a porta fica livre', () => {
+  const zone = ZONES.find((z) => z.id === 'slot_helipad')!;
+  const b = zone.bounds;
+  // Centro de cada estação e corredor, como em SupportRoomProps.tsx.
+  const unit = (8 - 1.2) / 3.6;
+  const centers = { helicopter: b.xStart + 0.6 + unit * 1.3, spotlight: b.xStart + 0.6 + unit * 3.1 };
+  const back = b.zStart + CONFIG.wall.thickness;
+  const decor = vertices(helipadDecor(zone));
+  const solid = decor.filter((p) => p.y > CONFIG.floorHeight + 0.03);
+  for (const p of decor) assert.ok(p.x >= b.xStart && p.x <= b.xEnd && p.z >= b.zStart && p.z <= b.zEnd, `cenário fora: ${p.x}, ${p.z}`);
+  for (const p of solid) assert.ok(zone.doors.every((d) => Math.abs(p.x - d.x - 0.5) > 0.45 || Math.abs(p.z - d.z - 0.5) > 0.45), `na porta: ${p.x}, ${p.z}`);
+  for (const [id, draw] of Object.entries(HELIPAD_STATIONS)) {
+    const k = propKit();
+    draw(k, 3);
+    for (const p of vertices(k.build())) {
+      const [x, z] = [p.x + centers[id as keyof typeof centers], p.z + back];
+      assert.ok(x > b.xStart + CONFIG.wall.thickness && x < b.xEnd - CONFIG.wall.thickness && z >= back, `${id} na parede: ${x}, ${z}`);
+      if (p.y > 0.05 && p.y < 1.6) assert.ok(p.z < 5.1, `${id} no corredor: ${p.z}`);
     }
   }
 });

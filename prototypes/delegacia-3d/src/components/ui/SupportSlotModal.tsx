@@ -10,6 +10,7 @@ import { BuyButton } from './BuyButton.tsx';
 import { DetectivesModal } from './DetectivesModal.tsx';
 import { EvidenceModal } from './EvidenceModal.tsx';
 import { GymModal } from './GymModal.tsx';
+import { HelipadModal } from './HelipadModal.tsx';
 import { InfirmaryModal } from './InfirmaryModal.tsx';
 import { KitchenModal } from './KitchenModal.tsx';
 import { GameIcon, InlineIcon } from './GameIcon.tsx';
@@ -20,7 +21,7 @@ import { LabModal } from './LabModal.tsx';
 import { RadioCenterModal } from './RadioCenterModal.tsx';
 import { PILL_SIZE } from './Pills.tsx';
 
-const ROOM_MODALS = { kitchen: KitchenModal, gym: GymModal, armory: ArmoryModal, infirmary: InfirmaryModal, forensic_lab: LabModal, radio_center: RadioCenterModal, evidence: EvidenceModal, detectives: DetectivesModal };
+const ROOM_MODALS = { kitchen: KitchenModal, gym: GymModal, armory: ArmoryModal, infirmary: InfirmaryModal, forensic_lab: LabModal, radio_center: RadioCenterModal, evidence: EvidenceModal, detectives: DetectivesModal, helipad: HelipadModal };
 
 /** Slot vazio: escolher a sala. Em um de lugar fixo não há escolha, só a explicação e o preço. */
 function RoomPicker({ zone, at, onClose }: { zone: ZoneConfig; at: TilePos; onClose: () => void }) {

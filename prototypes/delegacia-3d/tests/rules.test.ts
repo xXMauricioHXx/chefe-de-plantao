@@ -101,11 +101,11 @@ test('Sala do Chefe aberta no início: chamados já tocam, casos só no nível 2
 });
 
 // ---- funcionários ----
-test('elenco: 26 pessoas, na divisão e com as passivas da especificação', () => {
+test('elenco: 26 pessoas e uma lendária do capítulo 6, na divisão e com as passivas da especificação', () => {
   const count = (r: Rarity) => STAFF.filter((s) => s.rarity === r).length;
-  assert.deepEqual([STAFF.length, count('common'), count('rare'), count('epic'), count('legendary')], [26, 10, 8, 5, 3]);
+  assert.deepEqual([STAFF.length, count('common'), count('rare'), count('epic'), count('legendary')], [27, 10, 8, 5, 4]);
   assert.deepEqual(Object.values(RARITIES).map((r) => r.multiplier), [1, 1.5, 2.2, 3.5]);
-  assert.equal(new Set(STAFF.map((s) => s.id)).size, 26);
+  assert.equal(new Set(STAFF.map((s) => s.id)).size, 27);
   const allowed = { common: [0], rare: [1], epic: [1], legendary: [1, 2] };
   for (const s of STAFF) assert.ok(allowed[s.rarity].includes(s.passives.length), s.id);
 });

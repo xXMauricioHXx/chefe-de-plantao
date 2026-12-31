@@ -1,5 +1,6 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { create } from 'zustand';
+import type { Chapter } from '../config/chapters.ts';
 import { chiefLevel } from '../config/economy.ts';
 import { gemsForTokens, MIN_TOKEN_SHARE } from '../config/monetization.ts';
 import { getSectorLeadBuff, SECTORS, type SectorId } from '../config/sectorBuffs.ts';
@@ -103,9 +104,11 @@ export function salaryOf(id: string) {
 
 /** Preço de contratação, em dinheiro. */
 export function hireCost(id: string) {
-  const { baseStrength, rarity } = staffConfig(id);
-  return baseStrength * HIRING[rarity].pricePerStrength;
+  const { baseStrength, rarity, price } = staffConfig(id);
+  return price ?? baseStrength * HIRING[rarity].pricePerStrength;
 }
+/** Já aparece nos Classificados neste capítulo? */
+export const inPool = (id: string, chapter: Chapter) => (staffConfig(id).chapter ?? 1) <= chapter;
 
 /** Energia que uma tarefa de custo `cost` gasta deste funcionário. */
 export function energyUse(member: StaffMember, cost: number) {
@@ -246,7 +249,8 @@ export const useStaffStore = create<StaffState>()((set, get) => {
       if (!member) return fail('Funcionário desconhecido.');
       if (member.owned) return fail('Já faz parte da equipe.');
       const { chiefLevel: needed } = HIRING[staffConfig(id).rarity];
-      const { reputation, spend } = useGameStore.getState();
+      const { reputation, chapter, spend } = useGameStore.getState();
+      if (!inPool(id, chapter)) return fail('Ainda não está nos Classificados.');
       if (chiefLevel(reputation) < needed) return fail(`Requer chefe no nível ${needed}.`);
       if (!spend({ money: hireCost(id) })) return fail('Dinheiro insuficiente.');
       return get().recruit(id);

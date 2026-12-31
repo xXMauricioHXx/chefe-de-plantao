@@ -104,7 +104,7 @@ export interface RoomBottomSheetProps {
 
 const LEAD = 'lead';
 /** Acima de 6 espaços, duas linhas. */
-const COLUMNS: Record<number, string> = { 4: 'grid-cols-4', 5: 'grid-cols-5', 6: 'grid-cols-6', 7: 'grid-cols-4', 8: 'grid-cols-4', 9: 'grid-cols-5', 10: 'grid-cols-5' };
+const COLUMNS: Record<number, string> = { 3: 'grid-cols-3', 4: 'grid-cols-4', 5: 'grid-cols-5', 6: 'grid-cols-6', 7: 'grid-cols-4', 8: 'grid-cols-4', 9: 'grid-cols-5', 10: 'grid-cols-5' };
 const SLOT = '@container grid h-full min-h-14 w-full place-content-center gap-0.5 rounded-xl p-1 text-center text-[11px] leading-4 font-bold';
 
 const Bar = ({ value, className }: { value: number; className: string }) => (

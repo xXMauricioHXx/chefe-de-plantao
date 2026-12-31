@@ -1,7 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import type { ZoneConfig } from './zones.ts';
 
-export type SupportRoomId = 'kitchen' | 'gym' | 'armory' | 'infirmary' | 'forensic_lab' | 'radio_center' | 'evidence' | 'detectives';
+export type SupportRoomId = 'kitchen' | 'gym' | 'armory' | 'infirmary' | 'forensic_lab' | 'radio_center' | 'evidence' | 'detectives' | 'helipad';
 
 export interface SupportRoomConfig extends Pick<ZoneConfig, 'floorColor' | 'floorPattern' | 'floorRoughness' | 'wallColor'> {
   id: SupportRoomId;
@@ -12,7 +12,7 @@ export interface SupportRoomConfig extends Pick<ZoneConfig, 'floorColor' | 'floo
   buildMinutes: number;
 }
 
-/** Salas de apoio: as que o jogador escolhe para cada slot e as três de lugar fixo (`fixedRoom`, em zones.ts). Preços e tempos provisórios. Só pode haver uma de cada. */
+/** Salas de apoio: as que o jogador escolhe para cada slot e as de lugar fixo (`fixedRoom`, em zones.ts). Preços e tempos provisórios. Só pode haver uma de cada. */
 export const SUPPORT_ROOMS: Record<SupportRoomId, SupportRoomConfig> = {
   kitchen: {
     id: 'kitchen', name: 'Cozinha', description: 'Quem descansa à mesa recupera a energia na metade do tempo.', cost: 390_000, buildMinutes: 25,
@@ -45,6 +45,10 @@ export const SUPPORT_ROOMS: Record<SupportRoomId, SupportRoomConfig> = {
   detectives: {
     id: 'detectives', name: 'Sala dos Detetives', description: 'Mais pistas de Procurados, interrogatórios melhores e investigações mais rápidas.', cost: 900_000, buildMinutes: 120,
     floorColor: '#8d6648', floorPattern: 'planks', floorRoughness: 0.6, wallColor: '#cbb994',
+  },
+  helipad: {
+    id: 'helipad', name: 'Heliponto', description: 'O helicóptero ajuda nas capturas de Procurados.', cost: 4_000_000, buildMinutes: 360,
+    floorColor: '#908c87', wallColor: '#9d8c7b',
   },
 };
 

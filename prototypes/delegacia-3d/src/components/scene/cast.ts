@@ -52,6 +52,7 @@ const LOOKS: Record<string, Look> = {
   xavier_falcao: { ...tactical, build: 'broad', hairStyle: 'topete', beard: 'cheia', vest: false, top: 'manga longa', sunglasses: true, epaulets: true, badge: true, weight: 1.08, colors: { skin: SKIN.tan, hair: HAIR.black, top: '#234C86', bottom: '#1B3358' } },
   yara_trovao: { ...tactical, build: 'curvy', hairStyle: 'cachos', vest: false, top: 'manga longa', epaulets: true, badge: true, colors: { skin: SKIN.brown, hair: HAIR.dark, top: '#2E7FCB', bottom: '#1B3358' } },
   zeca_muralha: { ...tactical, build: 'broad', hairStyle: 'raspado', beard: 'nenhuma', top: 'regata', epaulets: true, height: 1.1, weight: 1.3, shoulders: 1.25, belly: 0, colors: { skin: SKIN.fair, hair: HAIR.brown, top: '#4B5B6B' } },
+  nina_coruja: { ...tactical, build: 'curvy', hairStyle: 'chanel', vest: false, top: 'manga longa', goggles: true, epaulets: true, badge: true, colors: { skin: SKIN.dark, hair: HAIR.steel, top: '#3B3F72', bottom: '#20233F' } },
 };
 
 /** Número fixo para um texto (FNV-1a). */

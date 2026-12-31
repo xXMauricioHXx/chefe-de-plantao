@@ -247,6 +247,8 @@ Tocar na sala abre o painel dela: quem está usando, equipamentos e demolição.
 | Sala dos Detetives | Quadro de pistas | 60, 70, 80% de chance de pista por caso (50% sem a sala) |
 | | Fichas de suspeitos | +5, 8, 12% de chance nos interrogatórios |
 | | Mesas de detetive | Investigações 10, 15, 20% mais rápidas |
+| Heliponto (capítulo 5) | Helicóptero | Capturas de 5% a 30% mais rápidas, do nível 1 ao 10 |
+| | Holofote (capítulo 6) | Se o alvo escapa, cada pista tem até 75% de chance de não se perder |
 
 - **Energia:** é gasta por tarefa ou ciclo de patrulha, não por segundo. Raridade e estrelas reduzem o gasto.
 - **Sem cadeira ou leito:** o policial recupera mais devagar e passa para a vaga quando ela abre. Ninguém fica preso.

@@ -3,7 +3,7 @@
 import { CALL_RULES, CALLS, type CallType } from '../config/calls.ts';
 import { DAILY_GROUPS, DAILY_TASKS } from '../config/daily.ts';
 import { APPROACHES, CASES, type Approach } from '../config/cases.ts';
-import { CHAPTER_IDS, type Chapter } from '../config/chapters.ts';
+import { CHAPTER_IDS, LAST_CHAPTER, type Chapter } from '../config/chapters.ts';
 import { EQUIPMENT, EQUIPMENT_MAX, equipmentIn, type EquipmentId } from '../config/equipment.ts';
 import { BED_COSTS, BOOKING_MAX, CELL_IDS, chiefLevel, moneyScale, RECEPTION_MAX, type BookingLevel, type ReceptionLevel } from '../config/economy.ts';
 import { itemsAtLevels, maxStep, ROOM_ITEM_IDS, type RoomItemSteps } from '../config/roomItems.ts';
@@ -28,7 +28,7 @@ import { newMember, type StaffMember, type StaffState } from '../store/staffStor
 import type { SeizureData } from '../store/seizureStore.ts';
 import { dayBefore, STREAK_DAYS, type CaseTotals, type DailyData, type DailyTask } from '../store/dailyStore.ts';
 import type { TutorialData } from '../store/tutorialStore.ts';
-import { poolClues, type WantedData, type WantedRecord } from '../store/wantedStore.ts';
+import { currentWanted, poolClues, type WantedData, type WantedRecord } from '../store/wantedStore.ts';
 
 export const SAVE_VERSION = 7;
 
@@ -47,6 +47,8 @@ export interface SaveData extends CoreSave {
   version: typeof SAVE_VERSION;
   /** O save era de antes dos preços novos: dinheiro antes e depois da conversão, para avisar o jogador. Nunca é gravado. */
   repriced?: { from: number; to: number };
+  /** A história tinha acabado neste save e ganhou capítulos: avisa o jogador. Nunca é gravado. */
+  continued?: true;
   slots: Partial<Record<SupportSlotId, SlotState>>;
   /** Obras em andamento nas zonas sem slot: fim de cada uma (ms). */
   works?: Partial<Record<ZoneId, number>>;
@@ -84,9 +86,9 @@ const oneOf = (v: unknown, options: readonly unknown[]) => options.includes(v);
 const STAFF_IDS = STAFF.map((s) => s.id);
 const isTeam = (v: unknown): v is string[] => isTextList(v) && v.every((id) => STAFF_IDS.includes(id));
 
-/** Salas do formato 1 que viraram slots. Cada slot tem como padrão a sala que ficava ali. */
+/** Salas que viraram slots: as do formato 1 e, no 7, o Heliponto. Cada slot tem como padrão a sala que ficava ali. */
 const OLD_ZONES: Record<string, SupportSlotId> = {
-  armory: 'slot_1', investigation: 'slot_2', break_room: 'slot_3', gym: 'slot_4', infirmary: 'slot_5',
+  armory: 'slot_1', investigation: 'slot_2', break_room: 'slot_3', gym: 'slot_4', infirmary: 'slot_5', helipad: 'slot_helipad',
 };
 
 /** Até o formato 2, Recepção e Fichamento tinham 3 níveis. Cada um vira o nível de hoje com os mesmos móveis. */
@@ -116,11 +118,11 @@ function readBeds(raw: unknown): Record<string, number> {
 const before = (version: unknown, format: number) => !isCount(version) || version < format;
 
 /** Preços até o formato 4: da sala e do nível 2 de cada equipamento; o nível 3 custava o triplo. Demolir devolve parte do que foi pago de verdade. */
-const OLD_ROOM_COST: Record<SupportRoomId, number> = { kitchen: 1000, armory: 1500, gym: 2000, infirmary: 2000, forensic_lab: 3000, radio_center: 5000, evidence: 10_000, detectives: 20_000 };
+const OLD_ROOM_COST: Record<SupportRoomId, number> = { kitchen: 1000, armory: 1500, gym: 2000, infirmary: 2000, forensic_lab: 3000, radio_center: 5000, evidence: 10_000, detectives: 20_000, helipad: 0 };
 const OLD_UPGRADE_COST: Record<EquipmentId, number> = {
   coffee: 600, pantry: 500, tables: 800, punching_bag: 900, weights: 1000, treadmill: 800, workbench: 1200, vests: 1200, ammo_safe: 1000, research: 1500,
   beds: 1200, medicine: 1000, diagnosis: 800, radio_console: 4000, phone_lines: 3000, city_map: 3000, shelves: 6000, seal_desk: 7000, evidence_locker: 8000,
-  clue_board: 15_000, profiles: 10_000, detective_desks: 12_000,
+  clue_board: 15_000, profiles: 10_000, detective_desks: 12_000, helicopter: 0, spotlight: 0,
 };
 
 /** Equipamentos, melhorias em curso e valor pago de uma sala. Até o formato 4 eram 3 níveis: cada um vira o nível de hoje com o mesmo efeito. */
@@ -147,7 +149,7 @@ function readWorks(raw: unknown, bought: readonly unknown[]): NonNullable<SaveDa
   return Object.fromEntries(ZONES.flatMap((z) => (z.buildMinutes && !bought.includes(z.id) && isObject(raw) && isAmount(raw[z.id]) ? [[z.id, raw[z.id]]] : [])));
 }
 
-function readSlots(raw: unknown, oldZones: readonly unknown[], version: unknown): SaveData['slots'] {
+function readSlots(raw: unknown, oldZones: readonly unknown[], oldWorks: unknown, version: unknown): SaveData['slots'] {
   const slots: SaveData['slots'] = {};
   const used = new Set<SupportRoomId>();
   for (const zone of ZONES) {
@@ -160,6 +162,9 @@ function readSlots(raw: unknown, oldZones: readonly unknown[], version: unknown)
       slots[id] = { owned: true, room, readyAt: room ? saved.readyAt : null, ...(room && readEquipment(room, saved, version)) };
     } else if (oldZones.some((old) => isText(old) && OLD_ZONES[old] === id)) {
       slots[id] = { owned: true, room: zone.defaultRoom ?? null, readyAt: null, ...(zone.defaultRoom && { paid: OLD_ROOM_COST[zone.defaultRoom] }) };
+    } else if (id === 'slot_helipad' && isObject(oldWorks) && isAmount(oldWorks.helipad)) {
+      // Estava em obra quando ainda era uma área.
+      slots[id] = { owned: true, room: 'helipad', readyAt: oldWorks.helipad };
     }
   }
   return slots;
@@ -232,7 +237,7 @@ function readChapter(d: Raw, reputation: number): Chapter {
 }
 
 /** Procurado por procurado: um novo no jogo ou um registro quebrado começa do zero. */
-function readWanted(d: Raw): SaveData['wanted'] {
+function readWanted(d: Raw): WantedData {
   const raw = isObject(d.wanted) ? d.wanted : {};
   const saved = isObject(raw.records) ? raw.records : {};
   // Antes dos Procurados, as pistas só eram contadas, junto das patrulhas.
@@ -357,7 +362,11 @@ export function parseSave(text: string | null): SaveData | null {
   const bookingLevel = readLevel(d.bookingLevel, d.version, BOOKING_MAX);
   if (!isCount(money) || !isCount(gems) || !isCount(reputation) || !isCount(served) || !isCount(transferred)
     || receptionLevel === null || bookingLevel === null || !Array.isArray(unlockedZones)) return null;
-  const slots = readSlots(d.slots, unlockedZones, d.version);
+  const slots = readSlots(d.slots, unlockedZones, d.works, d.version);
+  const wanted = readWanted(d);
+  const savedChapter = readChapter(d, reputation);
+  // Quem já prendeu o último chefão entra direto no capítulo novo.
+  const chapter = Math.max(savedChapter, currentWanted(wanted.records)?.chapter ?? LAST_CHAPTER) as Chapter;
   const old = before(d.version, 7);
   const today = (amount: number) => (old ? Math.round(amount * incomeChange(receptionLevel)) : amount);
   const seizures = readSeizures(d.seizures);
@@ -365,7 +374,8 @@ export function parseSave(text: string | null): SaveData | null {
   return {
     version: SAVE_VERSION,
     ...(old && { repriced: { from: money, to: today(money) } }),
-    chapter: readChapter(d, reputation), money: today(money), gems, reputation, served, transferred, receptionLevel, bookingLevel, roomItems: readRoomItems(d.roomItems, itemsAtLevels(receptionLevel, bookingLevel)), beds: readBeds(d.beds),
+    ...(chapter > savedChapter && { continued: true as const }),
+    chapter, money: today(money), gems, reputation, served, transferred, receptionLevel, bookingLevel, roomItems: readRoomItems(d.roomItems, itemsAtLevels(receptionLevel, bookingLevel)), beds: readBeds(d.beds),
     // Contagens criadas no formato 4.
     earned: isCount(d.earned) ? d.earned : 0, calls: isCount(d.calls) ? d.calls : 0, patrols: isCount(d.patrols) ? d.patrols : 0,
     orderPoints: isCount(d.orderPoints) ? d.orderPoints : 0,
@@ -375,7 +385,7 @@ export function parseSave(text: string | null): SaveData | null {
     slots,
     works: readWorks(d.works, unlockedZones),
     missions: before(d.version, 5) ? withoutOldPrizes(readMissions(d, { served, transferred }), slots) : readMissions(d, { served, transferred }),
-    staff: readStaff(d.staff), fleet: readFleet(d.fleet), dispatch: readDispatch(d.dispatch), cases: readCases(d.cases), wanted: readWanted(d), seizures: seizures && { ...seizures, items: seizures.items.map((i) => ({ ...i, value: today(i.value) })) }, ads: readAds(d.ads), daily: readDaily(d.daily), offline: offline && { ...offline, money: today(offline.money) }, tutorial: readTutorial(d.tutorial),
+    staff: readStaff(d.staff), fleet: readFleet(d.fleet), dispatch: readDispatch(d.dispatch), cases: readCases(d.cases), wanted, seizures: seizures && { ...seizures, items: seizures.items.map((i) => ({ ...i, value: today(i.value) })) }, ads: readAds(d.ads), daily: readDaily(d.daily), offline: offline && { ...offline, money: today(offline.money) }, tutorial: readTutorial(d.tutorial),
     ...(isAmount(d.savedAt) && { savedAt: d.savedAt }),
   };
 }

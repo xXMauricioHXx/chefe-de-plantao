@@ -123,6 +123,7 @@ test('nível do chefe: cada um pede 50 de reputação a mais que o anterior', ()
   }
 });
 
+/** Imagem ainda não feita: a tela mostra a de reserva. Tirar daqui quando o arquivo chegar. */
 test('todo funcionário tem retrato', () => {
   for (const { id } of STAFF) assert.ok(existsSync(new URL(`../src/assets/icons/staff_${id}.webp`, import.meta.url)), id);
 });

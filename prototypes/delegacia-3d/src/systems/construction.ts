@@ -46,10 +46,12 @@ export function runningUpgrade(id: EquipmentId): { level: EquipmentLevel; readyA
 export function nextUpgrade(id: EquipmentId): { level: EquipmentLevel; cost: number; minutes: number; blockedBy: string | null } | null {
   const level = equipmentLevel(id);
   if (level === 0 || level === EQUIPMENT_MAX) return null;
-  const { costs, cappedBy } = EQUIPMENT[id];
+  const { costs, cappedBy, chapter } = EQUIPMENT[id];
+  const locked = missingRequirement({ requirement: { chapter } }, useGameStore.getState());
   const next = level + 1;
   const time = upgradeMinutes(next);
   const blockedBy = runningUpgrade(id) ? 'Melhoria em andamento'
+    : locked ? locked
     : cappedBy && equipmentLevel(cappedBy) <= level ? `Requer ${EQUIPMENT[cappedBy].name} no nível ${next}`
       : time > 0 ? worksBlocker(useMapStore.getState().zones) : null;
   return { level: next, cost: costs[level - 1], minutes: time, blockedBy };

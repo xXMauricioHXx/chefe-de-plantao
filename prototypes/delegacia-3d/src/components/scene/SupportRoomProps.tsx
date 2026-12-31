@@ -13,6 +13,7 @@ import { patientPerson, personOf, staffPerson } from './cast.ts';
 import { DETECTIVE_SIGN, DETECTIVE_STATIONS, detectiveDecor } from './detectiveDecor.ts';
 import { EVIDENCE_SIGN, EVIDENCE_STATIONS, evidenceDecor } from './evidenceDecor.ts';
 import { GYM_SIGN, GYM_STATIONS, gymDecor, TRAINING_SPOTS } from './gymDecor.ts';
+import { HELIPAD_SIGN, HELIPAD_STATIONS, helipadDecor } from './helipadDecor.ts';
 import { BED_STEP, INFIRMARY_SIGN, INFIRMARY_STATIONS, infirmaryDecor } from './infirmaryDecor.ts';
 import { KITCHEN_CHAIRS, KITCHEN_SIGN, KITCHEN_STATIONS, kitchenDecor } from './kitchenDecor.ts';
 import { LAB_SIGN, LAB_STATIONS, labDecor } from './labDecor.ts';
@@ -28,7 +29,7 @@ const Y: number = CONFIG.floorHeight;
 
 /** Móveis de cada estação. As do Laboratório ainda não têm níveis. x = 0 no centro da estação; z = 0 na parede do fundo. */
 const STATIONS = {
-  ...KITCHEN_STATIONS, ...RADIO_STATIONS, ...DETECTIVE_STATIONS, ...EVIDENCE_STATIONS, ...ARMORY_STATIONS, ...GYM_STATIONS, ...INFIRMARY_STATIONS, ...LAB_STATIONS,
+  ...KITCHEN_STATIONS, ...RADIO_STATIONS, ...DETECTIVE_STATIONS, ...EVIDENCE_STATIONS, ...ARMORY_STATIONS, ...GYM_STATIONS, ...INFIRMARY_STATIONS, ...LAB_STATIONS, ...HELIPAD_STATIONS,
 } satisfies Record<EquipmentId, unknown>;
 type PropId = keyof typeof STATIONS;
 
@@ -39,9 +40,12 @@ const STAND: Record<PropId, number> = {
   microscope: 1.4, flasks: 1, lab_computer: 1.5,
   radio_console: 1.55, phone_lines: 1.5, city_map: 1, shelves: 1.3, seal_desk: 1.7, evidence_locker: 1.2,
   clue_board: 1, profiles: 1.2, detective_desks: 1.95,
+  helicopter: 5.4, spotlight: 1.7,
 };
 /** Faixa livre na frente de todos os móveis. */
 const LANE = 3.7;
+/** O helicóptero ocupa a frente do Heliponto. */
+const HELIPAD_LANE = 6.2;
 
 /** Funcionários de cada sala. `from` = soma dos níveis dos equipamentos que traz mais um; sem ele, vem com a sala. */
 const WORKERS: Record<SupportRoomId, readonly { role: PersonRole; from?: number }[]> = {
@@ -53,10 +57,11 @@ const WORKERS: Record<SupportRoomId, readonly { role: PersonRole; from?: number 
   evidence: [{ role: 'patrulha' }, { role: 'atendente', from: 6 }],
   detectives: [{ role: 'detetive' }, { role: 'detetive' }],
   forensic_lab: [{ role: 'perícia' }, { role: 'perícia' }],
+  helipad: [{ role: 'tático' }, { role: 'patrulha', from: 4 }],
 };
 
 /** Largura relativa da estação; sem valor, 1. */
-const WIDTH: Partial<Record<PropId, number>> = { beds: 2 };
+const WIDTH: Partial<Record<PropId, number>> = { beds: 2, helicopter: 2.6 };
 const SIDE_GAP = 0.6;
 
 /** Ordem própria das estações: no canto direito, a parede do lado esconde o que é baixo; mesas ficam no meio. */
@@ -75,6 +80,7 @@ const DECOR: Record<SupportRoomId, RoomDecor> = {
   armory: { draw: armoryDecor, sign: ARMORY_SIGN, over: 'ammo_safe', signY: 1.62 },
   evidence: { draw: evidenceDecor, sign: EVIDENCE_SIGN, over: 'seal_desk', signY: 1.66 },
   detectives: { draw: detectiveDecor, sign: DETECTIVE_SIGN, over: 'detective_desks', signY: 1.66 },
+  helipad: { draw: helipadDecor, sign: HELIPAD_SIGN, over: 'helicopter', signY: 1.62 },
 };
 
 /** Há três desenhos por equipamento: do nível 1, do 4 e do 7 em diante, os mesmos em que os lugares aumentam. */
@@ -134,8 +140,9 @@ function Workers({ zone, stations }: { zone: ZoneConfig; stations: ReturnType<ty
     ? Array.from({ length: level }, (_, i) => ({ x: x + (i - (level - 1) / 2) * BED_STEP, z: z + STAND.beds }))
     : [{ x, z: z + STAND[id] }])), [stations]);
   const total = stations.reduce((sum, s) => sum + s.level, 0);
+  const lane = zone.slot!.room === 'helipad' ? HELIPAD_LANE : LANE;
   return WORKERS[zone.slot!.room!].filter((w) => total >= (w.from ?? 0))
-    .map((w, i) => <Worker key={i} stops={stops} lane={stations[0].z + LANE - i * 0.45} person={personOf(w.role, `${zone.id} ${i}`)} start={i} />);
+    .map((w, i) => <Worker key={i} stops={stops} lane={stations[0].z + lane - i * 0.45} person={personOf(w.role, `${zone.id} ${i}`)} start={i} />);
 }
 
 function RoomProps({ zone }: { zone: ZoneConfig }) {

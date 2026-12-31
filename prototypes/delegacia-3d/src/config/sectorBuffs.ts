@@ -32,6 +32,7 @@ export const SECTORS: Record<SectorId, SectorConfig> = {
   radio_center: { name: 'Central de Rádio', icon: 'room_radio', base: 0.05, effect: 'more', unit: 'atendente', about: 'Aumenta o que o atendente rende' },
   evidence: { name: 'Provas', icon: 'room_evidence', base: 0.08, effect: 'more', unit: 'leilão', about: 'Aumenta o valor dos leilões' },
   detectives: { name: 'Detetives', icon: 'room_detectives', base: 0.05, effect: 'more', unit: 'prêmio dos casos', about: 'Aumenta o dinheiro dos casos' },
+  helipad: { name: 'Heliponto', icon: 'room_helipad', base: 0.04, effect: 'less', unit: 'captura', about: 'Reduz o tempo das capturas' },
   chief_office: { name: 'Sala do Chefe', icon: 'room_chief', base: 0.08, effect: 'less', unit: 'investigação', about: 'Acelera as investigações dos casos' },
 };
 export const SECTOR_IDS = Object.keys(SECTORS) as SectorId[];

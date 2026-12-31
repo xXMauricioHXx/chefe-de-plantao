@@ -8,7 +8,7 @@ import { useTutorialStore } from '../../store/tutorialStore.ts';
 import { RoomTap } from './RoomTap.tsx';
 
 /** Salas sem painel próprio: tocar nelas abre a explicação. */
-const NO_PANEL = ['interrogation', 'helipad'] as const;
+const NO_PANEL = ['interrogation'] as const;
 
 /** Toque nas salas sem painel, e a marca invisível da Recepção que a Clara destaca na primeira fala. */
 export function SectorTaps({ labels, onExplain }: { labels: RefObject<HTMLElement>; onExplain: (id: GuideId) => void }) {

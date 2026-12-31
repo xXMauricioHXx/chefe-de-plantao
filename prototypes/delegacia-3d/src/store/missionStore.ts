@@ -1,7 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { create } from 'zustand';
 import { BED_COSTS, chiefLevel } from '../config/economy.ts';
-import { EQUIPMENT, EQUIPMENT_IDS, EQUIPMENT_MAX, equipmentIn, type EquipmentId } from '../config/equipment.ts';
+import { EQUIPMENT, EQUIPMENT_IDS, EQUIPMENT_MAX, equipmentIn, equipmentOpen, type EquipmentId } from '../config/equipment.ts';
 import {
   findMission, MISSION_CATEGORIES, MISSIONS, REPEATABLES, repeatMission, type MissionConfig, type MissionType,
 } from '../config/missions.ts';
@@ -10,7 +10,7 @@ import { HIRING } from '../config/staff.ts';
 import { missingRequirement, openCells, totalBeds, useGameStore, type GameState } from './gameStore.ts';
 import { useMapStore } from './mapStore.ts';
 import { useRewardStore } from './rewardStore.ts';
-import { staffConfig, useStaffStore, type StaffMember } from './staffStore.ts';
+import { inPool, staffConfig, useStaffStore, type StaffMember } from './staffStore.ts';
 
 export interface ActiveMission {
   id: string;
@@ -108,11 +108,11 @@ function possible(mission: Pick<MissionConfig, 'type' | 'target' | 'zoneId' | 'e
     case 'build_support': return zones.filter((z) => z.slot && (z.slot.room || !missingRequirement(z, game))).length >= mission.target;
     case 'equipment_level': {
       const { cappedBy } = EQUIPMENT[mission.equipment!];
-      return equipmentAt(mission.equipment!, zones) >= 1 && (!cappedBy || equipmentAt(cappedBy, zones) >= mission.target);
+      return equipmentAt(mission.equipment!, zones) >= 1 && equipmentOpen(mission.equipment!, game.chapter) && (!cappedBy || equipmentAt(cappedBy, zones) >= mission.target);
     }
-    case 'hire_staff': return Object.values(members).some((m) => !m.owned && HIRING[staffConfig(m.id).rarity].chiefLevel <= chiefLevel(game.reputation));
+    case 'hire_staff': return Object.values(members).some((m) => !m.owned && inPool(m.id, game.chapter) && HIRING[staffConfig(m.id).rarity].chiefLevel <= chiefLevel(game.reputation));
     case 'evolve_staff': return owned(members).some((m) => m.stars < 5);
-    case 'upgrade_equipment': return zones.some((z) => z.isUnlocked && z.slot?.room && equipmentIn(z.slot.room).some((id) => (z.slot!.levels?.[id] ?? 1) < EQUIPMENT_MAX));
+    case 'upgrade_equipment': return zones.some((z) => z.isUnlocked && z.slot?.room && equipmentIn(z.slot.room).some((id) => equipmentOpen(id, game.chapter) && (z.slot!.levels?.[id] ?? 1) < EQUIPMENT_MAX));
     default: return true;
   }
 }

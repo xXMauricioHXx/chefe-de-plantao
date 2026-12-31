@@ -2,7 +2,9 @@
 import { create } from 'zustand';
 import { CASE_RULES } from '../config/cases.ts';
 import { CHAPTERS, LAST_CHAPTER, type Chapter } from '../config/chapters.ts';
-import { EQUIPMENT, type EquipmentLevel } from '../config/equipment.ts';
+import { EQUIPMENT, EQUIPMENT_IDS, levelEffect, type EquipmentLevel } from '../config/equipment.ts';
+import { SUPPORT_ROOMS } from '../config/rooms.ts';
+import { STAFF } from '../config/staff.ts';
 import { VEHICLES } from '../config/vehicles.ts';
 import { CAPTURE_PAY_MINUTES, WANTED, WANTED_RULES, WANTED_TIERS, type WantedConfig, type WantedReward, type WantedStage } from '../config/wanted.ts';
 import { ZONES } from '../config/zones.ts';
@@ -14,7 +16,7 @@ import { equipmentLevel, equipmentValue, hasRoom } from './mapStore.ts';
 import { useNoticeStore } from './noticeStore.ts';
 import { useNpcStore } from './npcStore.ts';
 import { incomePerMinute } from './offlineStore.ts';
-import { useRewardStore } from './rewardStore.ts';
+import { useRewardStore, type RewardItem } from './rewardStore.ts';
 import { seize } from './seizureStore.ts';
 import { availableStaff, leadBuff, passiveValue, staffConfig, teamBoost, useStaffStore, type StaffMember } from './staffStore.ts';
 import { failureRisk, hurtText, injureTeam, injuryRisk, refundGems, reserveTeam, strengthOfTeam, teamTime } from './team.ts';
@@ -141,10 +143,10 @@ export function currentOdds(config: WantedConfig, vehicleId: string | null, offi
   return { vehicle, odds: calculateOperationOdds({ tier: config.tier, ...stage }, vehicle, officerIds.map((id) => members[id]), equipmentLevel('workbench'), leadBuff('armory')) };
 }
 
-/** Minutos de uma parte da captura, conforme a força da equipe, com pausa na Cozinha, velocidade da viatura e esteiras. */
+/** Minutos de uma parte da captura, conforme a força da equipe, com pausa na Cozinha, velocidade da viatura, esteiras e Heliponto. */
 export const operationMinutes = ({ chapter }: WantedConfig, { kind, difficulty }: Pick<WantedStage, 'kind' | 'difficulty'>, vehicle: Pick<FleetVehicle, 'category'> | null, officerIds: readonly string[]) =>
   CHAPTERS[chapter].stepMinutes * (1 - teamBoost(officerIds)) * teamTime(officerIds, kind, difficulty ?? CHAPTERS[chapter].officerStrength * officerIds.length)
-  * (kind === 'investigation' ? 1 : 1 - equipmentValue('treadmill', 0))
+  * (kind === 'investigation' ? 1 : 1 - equipmentValue('treadmill', 0)) * (1 - equipmentValue('helicopter', 0)) * (1 - leadBuff('helipad'))
   / (vehicle ? VEHICLES[vehicle.category].speed : 1);
 
 /** Salas e espaços que abrem ao passar de um capítulo a outro, para contar ao jogador. */
@@ -153,6 +155,17 @@ const zonesOpened = (from: Chapter, to: Chapter) => {
   const lots = names.filter((n) => n === 'Espaço livre').length;
   return [...names.filter((n) => n !== 'Espaço livre'), ...(lots > 0 ? [lots > 1 ? `${lots} espaços livres` : '1 espaço livre'] : [])].join(', ');
 };
+
+/** O que abre ao passar de um capítulo a outro: áreas, candidatos e melhorias. */
+export function chapterNews(from: Chapter, to: Chapter): RewardItem[] {
+  const opens = ({ chapter }: { chapter?: Chapter }) => !!chapter && chapter > from && chapter <= to;
+  const zones = zonesOpened(from, to);
+  return [
+    ...(zones ? [{ kind: 'news', icon: 'build', title: 'Novas áreas para construir', text: `${zones}.` } as const] : []),
+    ...STAFF.filter(opens).map(({ id, name }) => ({ kind: 'news', icon: `staff_${id}`, title: 'Nos Classificados', text: `${name} quer entrar na sua equipe.` } as const)),
+    ...EQUIPMENT_IDS.filter((id) => opens(EQUIPMENT[id])).map((id) => ({ kind: 'news', icon: `item_${id}`, title: `${SUPPORT_ROOMS[EQUIPMENT[id].room].name}: ${EQUIPMENT[id].name}`, text: `${levelEffect(id, 2)}.` } as const)),
+  ];
+}
 
 const initial = (): WantedData => ({
   records: Object.fromEntries(WANTED.map((w) => [w.id, { clues: 0, stage: 0, running: null, capturedAt: null, report: null }])), spareClues: 0,
@@ -174,10 +187,14 @@ export const useWantedStore = create<WantedState>()((set, get) => {
     const workshop = broken ? ' A viatura foi para a oficina.' : '';
 
     if (!success) {
-      const lost = Math.min(stage.failClues, get().records[config.id].clues);
+      const atRisk = Math.min(stage.failClues, get().records[config.id].clues);
+      const saved = equipmentValue('spotlight', 0);
+      const lost = saved === 0 ? atRisk : Array.from({ length: atRisk }).filter(() => random() >= saved).length;
+      const trail = lost === 0 ? 'O holofote não o perdeu de vista: nenhuma pista se perdeu.'
+        : `${config.alias} mudou de esconderijo: ${lost === 1 ? 'falta mais 1 pista' : `faltam mais ${lost} pistas`}.`;
       const { names, critical } = injureTeam(officerIds, (m) => failureRisk(m, WANTED_TIERS[config.tier].injuryChance), endsAt, random, true);
       staff.restTired(officerIds, endsAt);
-      const report = `${parts > 1 ? `Etapa ${part} de ${parts}: e` : 'E'}scapou de ${team}. A chance era de ${Math.round(chance * 100)}%. ${names ? `${critical ? 'Feridos com gravidade' : 'Feridos'}: ${names}.` : 'Ninguém se feriu.'}${workshop} Ele mudou de esconderijo: faltam mais ${lost === 1 ? '1 pista' : `${lost} pistas`}.${refundGems(paid)}`;
+      const report = `${parts > 1 ? `Etapa ${part} de ${parts}: e` : 'E'}scapou de ${team}. A chance era de ${Math.round(chance * 100)}%. ${names ? `${critical ? 'Feridos com gravidade' : 'Feridos'}: ${names}.` : 'Ninguém se feriu.'}${workshop} ${trail}${refundGems(paid)}`;
       patch(config.id, { running: null, report, clues: get().records[config.id].clues - lost });
       notify({ icon: 'fail', title: `${config.alias} escapou`, text: report });
       return;
@@ -208,13 +225,14 @@ export const useWantedStore = create<WantedState>()((set, get) => {
     const to = Math.max(from, currentWanted(get().records)?.chapter ?? LAST_CHAPTER) as Chapter;
     if (to > from) useGameStore.setState({ chapter: to });
     useRewardStore.getState().showReward({
-      icon: `wanted_${config.id}`, title: isBoss ? (last ? 'O SINDICATO CAIU' : 'CHEFÃO CAPTURADO') : 'PROCURADO CAPTURADO', subtitle: isBoss && !last ? `${config.alias} · ${gang}` : config.alias,
+      icon: `wanted_${config.id}`, title: isBoss ? 'CHEFÃO CAPTURADO' : 'PROCURADO CAPTURADO', subtitle: isBoss ? `${config.alias} · ${gang}` : config.alias,
       items: [
         { kind: 'money', amount: money }, { kind: 'reputation', amount: reputation }, { kind: 'gems', amount: gems }, { kind: 'wildcards', amount: wildcards },
         { kind: 'tokens', amount: config.tokens, officerIds }, ...(seized.item ? [{ kind: 'seized', item: seized.item.kind } as const] : []),
         { kind: 'news', icon: 'room_interrogation', title: `${config.alias} falou`, text: `“${config.testimony}”` },
-        ...(isBoss ? [{ kind: 'news', icon: 'siren', title: last ? 'Fim da história' : 'Quadrilha derrubada', text: fallen } as const] : []),
-        ...(to > from ? [{ kind: 'news', icon: 'build', title: 'Novas áreas para construir', text: `${zonesOpened(from, to)}.` } as const] : []),
+        ...(isBoss ? [{ kind: 'news', icon: 'siren', title: 'Quadrilha derrubada', text: fallen } as const] : []),
+        ...(isBoss && last ? [{ kind: 'news', icon: 'clue', title: 'Continua…', text: 'A próxima quadrilha chega em uma atualização do jogo.' } as const] : []),
+        ...chapterNews(from, to),
       ],
       notes: seized.item ? report : report + seized.text,
     });

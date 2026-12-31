@@ -1,4 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
+import type { Chapter } from './chapters.ts';
 import { tidy } from './economy.ts';
 import type { SupportRoomId } from './rooms.ts';
 
@@ -12,7 +13,8 @@ export type EquipmentId =
   | 'beds' | 'medicine' | 'diagnosis'
   | 'radio_console' | 'phone_lines' | 'city_map'
   | 'shelves' | 'seal_desk' | 'evidence_locker'
-  | 'clue_board' | 'profiles' | 'detective_desks';
+  | 'clue_board' | 'profiles' | 'detective_desks'
+  | 'helicopter' | 'spotlight';
 
 export interface EquipmentConfig {
   name: string;
@@ -29,6 +31,8 @@ export interface EquipmentConfig {
   bonus?: { values: readonly number[]; effect: string; unit: string; sign: '+' | '-'; show?: (value: number) => string };
   /** O nível deste não passa do nível daquele. */
   cappedBy?: EquipmentId;
+  /** Capítulo em que as melhorias dele começam; sem isto, junto com a sala. */
+  chapter?: Chapter;
 }
 
 const percent = (n: number) => `${(n * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
@@ -49,7 +53,7 @@ const between = (step: number, last: number) => [...[0, 1, 2, 2, 3, 4, 4].map((n
 const topLevels = (last: number) => [0, 0, 0, 0, 0, 0, 0, ...thirds(0, last)];
 
 /** Quanto cada nível custa a mais que o anterior, por sala. Origem: design/balance/ritmo-60-dias.md. */
-const FACTOR: Partial<Record<SupportRoomId, number>> = { armory: 1.65, radio_center: 1.57, kitchen: 1.56, evidence: 1.55, detectives: 1.45, gym: 1.44, infirmary: 1.4 };
+const FACTOR: Partial<Record<SupportRoomId, number>> = { armory: 1.65, radio_center: 1.57, kitchen: 1.56, evidence: 1.55, detectives: 1.45, gym: 1.44, infirmary: 1.4, helipad: 1.25 };
 const prices = (room: SupportRoomId, base: number) => Array.from({ length: EQUIPMENT_MAX - 1 }, (_, i) => tidy(base * FACTOR[room]! ** i));
 
 /** Minutos para chegar a cada nível, a partir do 2. */
@@ -88,9 +92,15 @@ export const EQUIPMENT: Record<EquipmentId, EquipmentConfig> = {
   clue_board: { name: 'Quadro de pistas', room: 'detectives', values: curve(0.6, 0.7, 0.8, 0.9), costs: prices('detectives', 120_000), effect: (v) => `${percent(v)} de chance de um caso dar pista de Procurado`, short: { value: percent, unit: 'chance de pista' } },
   profiles: { name: 'Fichas de suspeitos', room: 'detectives', values: curve(0.05, 0.08, 0.12, 0.18), costs: prices('detectives', 76_000), effect: (v) => `+${percent(v)} de chance nos interrogatórios`, short: { value: (v) => `+${percent(v)}`, unit: 'chance ao interrogar' } },
   detective_desks: { name: 'Mesas de detetive', room: 'detectives', values: curve(0.1, 0.15, 0.2, 0.33), costs: prices('detectives', 96_000), effect: (v) => `Investigações ${percent(v)} mais rápidas`, short: { value: (v) => `-${percent(v)}`, unit: 'tempo de investigação' } },
+
+  // Só para o fim da história: há dinheiro sobrando e nada mais para comprar. Uma linha nova por capítulo. Origem: design/novas-quadrilhas.md
+  helicopter: { name: 'Helicóptero', room: 'helipad', values: curve(0.05, 0.12, 0.2, 0.3), costs: prices('helipad', 19_000_000), effect: (v) => `Capturas de Procurados ${percent(v)} mais rápidas`, short: { value: (v) => `-${percent(v)}`, unit: 'tempo das capturas' } },
+  spotlight: { name: 'Holofote', room: 'helipad', values: curve(0, 0.25, 0.5, 0.75), costs: prices('helipad', 21_000_000), effect: (v) => (v > 0 ? `Se um Procurado escapa, cada pista tem ${percent(v)} de chance de não se perder` : 'Ainda desligado'), short: { value: percent, unit: 'pistas salvas na fuga' }, chapter: 6 },
 };
 
 export const EQUIPMENT_IDS = Object.keys(EQUIPMENT) as EquipmentId[];
+/** O capítulo já libera as melhorias dele? */
+export const equipmentOpen = (id: EquipmentId, chapter: Chapter) => (EQUIPMENT[id].chapter ?? 1) <= chapter;
 export const equipmentIn = (room: SupportRoomId) => EQUIPMENT_IDS.filter((id) => EQUIPMENT[id].room === room);
 
 const bonusText = ({ sign, show = percent }: NonNullable<EquipmentConfig['bonus']>, value: number) => `${sign}${show(value)}`;

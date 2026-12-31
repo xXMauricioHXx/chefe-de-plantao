@@ -11,14 +11,14 @@ import type { EquipmentId, EquipmentLevel } from './equipment.ts';
 import type { SupportRoomId } from './rooms.ts';
 
 export type EssentialZoneId = 'reception' | 'booking' | 'cells' | 'cells_south' | 'interrogation' | 'chief_office';
-export type SupportSlotId = 'slot_1' | 'slot_2' | 'slot_3' | 'slot_4' | 'slot_5' | 'slot_radio' | 'slot_evidence' | 'slot_detectives';
-export type ZoneId = EssentialZoneId | SupportSlotId | 'patio' | 'corridor_main' | 'helipad';
+export type SupportSlotId = 'slot_1' | 'slot_2' | 'slot_3' | 'slot_4' | 'slot_5' | 'slot_radio' | 'slot_evidence' | 'slot_detectives' | 'slot_helipad';
+export type ZoneId = EssentialZoneId | SupportSlotId | 'patio' | 'corridor_main';
 
 /**
  * `essential` = sala do núcleo, em lugar fixo. `support_slot` = espaço em que o jogador escolhe a sala.
- * `structure` = pátio e corredor. `special` = fora do MVP do GDD, mantido do mapa anterior (heliponto).
+ * `structure` = pátio e corredor.
  */
-export type ZoneKind = 'essential' | 'support_slot' | 'structure' | 'special';
+export type ZoneKind = 'essential' | 'support_slot' | 'structure';
 
 /** O que precisa acontecer antes da compra, além do dinheiro. */
 export interface ZoneRequirement {
@@ -216,7 +216,7 @@ export const ZONES: readonly ZoneConfig[] = [
     walls: ['north', 'south'], doors: [{ x: 11, z: -4 }, { x: 12, z: -4 }],
   },
   {
-    id: 'helipad', kind: 'special', name: 'Heliponto', description: 'Base para as operações especiais.', ...locked(4, 12_000_000), requirement: { chapter: 5 }, buildMinutes: 360, bounds: b(16, 24, -8, 0), floorColor: '#908c87', wallColor: '#9d8c7b', sideColors: { east: BRICK },
+    ...fixedSlot('slot_helipad', 'helipad', 'Heliponto', 'Heliponto', 4, 8_000_000, 5), bounds: b(16, 24, -8, 0), sideColors: { east: BRICK },
     walls: ['north', 'west', 'east'], doors: [{ x: 16, z: -2 }],
   },
 ];

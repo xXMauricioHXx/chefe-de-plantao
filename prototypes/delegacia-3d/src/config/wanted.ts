@@ -122,6 +122,14 @@ export const WANTED: readonly WantedConfig[] = [
     ['Vigiar o velho teatro', 'Cercar o quarteirão', 'Prender O Barão'],
     { id: 'o_barao', name: 'Augusto Leal', alias: 'O Barão', crime: 'Chefia o crime organizado da cidade.', clues: 7, difficulty: 320, tokens: 18, reward: { reputation: 300, gems: 5, wildcards: 8 },
       testimony: 'Trinta anos, e só a sua delegacia chegou até aqui. Meus parabéns, Chefe.' }),
+  ...gang(6,
+    { id: 'ciro_curto', name: 'Ciro Valadão', alias: 'Curto-Circuito', crime: 'Corta a luz dos quarteirões antes dos roubos.', clues: 5, difficulty: 520, tokens: 13, reward: { reputation: 170, wildcards: 3 },
+      testimony: 'Eu só baixo a chave. Quem some com os carros no escuro é a Sinal Vermelho.' },
+    { id: 'dalva_sinal', name: 'Dalva Queirós', alias: 'Sinal Vermelho', crime: 'Trava os semáforos para a quadrilha fugir.', clues: 6, difficulty: 580, tokens: 14, reward: { reputation: 210, wildcards: 4 },
+      testimony: 'Eu fecho a rua para todos, menos para um cliente. Quem marca a hora do escuro é o Blecaute.' },
+    ['Achar a central escondida', 'Cercar a subestação', 'Prender Blecaute'],
+    { id: 'enzo_blecaute', name: 'Enzo Furtado', alias: 'Blecaute', crime: 'Vende a escuridão a quem paga mais.', clues: 7, difficulty: 650, tokens: 20, reward: { reputation: 380, wildcards: 10 },
+      testimony: 'O escuro nunca foi para as lojas, Chefe. Era para os caminhões que descem da serra.' }),
 ];
 
 export const WANTED_RULES = {
