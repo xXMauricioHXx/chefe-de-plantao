@@ -22,26 +22,24 @@ export interface DailyData {
   day: string;
   tasks: readonly DailyTask[];
   totals: CaseTotals;
-  /** Dias completos na semana que começa em `start`, uma segunda-feira. */
-  week: { start: string; days: number };
+  /** Dias completos seguidos, até o tamanho da sequência, e o último deles. */
+  streak: { last: string; days: number };
 }
 export interface DailyState extends DailyData {
   /** Soma ao que os casos já fizeram. */
   noteCase: (done: Partial<CaseTotals>) => void;
-  /** Entrega o prêmio da tarefa pronta. A terceira entrega também o do dia. Verdadeiro se completou o dia. */
-  claimTask: (index: number) => boolean;
+  /** Entrega o prêmio de todas as tarefas prontas; com as três, também o do dia. Verdadeiro se completou o dia. */
+  claimReady: () => boolean;
   /** Na virada do dia, entrega o que ficou pronto e esquecido e sorteia as próximas. */
   advanceDaily: (now: number, random?: () => number) => void;
   resetDaily: (data?: DailyData) => void;
 }
 
-/** Segunda-feira da semana de um dia no formato de `dayOf`. */
-export function weekStart(day: string) {
+/** Véspera de um dia no formato de `dayOf`. */
+export function dayBefore(day: string) {
   const [y, m, d] = day.split('-').map(Number);
   // Meio-dia: a mudança do horário de verão não troca o dia.
-  const date = new Date(y, m - 1, d, 12);
-  date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
-  return dayOf(date.getTime());
+  return dayOf(new Date(y, m - 1, d - 1, 12).getTime());
 }
 /** Próxima meia-noite do aparelho (ms). */
 export const nextMidnight = (now: number) => { const d = new Date(now); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(); };
@@ -61,17 +59,26 @@ export function taskStatus({ kind, startedAt, claimed }: DailyTask, totals: Case
   const progress = Math.min(target, Math.max(0, totalOf(kind, totals, game) - startedAt));
   return { progress, target, ready: !claimed && progress >= target };
 }
+const readyIndexes = ({ tasks, totals }: Pick<DailyData, 'tasks' | 'totals'>, game?: Counted) => tasks.flatMap((t, i) => (taskStatus(t, totals, game).ready ? [i] : []));
 /** Prêmios à espera de um toque. */
-export const readyTasks = ({ tasks, totals }: Pick<DailyData, 'tasks' | 'totals'>, game: Counted) => tasks.filter((t) => taskStatus(t, totals, game).ready).length;
+export const readyTasks = (daily: Pick<DailyData, 'tasks' | 'totals'>, game: Counted) => readyIndexes(daily, game).length;
 
 /** Dinheiro de `min` minutos da renda de agora. */
 const worth = (min: number) => tidy(Math.max(1, incomePerMinute() * min));
 export const taskMoney = () => worth(DAILY_RULES.taskMinutes);
 export const dayMoney = () => worth(DAILY_RULES.dayMinutes);
-/** Dias completos na semana de `day`. */
-export const daysDone = ({ week }: Pick<DailyData, 'week'>, day: string) => (week.start === weekStart(day) ? week.days : 0);
+export const STREAK_DAYS = DAILY_RULES.streakWildcards.length;
+/** Dias já feitos da sequência em `day`. Zero se ontem não foi completo ou se ontem ela terminou. */
+export function streakDone({ streak: { last, days } }: Pick<DailyData, 'streak'>, day: string) {
+  if (last === '') return 0;
+  if (last === day) return days;
+  return last === dayBefore(day) && days < STREAK_DAYS ? days : 0;
+}
+/** Fichas coringa de completar `day`; depois de completo, as que ele deu. */
+export const dayWildcards = (daily: Pick<DailyData, 'streak'>, day: string) =>
+  DAILY_RULES.streakWildcards[streakDone(daily, day) - (daily.streak.last === day ? 1 : 0)];
 
-const initial = (): DailyData => ({ day: '', tasks: [], totals: { cases: 0, steps: 0, calm: 0, bold: 0 }, week: { start: '', days: 0 } });
+const initial = (): DailyData => ({ day: '', tasks: [], totals: { cases: 0, steps: 0, calm: 0, bold: 0 }, streak: { last: '', days: 0 } });
 
 /** Uma por grupo, fora as de ontem e as que o capítulo ainda não permite. */
 function draw(yesterday: readonly DailyTask[], totals: CaseTotals, random: () => number): DailyTask[] {
@@ -87,32 +94,31 @@ function draw(yesterday: readonly DailyTask[], totals: CaseTotals, random: () =>
 }
 
 export const useDailyStore = create<DailyState>()((set, get) => {
-  /** Paga as tarefas de `ready` e, se foram as que faltavam, o dia e a semana. Devolve o que pagou. */
+  /** Paga as tarefas de `ready` e, se foram as que faltavam, o prêmio do dia na sequência. Devolve o que pagou. */
   const pay = (ready: readonly number[]) => {
-    const { tasks, day, week } = get();
+    const { tasks, day, streak } = get();
     const claimed = tasks.map((t, i) => (ready.includes(i) ? { ...t, claimed: true } : t));
     const complete = claimed.every((t) => t.claimed);
-    const days = daysDone({ week }, day) + (complete ? 1 : 0);
-    const weekly = complete && days === DAILY_RULES.weekDays;
+    const days = streakDone({ streak }, day) + 1;
     const bonus = complete ? dayMoney() : 0;
-    const wildcards = (complete ? DAILY_RULES.dayWildcards : 0) + (weekly ? DAILY_RULES.weekWildcards : 0);
+    const wildcards = complete ? dayWildcards({ streak }, day) : 0;
     const money = taskMoney() * ready.length + bonus;
     useGameStore.getState().credit({ money });
     if (wildcards > 0) useStaffStore.getState().addWildcards(wildcards);
-    set({ tasks: claimed, week: { start: weekStart(day), days } });
-    return { complete, weekly, bonus, money, wildcards, days };
+    set({ tasks: claimed, streak: complete ? { last: day, days } : streak });
+    return { complete, bonus, money, wildcards, days };
   };
   return {
     ...initial(),
     noteCase: (done) => set(({ totals: t }) => ({ totals: { cases: t.cases + (done.cases ?? 0), steps: t.steps + (done.steps ?? 0), calm: t.calm + (done.calm ?? 0), bold: t.bold + (done.bold ?? 0) } })),
-    claimTask: (index) => {
-      const { tasks, totals } = get();
-      if (!tasks[index] || !taskStatus(tasks[index], totals).ready) return false;
-      const { complete, weekly, bonus, wildcards, days } = pay([index]);
+    claimReady: () => {
+      const ready = readyIndexes(get());
+      if (ready.length === 0) return false;
+      const { complete, bonus, wildcards, days } = pay(ready);
       if (complete) useRewardStore.getState().showReward({
-        icon: 'trophy', title: weekly ? 'SEMANA COMPLETA' : 'DIA COMPLETO', subtitle: 'Missões do dia', noAd: true,
+        icon: 'trophy', title: days === STREAK_DAYS ? 'SEQUÊNCIA COMPLETA' : 'DIA COMPLETO', subtitle: `Missões do dia · dia ${days} de ${STREAK_DAYS}`, noAd: true,
         items: [{ kind: 'money', amount: bonus }, { kind: 'wildcards', amount: wildcards }],
-        notes: days < DAILY_RULES.weekDays ? `Dias completos nesta semana: ${days} de ${DAILY_RULES.weekDays}.` : '',
+        notes: days < STREAK_DAYS ? `Complete amanhã também: ${DAILY_RULES.streakWildcards[days]} fichas coringa.` : 'Amanhã começa uma nova sequência.',
       });
       return complete;
     },
@@ -120,17 +126,17 @@ export const useDailyStore = create<DailyState>()((set, get) => {
       const today = dayOf(now);
       const { day, tasks, totals } = get();
       if (day === today || (day === '' && chiefLevel(useGameStore.getState().reputation) < DAILY_RULES.minChiefLevel)) return;
-      const forgotten = tasks.flatMap((t, i) => (taskStatus(t, totals).ready ? [i] : []));
+      const forgotten = readyIndexes(get());
       const paid = forgotten.length > 0 ? pay(forgotten) : null;
       set({ day: today, tasks: draw(tasks, totals, random) });
-      const late = paid ? ` O prêmio de ontem já está no caixa: $${paid.money.toLocaleString('pt-BR')}${paid.wildcards > 0 ? ` e ${paid.wildcards} fichas coringa` : ''}.` : '';
+      const late = paid ? ` O prêmio de ontem já está no caixa: $${paid.money.toLocaleString('pt-BR')}${paid.wildcards > 0 ? ` e ${paid.wildcards} ${paid.wildcards === 1 ? 'ficha' : 'fichas'} coringa` : ''}.` : '';
       useNoticeStore.getState().notify({ icon: 'trophy', title: 'Novas missões do dia', text: `Três tarefas para hoje, no botão do troféu.${late}` });
     },
     resetDaily: (data) => {
-      const { day, tasks, totals, week } = data ?? initial();
+      const { day, tasks, totals, streak } = data ?? initial();
       const game = useGameStore.getState();
       // Se a contagem recomeçou (parte quebrada do save), a tarefa não pode ficar impossível.
-      set({ day, totals, week, tasks: tasks.map((t) => ({ ...t, startedAt: Math.min(t.startedAt, totalOf(t.kind, totals, game)) })) });
+      set({ day, totals, streak, tasks: tasks.map((t) => ({ ...t, startedAt: Math.min(t.startedAt, totalOf(t.kind, totals, game)) })) });
     },
   };
 });

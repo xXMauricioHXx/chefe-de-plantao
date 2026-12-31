@@ -271,8 +271,8 @@ Três tarefas por dia (delegacia, rua e investigação), a partir do nível 2 do
 | O que completa | Prêmio |
 |---|---|
 | Cada tarefa | dinheiro de 3 min de renda |
-| As três no mesmo dia | dinheiro de 6 min de renda e 2 fichas coringa |
-| 5 dias completos na semana | 5 fichas coringa |
+| As três no mesmo dia | dinheiro de 6 min de renda e as fichas coringa do dia da sequência |
+| Sequência de 5 dias seguidos | 1, 2, 3, 4 e 5 fichas coringa; faltar um dia volta ao dia 1, e depois do quinto recomeça |
 
 São até 15 min de renda por dia. Medido em 24 partidas simuladas, com 1 h por dia:
 
@@ -283,7 +283,7 @@ São até 15 min de renda por dia. Medido em 24 partidas simuladas, com 1 h por 
 | 30 min | 7,5% | 59 | 45 |
 | 60 min | 13,9% | 59 | 40 |
 
-Os chefões não mudam de dia porque dependem das pistas. As fichas coringa (até 19 por semana) não entram na simulação: elas deixam a equipe mais forte e podem adiantar um pouco os chefões.
+Os chefões não mudam de dia porque dependem das pistas. As fichas coringa (em média 21 por semana, para quem não falta nenhum dia) não entram na simulação: elas deixam a equipe mais forte e podem adiantar um pouco os chefões.
 
 ## 12. O que a simulação não cobre
 

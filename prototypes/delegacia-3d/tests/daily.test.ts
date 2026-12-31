@@ -5,7 +5,7 @@ import { DAILY_GROUPS, DAILY_KINDS, DAILY_RULES, DAILY_TASKS, type DailyKind } f
 import { reputationForChief } from '../src/config/economy.ts';
 import { DAILY_ICON } from '../src/components/ui/labels.ts';
 import { useCaseStore } from '../src/store/caseStore.ts';
-import { dayMoney, daysDone, nextMidnight, readyTasks, taskMoney, taskStatus, useDailyStore, weekStart } from '../src/store/dailyStore.ts';
+import { dayMoney, dayBefore, dayWildcards, nextMidnight, readyTasks, taskMoney, taskStatus, streakDone, useDailyStore } from '../src/store/dailyStore.ts';
 import { useGameStore } from '../src/store/gameStore.ts';
 import { dayOf, useMonetizationStore } from '../src/store/monetizationStore.ts';
 import { useNoticeStore } from '../src/store/noticeStore.ts';
@@ -28,7 +28,9 @@ const finish = () => {
   useGameStore.setState((s) => ({ served: s.served + 99, transferred: s.transferred + 99, calls: s.calls + 99, patrols: s.patrols + 99 }));
   daily().noteCase({ cases: 9, steps: 9, calm: 9, bold: 9 });
 };
-const claimAll = () => [0, 1, 2].map((i) => daily().claimTask(i));
+/** Deixa pronta só a primeira tarefa. */
+const finishFirst = () => useGameStore.setState((s) => ({ served: s.served + 99, transferred: s.transferred + 99 }));
+const claim = () => daily().claimReady();
 
 beforeEach(() => {
   applySave(null);
@@ -71,7 +73,7 @@ test('contam só o que foi feito depois que apareceram', () => {
   assert.equal(status().progress, 0);
   useGameStore.setState({ served: 539 });
   assert.deepEqual(status(), { progress: 39, target: 40, ready: false });
-  assert.equal(daily().claimTask(0), false);
+  assert.equal(claim(), false);
   useGameStore.setState({ served: 700 });
   assert.deepEqual(status(), { progress: 40, target: 40, ready: true });
   assert.equal(readyTasks(daily(), game()), 1);
@@ -79,18 +81,18 @@ test('contam só o que foi feito depois que apareceram', () => {
 
 test('cada tarefa paga uma vez; a terceira paga o dia, sem gemas, reputação ou oferta de anúncio', () => {
   open(MONDAY);
-  finish();
+  finishFirst();
   const { money, reputation } = game();
   const { gems } = useMonetizationStore.getState();
   const each = taskMoney(), bonus = dayMoney(), before = wildcards();
-  daily().claimTask(0);
-  daily().claimTask(0);
+  assert.equal(claim(), false);
+  assert.equal(claim(), false);
   assert.equal(game().money, money + each, 'o segundo toque não paga');
   assert.equal(useRewardStore.getState().rewards.length, 0);
-  daily().claimTask(1);
-  assert.equal(daily().claimTask(2), true);
+  finish();
+  assert.equal(claim(), true, 'as duas que faltavam, em um toque só');
   assert.equal(game().money, money + 3 * each + bonus);
-  assert.equal(wildcards(), before + DAILY_RULES.dayWildcards);
+  assert.equal(wildcards(), before + DAILY_RULES.streakWildcards[0]);
   assert.equal(game().reputation, reputation);
   assert.equal(useMonetizationStore.getState().gems, gems);
   const [reward] = useRewardStore.getState().rewards;
@@ -98,28 +100,45 @@ test('cada tarefa paga uma vez; a terceira paga o dia, sem gemas, reputação ou
   assert.deepEqual(reward.items.map((i) => i.kind), ['money', 'wildcards']);
 });
 
-test('cinco dias completos, mesmo com falta no meio, dão o prêmio da semana uma vez; segunda recomeça', () => {
-  const before = wildcards();
-  // Falta na quarta: segunda, terça, quinta, sexta, sábado e domingo.
-  for (const day of [0, 1, 3, 4, 5, 6]) { open(MONDAY + day); finish(); claimAll(); }
-  assert.equal(wildcards(), before + 6 * DAILY_RULES.dayWildcards + DAILY_RULES.weekWildcards);
-  open(MONDAY + 7);
-  assert.equal(daysDone(daily(), daily().day), 0);
-  finish(); claimAll();
-  assert.equal(daysDone(daily(), daily().day), 1);
+test('cada dia seguido dá mais fichas; depois do quinto, recomeça', () => {
+  const got = [];
+  for (let d = 0; d < 7; d++) {
+    open(MONDAY + d);
+    const before = wildcards(), shown = dayWildcards(daily(), daily().day);
+    finish(); claim();
+    got.push(wildcards() - before);
+    assert.equal(shown, got[d], 'a tela mostra o que vai pagar');
+    assert.equal(dayWildcards(daily(), daily().day), got[d], 'e continua mostrando depois');
+  }
+  assert.deepEqual(got, [1, 2, 3, 4, 5, 1, 2]);
+});
+
+test('um dia sem completar volta a sequência ao primeiro dia', () => {
+  for (const d of [0, 1, 2]) { open(MONDAY + d); finish(); claim(); }
+  assert.equal(streakDone(daily(), daily().day), 3);
+  // Abriu o jogo, mas não completou.
+  open(MONDAY + 3);
+  assert.equal(streakDone(daily(), daily().day), 3, 'ainda dá tempo hoje');
+  open(MONDAY + 4);
+  assert.equal(streakDone(daily(), daily().day), 0);
+  finish(); claim();
+  // Nem abriu o jogo na véspera.
+  open(MONDAY + 6);
+  assert.equal(streakDone(daily(), daily().day), 0);
 });
 
 test('prêmio esquecido é entregue quando o dia vira e conta no dia em que foi feito', () => {
   open(MONDAY + 6);
-  daily().claimTask(0);
+  claim();
+  finishFirst();
+  claim();
   finish();
-  daily().claimTask(0);
   const { money } = game(), before = wildcards(), expected = 2 * taskMoney() + dayMoney();
   open(MONDAY + 7);
   assert.equal(game().money, money + expected);
-  assert.equal(wildcards(), before + DAILY_RULES.dayWildcards);
-  assert.deepEqual(daily().week, { start: weekStart(dayOf(at(MONDAY))), days: 1 }, 'domingo é da semana que passou');
-  assert.equal(daysDone(daily(), daily().day), 0);
+  assert.equal(wildcards(), before + DAILY_RULES.streakWildcards[0]);
+  assert.deepEqual(daily().streak, { last: dayOf(at(MONDAY + 6)), days: 1 }, 'conta na véspera');
+  assert.equal(streakDone(daily(), daily().day), 1, 'a sequência continua');
   assert.match(useNoticeStore.getState().notices.at(-1)!.text, /prêmio de ontem/);
   const again = game().money;
   open(MONDAY + 7);
@@ -133,10 +152,19 @@ test('tarefa incompleta não paga na virada', () => {
   assert.equal(game().money, money);
 });
 
-test('a semana começa na segunda e o dia acaba à meia-noite do aparelho', () => {
-  for (let d = 0; d < 7; d++) assert.equal(weekStart(dayOf(at(MONDAY + d))), '2027-01-04');
-  assert.equal(weekStart('2027-01-03'), '2026-12-28');
+test('véspera passa pela virada do ano e o dia acaba à meia-noite do aparelho', () => {
+  assert.equal(dayBefore('2027-01-01'), '2026-12-31');
+  assert.equal(dayBefore('2027-03-01'), '2027-02-28');
   assert.equal(nextMidnight(at(MONDAY, 23)), at(MONDAY + 1, 0));
+});
+
+test('save da contagem por semana entra na sequência', () => {
+  open(MONDAY);
+  const { streak: _, ...old } = JSON.parse(JSON.stringify(snapshot())).daily;
+  const load = (daily: object) => { applySave(parseSave(JSON.stringify({ ...snapshot(), daily }))); return useDailyStore.getState().streak; };
+  assert.deepEqual(load({ ...old, week: { start: '2027-01-04', days: 2 } }), { last: '2027-01-03', days: 2 });
+  assert.deepEqual(load({ ...old, tasks: old.tasks.map((t: object) => ({ ...t, claimed: true })), week: { start: '2027-01-04', days: 1 } }), { last: '2027-01-04', days: 1 });
+  assert.deepEqual(load({ ...old, week: { start: '', days: 0 } }), { last: '', days: 0 });
 });
 
 test('casos contam etapas, conclusão e o jeito de agir; falha não conta', () => {
@@ -167,20 +195,20 @@ test('o relógio do jogo faz aparecer as tarefas', () => {
 test('save: guarda o progresso, aceita saves antigos e conserta só a parte quebrada', () => {
   open(MONDAY);
   daily().noteCase({ cases: 1, steps: 2 });
-  finish(); claimAll();
+  finish(); claim();
   const saved = JSON.parse(JSON.stringify(snapshot()));
-  const { day, tasks, totals, week } = daily();
+  const { day, tasks, totals, streak } = daily();
   applySave(null);
   assert.equal(daily().day, '');
   applySave(parseSave(JSON.stringify(saved)));
-  assert.deepEqual({ day: daily().day, tasks: daily().tasks, totals: daily().totals, week: daily().week }, { day, tasks, totals, week });
+  assert.deepEqual({ day: daily().day, tasks: daily().tasks, totals: daily().totals, streak: daily().streak }, { day, tasks, totals, streak });
 
   const { daily: _, ...old } = saved;
   applySave(parseSave(JSON.stringify(old)));
   assert.equal(daily().day, '');
   assert.equal(game().served, saved.served, 'o resto do save continua');
   applySave(parseSave(JSON.stringify({ ...saved, daily: { ...saved.daily, tasks: [{ kind: 'extinta', startedAt: 0, claimed: false }] } })));
-  assert.deepEqual([daily().tasks.length, daily().week.days, daily().totals.steps], [0, 1, totals.steps]);
+  assert.deepEqual([daily().tasks.length, daily().streak.days, daily().totals.steps], [0, 1, totals.steps]);
   applySave(parseSave(JSON.stringify({ ...saved, daily: 'quebrado' })));
   assert.equal(daily().day, '');
 });

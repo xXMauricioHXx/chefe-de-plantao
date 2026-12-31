@@ -26,9 +26,6 @@ export const DAILY_RULES = {
   /** Prêmio de cada tarefa e o de completar as três, em minutos da renda da delegacia. */
   taskMinutes: 3,
   dayMinutes: 6,
-  /** Fichas coringa por completar as três. */
-  dayWildcards: 2,
-  /** Dias completos na semana, de segunda a domingo e sem precisar ser seguidos, e o prêmio deles. */
-  weekDays: 5,
-  weekWildcards: 5,
+  /** Fichas coringa por completar as três, em cada dia da sequência. Um dia sem completar volta ao primeiro; depois do último, recomeça. */
+  streakWildcards: [1, 2, 3, 4, 5],
 } as const;

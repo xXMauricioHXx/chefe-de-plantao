@@ -26,7 +26,7 @@ import type { OfflineData } from '../store/offlineStore.ts';
 import type { AdUsage } from '../store/monetizationStore.ts';
 import { newMember, type StaffMember, type StaffState } from '../store/staffStore.ts';
 import type { SeizureData } from '../store/seizureStore.ts';
-import type { CaseTotals, DailyData, DailyTask } from '../store/dailyStore.ts';
+import { dayBefore, STREAK_DAYS, type CaseTotals, type DailyData, type DailyTask } from '../store/dailyStore.ts';
 import type { TutorialData } from '../store/tutorialStore.ts';
 import { poolClues, type WantedData, type WantedRecord } from '../store/wantedStore.ts';
 
@@ -304,15 +304,22 @@ function readAds(raw: unknown): SaveData['ads'] {
 const readOffline = (raw: unknown): SaveData['offline'] =>
   (isObject(raw) && isCount(raw.money) && isAmount(raw.ms) ? { money: raw.money, ms: raw.ms } : undefined);
 
+/** Antes os dias completos eram contados por semana, sem precisar ser seguidos: os já feitos entram na sequência. */
+function readStreak(raw: Record<string, unknown>, day: string, dayDone: boolean): DailyData['streak'] {
+  const { streak, week } = raw;
+  if (isObject(streak) && isText(streak.last) && isCount(streak.days)) return { last: streak.last, days: Math.min(STREAK_DAYS, streak.days) };
+  if (!isObject(week) || !isCount(week.days) || week.days === 0 || day === '') return { last: '', days: 0 };
+  return { last: dayDone ? day : dayBefore(day), days: Math.min(STREAK_DAYS, week.days) };
+}
+
 function readDaily(raw: unknown): SaveData['daily'] {
-  if (!isObject(raw) || !isText(raw.day) || !Array.isArray(raw.tasks) || !isObject(raw.totals) || !isObject(raw.week)) return undefined;
+  if (!isObject(raw) || !isText(raw.day) || !Array.isArray(raw.tasks) || !isObject(raw.totals)) return undefined;
   const { cases, steps, calm, bold } = raw.totals;
-  const { start, days } = raw.week;
   const totals = { cases, steps, calm, bold };
-  if (!Object.values(totals).every(isCount) || !isText(start) || !isCount(days)) return undefined;
-  const kept = { totals: totals as CaseTotals, week: { start, days } };
+  if (!Object.values(totals).every(isCount) ) return undefined;
   const valid = (t: unknown): t is DailyTask => isObject(t) && isText(t.kind) && Object.hasOwn(DAILY_TASKS, t.kind) && isCount(t.startedAt) && typeof t.claimed === 'boolean';
-  // Uma tarefa que saiu do jogo invalida só o dia: a semana e as contagens ficam.
+  const kept = { totals: totals as CaseTotals, streak: readStreak(raw, raw.day, raw.tasks.every((t) => isObject(t) && t.claimed === true)) };
+  // Uma tarefa que saiu do jogo invalida só o dia: a sequência e as contagens ficam.
   return raw.tasks.length === DAILY_GROUPS.length && raw.tasks.every(valid) ? { day: raw.day, tasks: raw.tasks, ...kept } : { day: '', tasks: [], ...kept };
 }
 

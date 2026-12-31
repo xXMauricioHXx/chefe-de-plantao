@@ -39,7 +39,7 @@ export function snapshot(): SaveData {
   const { records: wantedRecords, spareClues } = useWantedStore.getState();
   const { items, nextId: nextItem } = useSeizureStore.getState();
   const { day, used } = useMonetizationStore.getState();
-  const { day: dailyDay, tasks, totals, week } = useDailyStore.getState();
+  const { day: dailyDay, tasks, totals, streak } = useDailyStore.getState();
   const { money: offlineMoney, ms } = useOfflineStore.getState();
   const { completedStepIds, tutorialEnabled } = useTutorialStore.getState();
   return {
@@ -52,7 +52,7 @@ export function snapshot(): SaveData {
     staff: { members, wildcardTokens }, fleet: { vehicles, nextVehicle, extraBays },
     dispatch: { patrols, calls, nextCallAt, nextId, recentCalls }, cases: { records, nextCaseAt, tierSeen, clueDue },
     wanted: { records: wantedRecords, spareClues }, seizures: { items, nextId: nextItem }, ads: { day, used },
-    daily: { day: dailyDay, tasks, totals, week },
+    daily: { day: dailyDay, tasks, totals, streak },
     offline: { money: offlineMoney, ms },
     tutorial: { completedStepIds, tutorialEnabled },
   };

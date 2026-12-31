@@ -33,10 +33,12 @@ export interface ModalProps {
   sheet?: 'room' | 'half' | 'tall' | 'max';
   /** Desenha a janela dentro de um monitor; `footer` vira a barra de tarefas. */
   computer?: boolean;
+  /** Quadro azul no meio da tela, com o título em uma fita e o meio em painel claro. */
+  board?: boolean;
 }
 
 /** Janela no pé da tela, ou tela cheia com `topBar`: cabeçalho e rodapé fixos, e só o meio rola, se precisar. Fecha no botão, tocando fora ou com Esc. */
-export function Modal({ title, icon, detail, onClose, children, tabs, progress, action, toolbar, footer, topBar, theme = 'blue', sheet, computer, help }: ModalProps) {
+export function Modal({ title, icon, detail, onClose, children, tabs, progress, action, toolbar, footer, topBar, theme = 'blue', sheet, computer, board, help }: ModalProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useDialogEntry(dialog);
@@ -46,13 +48,13 @@ export function Modal({ title, icon, detail, onClose, children, tabs, progress, 
     // Sem isto o foco vai para o ✕, que aparece contornado ao abrir com um toque no mapa.
     dialog.current?.focus();
   }, []);
-  const kind = computer ? 'pc' : topBar ? `full ${theme}` : sheet ? `sheet ${theme}` : '';
+  const kind = computer ? 'pc' : board ? 'board' : topBar ? `full ${theme}` : sheet ? `sheet ${theme}` : '';
   return (
     <dialog ref={dialog} tabIndex={-1} className={`modal ${kind}`} aria-labelledby={titleId}
       // O React repassa o `close` de uma janela aberta por cima; só o desta conta.
       onClose={(e) => { if (e.target === e.currentTarget) onClose(); }}
       onClick={(e) => { if (e.target === dialog.current) dialog.current.close(); }}>
-      <div className={`screen flex flex-col overflow-hidden ${computer ? '' : topBar ? 'h-full' : sheet === 'room' ? 'h-[max(50dvh,336px)]' : sheet === 'half' ? 'max-h-[55dvh]' : sheet === 'tall' ? 'max-h-[75dvh]' : 'max-h-[82dvh]'}`}>
+      <div className={`screen flex flex-col overflow-hidden ${computer ? '' : board ? 'max-h-[94dvh]' : topBar ? 'h-full' : sheet === 'room' ? 'h-[max(50dvh,336px)]' : sheet === 'half' ? 'max-h-[55dvh]' : sheet === 'tall' ? 'max-h-[75dvh]' : 'max-h-[82dvh]'}`}>
         {topBar && <div className="top shrink-0 px-3 pt-2">{topBar}</div>}
         {tabs}
         <header className={`shrink-0 ${progress ? 'gap-2.5' : ''}`}>
