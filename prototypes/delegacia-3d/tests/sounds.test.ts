@@ -34,7 +34,7 @@ test('todo som tem os seus arquivos, com volume entre 0 e 1', () => {
     assert.ok(volume > 0 && volume <= 1 && at >= 0, id);
   }
   assert.ok(existsSync(new URL(`../src/assets/music/${MUSIC.file}.mp3`, import.meta.url)));
-  assert.ok(MUSIC.volume > 0 && MUSIC.volume <= 1 && MUSIC.loop > 0);
+  assert.ok(MUSIC.volume > 0 && MUSIC.volume <= 1 && MUSIC.length > 0 && MUSIC.gap >= 0 && MUSIC.fadeIn < MUSIC.length);
 });
 
 test('comprar soa só quando o jogador tocou; a renda que entra não faz barulho', () => {

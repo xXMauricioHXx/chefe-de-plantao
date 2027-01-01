@@ -5,7 +5,6 @@ import { useGameStore } from '../../store/gameStore.ts';
 import { dayOf } from '../../store/monetizationStore.ts';
 import { staffConfig } from '../../store/staffStore.ts';
 import { BUTTON_LOOK } from './buttonLook.ts';
-import { Chest } from './Chest.tsx';
 import { GameIcon, InlineIcon } from './GameIcon.tsx';
 import { compactDollars, DAILY_ICON, plural, shortName } from './labels.ts';
 import { Modal } from './Modal.tsx';
@@ -93,7 +92,7 @@ export function DailyPanel({ onGo, onClose }: { onGo: (kind: DailyKind) => void;
       {welcome && <WelcomeCalendar today={today} />}
       {!open && <p className={`m-0 p-2.5 text-left text-[13px] leading-[18px] font-semibold ${CARD}`}>As três missões do dia chegam no nível {DAILY_RULES.minChiefLevel} de chefe. Atenda chamados para ganhar reputação.</p>}
       {open && <section className="flex items-center gap-3 rounded-xl border-2 border-amber-500 bg-linear-to-b from-[#ffe28a] to-[#f9bf3b] px-3 py-2 shadow-[0_2px_0_#b45309]">
-        <Chest open={complete} className="w-16 max-[340px]:w-12" />
+        <GameIcon name={complete ? 'money_case_open' : 'money_case_closed'} className="w-18 max-[340px]:w-12" />
         <div className="grid min-w-0 gap-1.5">
           <h3 className="m-0 text-base leading-5 font-extrabold text-[#713f12]">{complete ? 'Dia completo! ✓' : 'Complete as três'}</h3>
           <div className="flex flex-wrap gap-1.5">

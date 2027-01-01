@@ -69,7 +69,7 @@ function App() {
       </header>
       <section className={music ? 'on' : ''}>
         <h2>Música de fundo</h2>
-        <p className="files">{MUSIC.file} a {Math.round(MUSIC.volume * 100)}%, repete a cada {Math.round(MUSIC.loop)} s. Deixe tocando e aperte as ações abaixo para ouvir tudo junto.</p>
+        <p className="files">{MUSIC.file} a {Math.round(MUSIC.volume * 100)}%, {MUSIC.length} s de música e {MUSIC.gap} s de pausa. Deixe tocando e aperte as ações abaixo para ouvir tudo junto.</p>
         <div className="row"><button aria-pressed={music} onClick={() => playMusic(!music)}>{music ? 'Parar a música' : 'Tocar a música'}</button></div>
       </section>
       {SOUND_IDS.map((id) => (

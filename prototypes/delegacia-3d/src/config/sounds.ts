@@ -31,8 +31,8 @@ export const SOUNDS = {
 export type SoundId = keyof typeof SOUNDS;
 export const SOUND_IDS = Object.keys(SOUNDS) as SoundId[];
 
-/** Música de fundo, em `assets/music`. `loop` (s) é o tamanho exato do trecho que se repete, sem o silêncio que o mp3 põe nas pontas. */
-export const MUSIC = { file: 'background-music', volume: 0.4, loop: 33.392, fadeIn: 1.5 } as const;
+/** Música de fundo, em `assets/music`. `length` (s) é o trecho que toca, com o eco do final e sem o silêncio que o mp3 põe nas pontas; `gap` (s) é a pausa até ela recomeçar; `fadeIn` (s) é o tempo que ela leva, a cada volta, para subir do silêncio até `volume`. */
+export const MUSIC = { file: 'background-music', volume: 0.06, length: 30, gap: 3, fadeIn: 8 } as const;
 
 /** Espera (ms) para juntar o que um mesmo toque causou e escolher um som só. */
 export const SOUND_GATHER_MS = 30;

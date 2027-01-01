@@ -28,15 +28,21 @@ export function createSoundPlayer() {
       music = context.createBufferSource();
       const gain = context.createGain();
       // Cada navegador deixa um silêncio diferente no começo do mp3.
-      const from = Math.max(0, buffer.getChannelData(0).findIndex((v) => Math.abs(v) > 0.001)) / buffer.sampleRate;
-      music.buffer = buffer;
+      const from = Math.max(0, buffer.getChannelData(0).findIndex((v) => Math.abs(v) > 0.001));
+      const rate = buffer.sampleRate;
+      // A pausa entre uma volta e outra é o resto do trecho, que fica em silêncio.
+      const padded = context.createBuffer(buffer.numberOfChannels, Math.round((MUSIC.length + MUSIC.gap) * rate), rate);
+      for (let c = 0; c < buffer.numberOfChannels; c++) {
+        const samples = buffer.getChannelData(c).slice(from, from + Math.round(MUSIC.length * rate));
+        // A subida fica no próprio som, para valer em toda volta.
+        for (let i = 0; i < MUSIC.fadeIn * rate; i++) samples[i] *= i / (MUSIC.fadeIn * rate);
+        padded.copyToChannel(samples, c);
+      }
+      music.buffer = padded;
       music.loop = true;
-      music.loopStart = from;
-      music.loopEnd = Math.min(buffer.duration, from + MUSIC.loop);
-      gain.gain.setValueAtTime(0, context.currentTime);
-      gain.gain.linearRampToValueAtTime(MUSIC.volume, context.currentTime + MUSIC.fadeIn);
+      gain.gain.value = MUSIC.volume;
       music.connect(gain).connect(context.destination);
-      music.start(0, from);
+      music.start();
     } catch {
       track = undefined;
       if (context.state !== 'closed') console.warn('Música indisponível');
