@@ -1,7 +1,6 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { chiefLevel } from '../../config/economy.ts';
 import { CHAPTERS, type Chapter } from '../../config/chapters.ts';
 import { APPROACHES, CASE_RULES, CASE_TIERS, lockedTiers, type Approach } from '../../config/cases.ts';
 import { TASKS } from '../../config/taskFit.ts';
@@ -301,7 +300,7 @@ export function ComputerCaseModal({ focusId, startTab, onOpenCalls, onClose }: {
   useTutorialStep('first_lead', picked === undefined);
   const [chosenTab, setTab] = useState<Tab | null>(startTab ?? null);
   const [wantedId, setWanted] = useState<string | null>(null);
-  const reputation = useGameStore((s) => s.reputation);
+  const answered = useGameStore((s) => s.calls);
   const located = useWantedStore((s) => readyWanted(s.records).length);
   const pending = usePending();
   /** Abas que esperam o jogador. */
@@ -340,7 +339,7 @@ export function ComputerCaseModal({ focusId, startTab, onOpenCalls, onClose }: {
             ))}
           </div>
           {tab === 'wanted' ? <WantedList onStart={setWanted} /> : <><div className="files">
-            {list.length === 0 && <p className="note">{tab === 'new' && chiefLevel(reputation) < CASE_RULES.minChiefLevel ? `Os casos começam no nível ${CASE_RULES.minChiefLevel} de chefe. Até lá, atenda os chamados.` : tab === 'new' && openCases(records).length >= CASE_RULES.maxOpen ? `Limite de ${CASE_RULES.maxOpen} casos abertos. Conclua um para receber outro.` : TABS[tab].empty}</p>}
+            {list.length === 0 && <p className="note">{tab === 'new' && answered < CASE_RULES.minCalls ? 'O primeiro caso chega depois do seu primeiro chamado. Atenda o telefone!' : tab === 'new' && openCases(records).length >= CASE_RULES.maxOpen ? `Limite de ${CASE_RULES.maxOpen} casos abertos. Conclua um para receber outro.` : TABS[tab].empty}</p>}
             <ul>
               {(tab === 'history' ? list.toReversed() : list).map((r) => <CaseRow key={r.id} record={r} onPick={() => setPicked(r.id)} />)}
             </ul>

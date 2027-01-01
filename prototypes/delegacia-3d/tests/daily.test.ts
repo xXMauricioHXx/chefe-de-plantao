@@ -1,11 +1,11 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { DAILY_GROUPS, DAILY_KINDS, DAILY_RULES, DAILY_TASKS, type DailyKind } from '../src/config/daily.ts';
+import { DAILY_GROUPS, DAILY_KINDS, DAILY_RULES, DAILY_TASKS, WELCOME_GIFTS, type DailyKind } from '../src/config/daily.ts';
 import { reputationForChief } from '../src/config/economy.ts';
 import { DAILY_ICON } from '../src/components/ui/labels.ts';
 import { useCaseStore } from '../src/store/caseStore.ts';
-import { dayMoney, dayBefore, dayWildcards, nextMidnight, readyTasks, taskMoney, taskStatus, streakDone, useDailyStore } from '../src/store/dailyStore.ts';
+import { dayMoney, dayBefore, dayWildcards, nextMidnight, readyTasks, taskMoney, taskStatus, streakDone, useDailyStore, welcomeActive, WELCOME_DAYS, welcomeMoney, welcomeReady } from '../src/store/dailyStore.ts';
 import { useGameStore } from '../src/store/gameStore.ts';
 import { dayOf, useMonetizationStore } from '../src/store/monetizationStore.ts';
 import { useNoticeStore } from '../src/store/noticeStore.ts';
@@ -36,6 +36,75 @@ beforeEach(() => {
   applySave(null);
   useRewardStore.getState().resetRewards();
   useGameStore.setState({ reputation: reputationForChief(DAILY_RULES.minChiefLevel), chapter: 1 });
+  // A sequência só corre depois do calendário de boas-vindas.
+  useDailyStore.setState({ welcome: { last: '', got: WELCOME_DAYS } });
+});
+
+const gift = (day: number) => daily().claimWelcome(at(day));
+const newcomer = () => useDailyStore.setState({ welcome: { last: '', got: 0 } });
+
+test('calendário: um presente por dia de visita, na ordem; faltar não zera e voltar o relógio não dá outro', () => {
+  newcomer();
+  const { money, gems } = game();
+  const before = wildcards();
+  const expected = welcomeMoney(10);
+  assert.deepEqual(gift(MONDAY), { kind: 'money', amount: expected });
+  assert.equal(game().money, money + expected);
+  assert.equal(gift(MONDAY), null, 'uma vez por dia');
+  assert.equal(gift(MONDAY - 1), null, 'relógio para trás');
+  assert.equal(wildcards(), before);
+  // Faltou terça e quarta.
+  assert.deepEqual(gift(MONDAY + 3), { kind: 'wildcards', amount: 3 });
+  for (let d = 4; d < 8; d++) assert.ok(gift(MONDAY + d));
+  assert.equal(wildcards(), before + 12);
+  assert.equal(useStaffStore.getState().members.karen_dutra.owned, false);
+  assert.deepEqual(gift(MONDAY + 8), { kind: 'staff', id: 'karen_dutra', tokens: 0 });
+  assert.equal(useStaffStore.getState().members.karen_dutra.owned, true);
+  assert.equal(useRewardStore.getState().rewards.at(-1)!.items[0].kind, 'news');
+  assert.equal(gift(MONDAY + 9), null, 'acabou');
+  assert.equal(game().gems, gems, 'sem gemas');
+  assert.ok(WELCOME_GIFTS.every((g, i) => (g.kind === 'staff') === (i === WELCOME_DAYS - 1)));
+});
+
+test('quem já contratou a pessoa do sétimo dia recebe fichas dela', () => {
+  useStaffStore.getState().recruit('karen_dutra');
+  useDailyStore.setState({ welcome: { last: '', got: WELCOME_DAYS - 1 } });
+  const { tokens } = useStaffStore.getState().members.karen_dutra;
+  const prize = gift(MONDAY);
+  assert.ok(prize?.kind === 'staff' && prize.tokens > 0);
+  assert.equal(useStaffStore.getState().members.karen_dutra.tokens, tokens + prize.tokens);
+  assert.equal(useRewardStore.getState().rewards.at(-1)!.items[0].kind, 'tokens');
+});
+
+test('com o calendário aberto, o dia completo paga só dinheiro; a sequência começa no dia seguinte ao último presente', () => {
+  useDailyStore.setState({ welcome: { last: '', got: WELCOME_DAYS - 1 } });
+  const before = wildcards();
+  open(MONDAY);
+  gift(MONDAY);
+  assert.ok(welcomeActive(daily(), daily().day) && !welcomeReady(daily(), daily().day));
+  const { money } = game();
+  const paid = 3 * taskMoney() + dayMoney();
+  finish(); assert.equal(claim(), true);
+  assert.equal(game().money, money + paid);
+  assert.deepEqual([wildcards(), daily().streak.days], [before, 0]);
+  open(MONDAY + 1);
+  assert.equal(welcomeActive(daily(), daily().day), false);
+  finish(); claim();
+  assert.deepEqual([wildcards(), daily().streak.days], [before + 1, 1]);
+});
+
+test('save: guarda o calendário; antigo só começa no capítulo 1 e sem nenhum dia completo', () => {
+  newcomer();
+  open(MONDAY);
+  gift(MONDAY);
+  const saved = JSON.parse(JSON.stringify(snapshot()));
+  const load = (data: object) => { applySave(parseSave(JSON.stringify(data))); return daily().welcome; };
+  assert.deepEqual(load(saved), { last: dayOf(at(MONDAY)), got: 1 });
+  const { welcome: _, ...old } = saved.daily;
+  assert.equal(load({ ...saved, daily: old }).got, 0);
+  assert.equal(load({ ...saved, daily: { ...old, streak: { last: '2027-01-03', days: 2 } } }).got, WELCOME_DAYS);
+  assert.equal(load({ ...saved, daily: old, chapter: 2 }).got, WELCOME_DAYS);
+  assert.equal(load({ ...saved, daily: undefined, chapter: 2 }).got, WELCOME_DAYS);
 });
 
 test('aparecem só no nível mínimo do chefe, uma de cada grupo e com figura', () => {

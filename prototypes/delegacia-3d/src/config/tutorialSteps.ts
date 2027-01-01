@@ -34,7 +34,7 @@ const step = <const T extends string>(id: T, trigger: TutorialStep['trigger'], .
 
 export const TUTORIAL_STEPS = [
   step('welcome', 'event',
-    { text: 'Oi, **Chefe**! Sou a **Clara**, sua secretária. Sempre que surgir algo novo, eu mostro onde tocar.', position: 'bottom' },
+    { text: 'Oi, **Chefe**! Sou a **Clara**, sua secretária. Nossa primeira missão é derrubar a **Quadrilha do Asfalto**, que rouba carros no centro. Eu mostro onde tocar.', position: 'bottom' },
     { text: 'Toque em uma **sala** para cuidar dela. Vamos começar pela **Recepção**, aqui em destaque.', highlightTarget: 'sector-reception', advance: 'tap', position: 'bottom', focusZone: 'reception' }),
   step('first_missions', 'event',
     // No mapa não há o que fechar, e a fala seguinte assume.
@@ -44,6 +44,9 @@ export const TUTORIAL_STEPS = [
     { text: '**Missão cumprida!** Toque nela para receber o prêmio.', highlightTarget: 'mission-claim', advance: 'tap', position: 'bottom' }),
   step('first_guide', 'event',
     { text: 'Esqueceu para que serve um setor? Está tudo aqui no **Guia**. É só tocar quando precisar.', highlightTarget: 'guide', position: 'bottom' }),
+  step('first_daily', 'event',
+    { text: 'Chefe, chegou um **presente** para você! Toque no **troféu**.', highlightTarget: 'daily', advance: 'tap', position: 'bottom' },
+    { text: 'Nos seus primeiros dias, há um presente a cada dia em que você voltar. No sétimo, **alguém novo** entra na equipe!', highlightTarget: 'welcome-claim', advance: 'tap', position: 'bottom' }),
   step('first_radio', 'event',
     { text: 'Chefe, chegou um **chamado** da cidade! Atenda o **Telefone**.', highlightTarget: 'nav-radio', advance: 'tap', position: 'top' },
     { text: 'Toque no chamado para ver o que ele pede. Ele **expira** se demorarmos.', highlightTarget: 'call', advance: 'tap', position: 'bottom' },

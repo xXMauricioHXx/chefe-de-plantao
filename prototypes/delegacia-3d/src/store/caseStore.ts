@@ -1,8 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import { create } from 'zustand';
 import { APPROACHES, CASE_RULES, CASE_TIERS, CASES, unlockedTier, type Approach, type CaseConfig, type CaseStep, type CaseTier, type Clue } from '../config/cases.ts';
-import { CHAPTERS, type Chapter } from '../config/chapters.ts';
-import { chiefLevel } from '../config/economy.ts';
+import { CHAPTERS, paceOf, type Chapter } from '../config/chapters.ts';
 import type { TaskKind } from '../config/taskFit.ts';
 import { VEHICLES } from '../config/vehicles.ts';
 import { fail, OK, type Result } from '../systems/result.ts';
@@ -78,7 +77,7 @@ export interface CaseData {
   nextCaseAt: number;
   /** Maior tier já anunciado ao jogador. */
   tierSeen: CaseTier;
-  /** O último caso resolvido não deu pista: o próximo dá com certeza. */
+  /** O próximo caso resolvido dá uma pista com certeza: é o primeiro, ou o anterior não deu. */
   clueDue: boolean;
 }
 
@@ -235,14 +234,14 @@ export function stepMinutes(step: CaseStep, officerIds: readonly string[], vehic
 export function nextCase(records: readonly CaseRecord[], chapter: Chapter, now: number, random: () => number): CaseConfig | undefined {
   const pick = (configs: readonly CaseConfig[]) => {
     const past = (c: CaseConfig) => records.find((r) => r.id === c.id);
-    const rested = closedCases(records).filter((r) => closedAt(r) + minutes(CASE_RULES.repeatMinutes) <= now).sort((a, b) => closedAt(a) - closedAt(b));
+    const rested = closedCases(records).filter((r) => closedAt(r) + minutes(paceOf(chapter).caseRepeat) <= now).sort((a, b) => closedAt(a) - closedAt(b));
     return configs.find((c) => !past(c)) ?? rested.map((r) => configs.find((c) => c.id === r.id)).find((c) => c !== undefined);
   };
   const [home, old] = [CASES.filter((c) => c.chapter === chapter), CASES.filter((c) => c.chapter < chapter)];
   return random() >= 1 - CASE_RULES.oldShare ? pick(old) ?? pick(home) : pick(home) ?? pick(old);
 }
 
-const initial = (): CaseData => ({ records: [], nextCaseAt: 0, tierSeen: 1, clueDue: false });
+const initial = (): CaseData => ({ records: [], nextCaseAt: 0, tierSeen: 1, clueDue: true });
 
 export const useCaseStore = create<CaseState>()((set, get) => {
   const find = (id: string) => get().records.find((r) => r.id === id);
@@ -362,18 +361,18 @@ export const useCaseStore = create<CaseState>()((set, get) => {
           update(record.id, { status: 'expired' }, record.decideBy, 'O prazo para responder acabou.');
         }
       }
-      const { reputation, chapter } = useGameStore.getState();
+      const { calls, chapter } = useGameStore.getState();
       const tier = unlockedTier(chapter);
       if (tier > get().tierSeen) {
         set({ tierSeen: tier });
         notify({ icon: 'folder', title: `${CASE_TIERS[tier].name} liberados!`, text: 'A cidade confia mais em você: casos maiores vão chegar à Sala do Chefe.' });
       }
-      // Casos vêm da progressão: precisam de nível de chefe e do capítulo.
-      if (now < get().nextCaseAt || chiefLevel(reputation) < CASE_RULES.minChiefLevel || openCases(get().records).length >= CASE_RULES.maxOpen) return;
+      // O primeiro caso espera o primeiro chamado: um assunto novo de cada vez.
+      if (now < get().nextCaseAt || calls < CASE_RULES.minCalls || openCases(get().records).length >= CASE_RULES.maxOpen) return;
       const next = nextCase(get().records, chapter, now, random);
       if (!next) return;
       get().receiveCase(next.id, now);
-      set({ nextCaseAt: now + minutes(CASE_RULES.intervalMinutes) });
+      set({ nextCaseAt: now + minutes(paceOf(chapter).caseInterval) });
     },
     resetCases: (data) => {
       const { records, nextCaseAt, tierSeen, clueDue } = data ?? initial();

@@ -35,7 +35,7 @@ export const GUIDE: Record<GuideId, GuideEntry> = {
   },
   chief_office: {
     icon: 'room_chief', name: 'Sala do Chefe', about: 'É o centro de comando. O telefone toca quando chega um chamado ou um caso novo, e o computador acompanha tudo.',
-    gain: 'Chamados desde o início; no nível 2 de chefe, casos com prêmios maiores.', how: 'Atenda o telefone. Um ? no computador diz que um caso espera você escolher a equipe.',
+    gain: 'Chamados desde o início; depois do primeiro, casos com prêmios maiores.', how: 'Atenda o telefone. Um ? no computador diz que um caso espera você escolher a equipe.',
   },
   interrogation: {
     icon: 'room_interrogation', name: 'Interrogatório', about: 'É onde os suspeitos dos casos são ouvidos.',

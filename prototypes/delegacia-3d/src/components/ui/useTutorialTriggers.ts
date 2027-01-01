@@ -2,9 +2,11 @@
 import { useEffect } from 'react';
 import type { TutorialStepId } from '../../config/tutorialSteps.ts';
 import { newCases, useCaseStore } from '../../store/caseStore.ts';
+import { useDailyStore, welcomeReady } from '../../store/dailyStore.ts';
 import { useDispatchStore } from '../../store/dispatchStore.ts';
 import { missingRequirement, useGameStore } from '../../store/gameStore.ts';
 import { missionStatus, useMissionStore } from '../../store/missionStore.ts';
+import { dayOf } from '../../store/monetizationStore.ts';
 import { useStaffStore } from '../../store/staffStore.ts';
 import { useMapStore } from '../../store/mapStore.ts';
 import { useTutorialStore } from '../../store/tutorialStore.ts';
@@ -31,6 +33,7 @@ export function useTutorialEvents() {
   const members = useStaffStore((s) => s.members);
   const missions = useMissionStore((s) => s.activeMissions);
   const claimable = useGameStore((game) => missions.some((m) => missionStatus(m, { game, zones, members }).done));
+  const gift = useDailyStore((s) => welcomeReady(s, dayOf(Date.now())));
   const slot = useMapStore((s) => s.zones.find((z) => z.id === 'slot_1')!);
   const slotReady = useGameStore((s) => !slot.slot!.owned && missingRequirement(slot, s) === null);
   useEffect(() => {
@@ -40,9 +43,10 @@ export function useTutorialEvents() {
     if (completed.includes('first_reception')) triggerStep('first_missions');
     if (claimable) triggerStep('first_claim');
     if (completed.includes('first_claim')) triggerStep('first_guide');
+    if (gift && completed.includes('first_guide')) triggerStep('first_daily');
     if (radio) triggerStep('first_radio');
     if (phone) triggerStep('first_chief_office');
     if (clue) triggerStep('first_wanted');
     if (slotReady) triggerStep('first_support_slot');
-  }, [completed, enabled, radio, phone, clue, slotReady, claimable]);
+  }, [completed, enabled, radio, phone, clue, slotReady, claimable, gift]);
 }

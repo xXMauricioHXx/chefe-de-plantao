@@ -2,7 +2,7 @@
 import { moneyScale } from '../config/economy.ts';
 import { create } from 'zustand';
 import { callBand, callPayMinutes, CALL_RULES, CALL_TYPES, CALLS, PATROL_RULES, type CallType, type Reward } from '../config/calls.ts';
-import { CHAPTERS } from '../config/chapters.ts';
+import { CHAPTERS, paceOf } from '../config/chapters.ts';
 import { VEHICLES, type VehicleTask } from '../config/vehicles.ts';
 import { fail, OK, type Result } from '../systems/result.ts';
 import { minutes } from './debugStore.ts';
@@ -12,7 +12,7 @@ import { equipmentBonus, equipmentValue } from './mapStore.ts';
 import { useNoticeStore } from './noticeStore.ts';
 import { incomePerMinute } from './offlineStore.ts';
 import { seize } from './seizureStore.ts';
-import { leadBuff, staffConfig, teamBoost, useStaffStore } from './staffStore.ts';
+import { availableStaff, leadBuff, staffConfig, teamBoost, useStaffStore } from './staffStore.ts';
 import { hurtText, injureTeam, injuryRisk, reserveTeam, rewardFactor, teamTime } from './team.ts';
 import { useWantedStore } from './wantedStore.ts';
 
@@ -51,12 +51,16 @@ export interface DispatchData {
 export interface DispatchState extends DispatchData {
   /** Últimos relatórios, do mais novo para o mais antigo. Não são salvos. */
   reports: readonly CallReport[];
+  /** Desde quando o jogador não tem nada para decidir; null = tem. Não é salvo: com o jogo fechado, não conta. */
+  quietSince: number | null;
   startPatrol: (vehicleId: string, officerIds: readonly string[], now?: number, random?: () => number) => Result;
   /** Chama de volta. O ciclo incompleto não paga. */
   stopPatrol: (id: string, now?: number) => Result;
   dispatchCall: (callId: string, vehicleId: string | null, officerIds: readonly string[], now?: number) => Result;
   /** Conclui ciclos e chamados vencidos e gera novos chamados. */
   advanceDispatch: (now: number, random?: () => number) => void;
+  /** Com o jogador parado há `paceOf(capítulo).quiet` minutos, adianta um chamado que a equipe livre consegue atender. `busy` = há algo para decidir fora do telefone. */
+  ringWhenQuiet: (busy: boolean, now: number, random?: () => number) => void;
   resetDispatch: (data?: DispatchData) => void;
 }
 
@@ -92,13 +96,14 @@ export function dispatchReward(type: CallType, vehicleId: string | null, officer
 
 /**
  * Tipos que podem tocar agora: da faixa da reputação, nenhum dos últimos, e só pede viatura se houver uma livre no pátio que leve a equipe.
- * Se todos os que servem tocaram há pouco, volta o mais antigo.
+ * Se todos os que servem tocaram há pouco, volta o mais antigo. Com `staffed`, só os que têm policiais livres de sobra.
  */
-export function possibleCalls(recent: readonly CallType[]) {
+export function possibleCalls(recent: readonly CallType[], staffed = false) {
   const { vehicles } = useFleetStore.getState();
   const band = callBand(useGameStore.getState().reputation);
   const types = CALL_TYPES.filter((type) => {
-    const { bands: [first, last], vehicles: cars, officers } = CALLS[type];
+    const { bands: [first, last], vehicles: cars, officers, energyCost } = CALLS[type];
+    if (staffed && availableStaff(energyCost).length < officers) return false;
     return band >= first && band <= last && (cars === 0 || hasFreeCar(vehicles, officers));
   });
   const fresh = types.filter((type) => !recent.includes(type));
@@ -109,8 +114,10 @@ export function possibleCalls(recent: readonly CallType[]) {
 export const attendantShare = () => equipmentValue('radio_console', 0) * (1 + leadBuff('radio_center'));
 /** O atendente assume este chamado quando o prazo acabar? Os perigosos precisam de equipe. */
 export const attendantTakes = (type: CallType) => CALLS[type].task !== 'danger_call' && attendantShare() > 0;
-/** Minutos entre um chamado e outro: mínimo e máximo, já com as linhas telefônicas. */
-export const callInterval = () => [CALL_RULES.minInterval, CALL_RULES.maxInterval].map((m) => m * (1 - equipmentValue('phone_lines', 0)));
+/** As linhas telefônicas encurtam toda espera pelo telefone. */
+const phoneWait = (wait: number) => wait * (1 - equipmentValue('phone_lines', 0));
+/** Minutos entre um chamado e outro: mínimo e máximo. */
+export const callInterval = () => [CALL_RULES.minInterval, CALL_RULES.maxInterval].map(phoneWait);
 
 /** Fichas que cada policial de um chamado recebe. Há chamado só de viatura, sem ninguém para receber. */
 export const callTokens = (type: CallType) => (CALLS[type].officers > 0 ? CALL_RULES.tokens : 0);
@@ -198,9 +205,21 @@ export const useDispatchStore = create<DispatchState>()((set, get) => {
     notify({ icon: 'item_phone', title: config.title, text: config.report + hurt + found + (tokens > 0 ? ` ${tokenText(tokens)}.` : '') + (vehicleBroken ? ' A viatura foi para a oficina.' : ''), reward });
   };
 
+  const ring = (types: readonly CallType[], now: number, random: () => number) => {
+    const [soonest, latest] = callInterval();
+    const type = types[Math.floor(random() * types.length)];
+    set((s) => ({
+      nextId: s.nextId + 1,
+      nextCallAt: now + minutes(soonest + random() * (latest - soonest)),
+      recentCalls: [...s.recentCalls, type].slice(-CALL_RULES.noRepeat),
+      calls: [...s.calls, { id: `call_${s.nextId}`, type, status: 'open', endsAt: now + minutes(CALL_RULES.expiresMinutes), vehicleId: null, officerIds: [] }],
+    }));
+  };
+
   return {
     ...initial(),
     reports: [],
+    quietSince: null,
     startPatrol: (vehicleId, officerIds, now = Date.now(), random = Math.random) => {
       if (officerIds.length === 0) return fail('Escolha pelo menos um policial.');
       const reserved = reserveTeam(officerIds, vehicleId, PATROL_RULES.energyCost, { staff: 'patrolling', vehicle: 'on_patrol' });
@@ -240,19 +259,24 @@ export const useDispatchStore = create<DispatchState>()((set, get) => {
       const { calls, nextCallAt, recentCalls } = get();
       if (now < nextCallAt) return;
       if (calls.filter((c) => c.status === 'open').length >= CALL_RULES.maxOpen) return;
-      const types = possibleCalls(recentCalls);
-      const [soonest, latest] = callInterval();
-      const type = types[Math.floor(random() * types.length)];
-      set((s) => ({
-        nextId: s.nextId + 1,
-        nextCallAt: now + minutes(soonest + random() * (latest - soonest)),
-        recentCalls: [...recentCalls, type].slice(-CALL_RULES.noRepeat),
-        calls: [...s.calls, { id: `call_${s.nextId}`, type, status: 'open', endsAt: now + minutes(CALL_RULES.expiresMinutes), vehicleId: null, officerIds: [] }],
-      }));
+      ring(possibleCalls(recentCalls), now, random);
+    },
+    ringWhenQuiet: (busy, now, random = Math.random) => {
+      const { calls, quietSince, recentCalls } = get();
+      if (busy || calls.some((c) => c.status === 'open')) {
+        if (quietSince !== null) set({ quietSince: null });
+        return;
+      }
+      if (quietSince === null) set({ quietSince: now });
+      else if (now - quietSince >= minutes(phoneWait(paceOf(useGameStore.getState().chapter).quiet))) {
+        // Sem equipe livre, espera: o chamado toca assim que alguém voltar.
+        const types = possibleCalls(recentCalls, true);
+        if (types.length > 0) ring(types, now, random);
+      }
     },
     resetDispatch: (data) => {
       const { patrols, calls, nextCallAt, nextId, recentCalls } = data ?? initial();
-      set({ patrols, calls, nextCallAt, nextId, recentCalls, reports: [] });
+      set({ patrols, calls, nextCallAt, nextId, recentCalls, reports: [], quietSince: null });
       useNoticeStore.getState().clearNotices();
     },
   };

@@ -192,21 +192,28 @@ Três ao mesmo tempo, em uma faixa sob a barra superior, uma por categoria: Econ
 - **Patrulha:** qualquer viatura e de 1 até a lotação em policiais. Cada ciclo paga, tenta uma pista (10%) e sorteia o desgaste. Repete até a equipe cansar ou a viatura quebrar.
 - **Energia:** abaixo de 25, quem termina uma tarefa descansa sozinho por 10 min (5 à mesa da Cozinha).
 - **Chamados:** o botão Telefone lista cada um com requisitos, recompensa e prazo (vermelho abaixo de 2 min); tocar abre o despacho. Escolha manual de viatura e policiais, com força e energia de cada um; quem não pode ir fica na seção Indisponíveis. Sem resposta, somem em 10 min.
-- **Ritmo dos chamados:** 14 tipos (`CALLS`), um a cada 5 a 8 min, no máximo 2 à espera. Um tipo só volta depois de 4 outros (`noRepeat`, salvo em `recentCalls`). Sem viatura livre no pátio, só tocam os que não usam viatura (`possibleCalls`). Os prêmios foram dobrados quando o intervalo passou de 3 para 5 a 8 min.
+- **Ritmo dos chamados:** 14 tipos (`CALLS`), um a cada 5 a 8 min, no máximo 2 à espera. Um tipo só volta depois de 4 outros (`noRepeat`, salvo em `recentCalls`). Sem viatura livre no pátio, só tocam os que não usam viatura (`possibleCalls`). Com 2 min (1 no capítulo 1, ver `paceOf`) sem nada para decidir (chamado, caso ou captura), toca um antes da hora (`ringWhenQuiet`), só dos que a equipe livre atende; as linhas telefônicas encurtam também essa espera. Os prêmios foram dobrados quando o intervalo passou de 3 para 5 a 8 min.
 - **Teste:** engrenagem → Controles de teste → Tempo 10x ou 60x (vale também para o que já está correndo), Chamado, Enguiçar, Gerar Caso Teste, +5 Fichas (para cada um da equipe), Ferir Policial Teste (alterna leve e grave) e +1 Pista Procurado.
+
+## Calendário de boas-vindas
+
+- **Onde:** no alto de Missões do dia, no botão do troféu, desde o começo do jogo. A Clara mostra depois do Guia.
+- **Regra:** um presente por dia em que o jogador abre o jogo (`WELCOME_GIFTS` em `daily.ts`): dinheiro de 10, 20 e 30 min de renda, 3, 4 e 5 fichas coringa e, no sétimo, a Karen Dutra (ou 10 fichas dela, se já for da equipe). Faltar não zera; voltar o relógio não dá outro. Sem gemas.
+- **Sequência:** enquanto ele vale, completar as três missões paga só dinheiro. A sequência de 5 dias começa no dia seguinte ao último presente.
+- **Saves antigos:** só ganha o calendário quem está no capítulo 1 e sem sequência de dias.
 
 ## Sala do Chefe
 
 - **Acesso:** aberta desde o início. Telefone e computador na mesa, o resto da sala ou o botão Casos.
 - **Chamados:** o telefone toca também por eles. O toque abre os casos novos, se houver; senão, os chamados. O computador tem um atalho para a mesma lista. A Central de Rádio só melhora: atendente, mais chamados e equipes mais rápidas.
-- **Casos:** chegam a partir do nível 2 de chefe (`CASE_RULES.minChiefLevel`), para não disputarem a atenção com o tutorial.
-- **Telefone:** folha clara com todos os casos novos. Recusar pede um segundo toque, porque o caso só volta depois de 90 min. No máximo 3 casos abertos (`maxOpen`), somando os que esperam resposta e os aceitos; cheio, o próximo só chega quando um acaba ou é recusado. Gerar Caso Teste ignora esse limite.
+- **Casos:** o primeiro chega logo depois do primeiro chamado concluído (`CASE_RULES.minCalls`), e a pista de Procurado dele é garantida. No capítulo 1 tudo corre mais (`paceOf` em `chapters.ts`): etapas de 2 min, um caso a cada 7 min, que volta após 30, e telefone após 1 min parado. Depois: 10, 90 e 2.
+- **Telefone:** folha clara com todos os casos novos. Recusar pede um segundo toque, porque o caso só volta depois de 90 min (30 no capítulo 1). No máximo 3 casos abertos (`maxOpen`), somando os que esperam resposta e os aceitos; cheio, o próximo só chega quando um acaba ou é recusado. Gerar Caso Teste ignora esse limite.
 - **Computador:** desenhado como um monitor (`computer` no `Modal`, estilos em `.pc`), com Novos, Ativos, Procurados e Histórico. Tudo vem de `phoneView` e `computerView`, no `caseStore`; as telas não guardam cópia. Antes de aceitar, o computador mostra o mesmo que o telefone.
 - **Ponto de interrogação:** o `?` sobre o computador, no botão Casos, no telefone, na aba e na linha do caso diz que um caso ou captura está parado até o jogador agir. Azul: já dá para escolher a equipe. Laranja: falta algo antes (sala, policiais livres ou viatura), e a linha do caso diz o quê. "Em andamento" só aparece com a equipe em campo, com o tempo que falta. Ver `usePending`.
 - **Etapas:** requisitos marcados um a um, equipe manual, chance e tempo antes de iniciar. O risco diz se a etapa pode falhar e se pode ferir.
 - **Prazo:** as telas mostram a contagem, mas nenhum caso atual tem prazo (`decisionMinutes`).
 - **Tiers:** a reputação libera casos mais complexos (`CASE_TIERS` em `config/cases.ts`): simples com 0, intermediários com 250 e complexos com 600. Passar de um marco avisa uma vez, e o computador lista o que falta em Próximos casos.
-- **Conteúdo:** doze casos, quatro por tier, um a cada 6 min; sem inéditos, o encerrado há mais tempo volta após 90 min (`CASE_RULES`), 40% mais difícil e com prêmio 50% maior a cada vez que foi resolvido, até 5 vezes. Os de Tier 1 não falham nem ferem. Gerar Caso Teste ignora a reputação e repete um encerrado quando acabam.
+- **Conteúdo:** doze casos, quatro por tier, no ritmo de `paceOf`; sem inéditos, volta o encerrado há mais tempo, 40% mais difícil e com prêmio 50% maior a cada vez que foi resolvido, até 5 vezes. Os de Tier 1 não falham nem ferem. Gerar Caso Teste ignora a reputação e repete um encerrado quando acabam.
 
 ## Procurados
 
@@ -344,7 +351,7 @@ Valores em `config/taskFit.ts`; contas em `store/team.ts`. O jogador pode mandar
 - **Funcionários:** o bônus de estrela é o total do nível, não soma com o anterior. Gemas cobrem no máximo metade das fichas.
 - **Tempo:** prazos são horários reais, então continuam com o jogo fechado. Uma patrulha rende no máximo 5 ciclos, até a energia da equipe acabar.
 - **Chamados:** gastam energia e podem mandar a viatura para a oficina. Só os perigosos ferem, e sempre de leve (ver Profissões e ferimentos).
-- **Casos:** só chegam no nível 2 de chefe. Cada um acontece uma vez, mesmo se falhar ou for recusado.
+- **Casos:** só chegam depois do primeiro chamado. Cada um acontece uma vez, mesmo se falhar ou for recusado.
 - Nomes, preços, tempos e chances são provisórios.
 
 ## Save

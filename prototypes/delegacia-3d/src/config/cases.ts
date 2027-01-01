@@ -76,23 +76,19 @@ export const APPROACHES: Record<Approach, { name: string; chance: number; money:
 };
 
 export const CASE_RULES = {
-  /** Nível de chefe em que o telefone começa a trazer casos. Antes, só chamados. */
-  minChiefLevel: 2,
-  /** Minutos entre a chegada de um caso e outro. */
-  intervalMinutes: 10,
+  /** Chamados concluídos até chegar o primeiro caso. O intervalo entre eles é o do capítulo: ver `paceOf`. */
+  minCalls: 1,
   /** Minutos da renda da delegacia que um caso na média do capítulo paga. */
   payMinutes: 10,
   /** Casos abertos ao mesmo tempo: os que esperam decisão e os aceitos. Cheio, só chega outro quando um deles acaba ou é recusado. */
   maxOpen: 3,
-  /** Minutos entre o fim de um caso e a volta dele, quando não há inéditos. */
-  repeatMinutes: 90,
   /** Parte das chegadas que traz um caso de capítulo anterior, enquanto houver algum. */
   oldShare: 0.15,
   /** O que cada vez que o caso já foi resolvido soma à dificuldade e ao prêmio, até `maxRound` vezes. O grosso da subida vem do capítulo. */
   repeatDifficulty: 0.05,
   repeatReward: 0.05,
   maxRound: 5,
-  /** Chance de um caso resolvido dar 1 pista de Procurado. Se não der, o próximo resolvido dá com certeza. */
+  /** Chance de um caso resolvido dar 1 pista de Procurado. Se não der, o próximo resolvido dá com certeza. O primeiro do jogo também. */
   clueChance: 0.5,
   energyCost: 25,
   wearRisk: 0.35,

@@ -29,3 +29,16 @@ export const DAILY_RULES = {
   /** Fichas coringa por completar as três, em cada dia da sequência. Um dia sem completar volta ao primeiro; depois do último, recomeça. */
   streakWildcards: [1, 2, 3, 4, 5],
 } as const;
+
+/** Um presente do calendário de boas-vindas. `minutes` = dinheiro, em minutos da renda da delegacia. */
+export type WelcomeGift = { kind: 'money'; minutes: number } | { kind: 'wildcards'; amount: number } | { kind: 'staff'; id: string };
+/** Calendário dos primeiros dias, um presente por dia em que o jogador abre o jogo. Faltar não zera. Até ele acabar, a sequência de fichas não corre. */
+export const WELCOME_GIFTS: readonly WelcomeGift[] = [
+  { kind: 'money', minutes: 10 },
+  { kind: 'wildcards', amount: 3 },
+  { kind: 'money', minutes: 20 },
+  { kind: 'wildcards', amount: 4 },
+  { kind: 'money', minutes: 30 },
+  { kind: 'wildcards', amount: 5 },
+  { kind: 'staff', id: 'karen_dutra' },
+];

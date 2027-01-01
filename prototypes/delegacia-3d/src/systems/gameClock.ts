@@ -1,13 +1,13 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import type { SupportSlotId } from '../config/zones.ts';
-import { useCaseStore } from '../store/caseStore.ts';
+import { casesToStart, newCases, useCaseStore } from '../store/caseStore.ts';
 import { useDailyStore } from '../store/dailyStore.ts';
 import { useDebugStore } from '../store/debugStore.ts';
 import { useDispatchStore } from '../store/dispatchStore.ts';
 import { useFleetStore } from '../store/fleetStore.ts';
 import { useMapStore } from '../store/mapStore.ts';
 import { useStaffStore } from '../store/staffStore.ts';
-import { useWantedStore } from '../store/wantedStore.ts';
+import { useWantedStore, wantedToStart } from '../store/wantedStore.ts';
 
 /** Conclui tudo o que venceu até `now`. Usa o relógio real, então também vale para o tempo com o jogo fechado. */
 export function advanceAll(now = Date.now(), random: () => number = Math.random) {
@@ -20,6 +20,9 @@ export function advanceAll(now = Date.now(), random: () => number = Math.random)
   // Patrulhas antigas podem ter deixado descansos e reparos que também já venceram.
   useStaffStore.getState().advanceStaff(now);
   useFleetStore.getState().advanceFleet(now);
+  const { records } = useCaseStore.getState();
+  const toDecide = newCases(records).length + casesToStart(records).length + wantedToStart(useWantedStore.getState().records).length;
+  useDispatchStore.getState().ringWhenQuiet(toDecide > 0, now, random);
   // Por último: o que acabou com o jogo fechado ainda vale para as tarefas em que começou.
   useDailyStore.getState().advanceDaily(now, random);
 }

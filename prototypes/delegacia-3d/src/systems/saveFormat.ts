@@ -26,7 +26,7 @@ import type { OfflineData } from '../store/offlineStore.ts';
 import type { AdUsage } from '../store/monetizationStore.ts';
 import { newMember, type StaffMember, type StaffState } from '../store/staffStore.ts';
 import type { SeizureData } from '../store/seizureStore.ts';
-import { dayBefore, STREAK_DAYS, type CaseTotals, type DailyData, type DailyTask } from '../store/dailyStore.ts';
+import { dayBefore, STREAK_DAYS, WELCOME_DAYS, type CaseTotals, type DailyData, type DailyTask } from '../store/dailyStore.ts';
 import type { TutorialData } from '../store/tutorialStore.ts';
 import { currentWanted, poolClues, type WantedData, type WantedRecord } from '../store/wantedStore.ts';
 
@@ -325,13 +325,22 @@ function readStreak(raw: Record<string, unknown>, day: string, dayDone: boolean)
   return { last: dayDone ? day : dayBefore(day), days: Math.min(STREAK_DAYS, week.days) };
 }
 
-function readDaily(raw: unknown): SaveData['daily'] {
-  if (!isObject(raw) || !isText(raw.day) || !Array.isArray(raw.tasks) || !isObject(raw.totals)) return undefined;
+/** Save de antes do calendário: começa quem ainda está no capítulo 1 e não completou nenhum dia; os outros seguem com a sequência. */
+function readWelcome(raw: unknown, chapter: Chapter, streak: DailyData['streak']): DailyData['welcome'] {
+  if (isObject(raw) && isText(raw.last) && isCount(raw.got)) return { last: raw.last, got: Math.min(WELCOME_DAYS, raw.got) };
+  return { last: '', got: chapter > 1 || streak.last !== '' ? WELCOME_DAYS : 0 };
+}
+
+function readDaily(raw: unknown, chapter: Chapter): SaveData['daily'] {
+  const none = { last: '', days: 0 };
+  const empty: DailyData = { day: '', tasks: [], totals: { cases: 0, steps: 0, calm: 0, bold: 0 }, streak: none, welcome: readWelcome(undefined, chapter, none) };
+  if (!isObject(raw) || !isText(raw.day) || !Array.isArray(raw.tasks) || !isObject(raw.totals)) return empty;
   const { cases, steps, calm, bold } = raw.totals;
   const totals = { cases, steps, calm, bold };
-  if (!Object.values(totals).every(isCount) ) return undefined;
+  if (!Object.values(totals).every(isCount)) return empty;
   const valid = (t: unknown): t is DailyTask => isObject(t) && isText(t.kind) && Object.hasOwn(DAILY_TASKS, t.kind) && isCount(t.startedAt) && typeof t.claimed === 'boolean';
-  const kept = { totals: totals as CaseTotals, streak: readStreak(raw, raw.day, raw.tasks.every((t) => isObject(t) && t.claimed === true)) };
+  const streak = readStreak(raw, raw.day, raw.tasks.every((t) => isObject(t) && t.claimed === true));
+  const kept = { totals: totals as CaseTotals, streak, welcome: readWelcome(raw.welcome, chapter, streak) };
   // Uma tarefa que saiu do jogo invalida só o dia: a sequência e as contagens ficam.
   return raw.tasks.length === DAILY_GROUPS.length && raw.tasks.every(valid) ? { day: raw.day, tasks: raw.tasks, ...kept } : { day: '', tasks: [], ...kept };
 }
@@ -385,7 +394,7 @@ export function parseSave(text: string | null): SaveData | null {
     slots,
     works: readWorks(d.works, unlockedZones),
     missions: before(d.version, 5) ? withoutOldPrizes(readMissions(d, { served, transferred }), slots) : readMissions(d, { served, transferred }),
-    staff: readStaff(d.staff), fleet: readFleet(d.fleet), dispatch: readDispatch(d.dispatch), cases: readCases(d.cases), wanted, seizures: seizures && { ...seizures, items: seizures.items.map((i) => ({ ...i, value: today(i.value) })) }, ads: readAds(d.ads), daily: readDaily(d.daily), offline: offline && { ...offline, money: today(offline.money) }, tutorial: readTutorial(d.tutorial),
+    staff: readStaff(d.staff), fleet: readFleet(d.fleet), dispatch: readDispatch(d.dispatch), cases: readCases(d.cases), wanted, seizures: seizures && { ...seizures, items: seizures.items.map((i) => ({ ...i, value: today(i.value) })) }, ads: readAds(d.ads), daily: readDaily(d.daily, chapter), offline: offline && { ...offline, money: today(offline.money) }, tutorial: readTutorial(d.tutorial),
     ...(isAmount(d.savedAt) && { savedAt: d.savedAt }),
   };
 }

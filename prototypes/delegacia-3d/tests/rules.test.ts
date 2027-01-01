@@ -3,6 +3,7 @@ import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { CALL_RULES, CALL_TYPES, CALLS, PATROL_RULES } from '../src/config/calls.ts';
 import { CASE_RULES, CASES } from '../src/config/cases.ts';
+import { paceOf } from '../src/config/chapters.ts';
 import { AD_DAILY_LIMIT, GEMS_PER_TOKEN } from '../src/config/monetization.ts';
 import { SUPPORT_ROOMS } from '../src/config/rooms.ts';
 import { RARITIES, STAFF, STAFF_RULES, STAR_COST, type Rarity, type Stars } from '../src/config/staff.ts';
@@ -91,12 +92,11 @@ test('demolir devolve metade da sala, guarda o terreno e permite outra sala', ()
   assert.equal(buildCost(slot(), 'kitchen'), SUPPORT_ROOMS.kitchen.cost, 'terreno já pago');
 });
 
-test('Sala do Chefe aberta no início: chamados já tocam, casos só no nível 2', () => {
+test('Sala do Chefe aberta no início: chamados já tocam, casos só depois do primeiro', () => {
   assert.ok(hasRoom('chief_office'));
   const arrive = (now: number) => { advanceAll(now, () => 0.5); return [useDispatchStore.getState().calls.length > 0, cases().records.length]; };
-  useGameStore.setState({ reputation: reputationForChief(2) - 1 });
   assert.deepEqual(arrive(NOW), [true, 0]);
-  useGameStore.setState({ reputation: reputationForChief(2) });
+  useGameStore.setState({ calls: 1 });
   assert.deepEqual(arrive(NOW + 1000), [true, 1]);
 });
 
@@ -320,8 +320,8 @@ test('caso só muda de estado pelos caminhos permitidos', () => {
 });
 
 test('no máximo 3 casos abertos: aceitar não abre lugar, encerrar sim, e chega um de cada vez', () => {
-  useGameStore.setState({ reputation: 600 });
-  const arrive = (i: number) => cases().advanceCases(NOW + i * CASE_RULES.intervalMinutes * MIN, () => 0.5);
+  useGameStore.setState({ calls: 1 });
+  const arrive = (i: number) => cases().advanceCases(NOW + i * paceOf(1).caseInterval * MIN, () => 0.5);
   const queue = () => newCases(cases().records).map((r) => r.id);
   const ids = CASES.map((c) => c.id);
   for (let i = 0; i < CASES.length; i++) arrive(i);
@@ -416,4 +416,66 @@ test('anúncios têm limite por tipo e voltam no dia seguinte', () => {
   assert.equal(ads().registerAd('fast_heal', NOW), false);
   assert.equal(adsLeft(ads(), 'speed_build', NOW), AD_DAILY_LIMIT.speed_build);
   assert.equal(ads().registerAd('fast_heal', NOW + 24 * 60 * MIN), true);
+});
+
+// ---- o telefone toca mais cedo com o jogador parado ----
+/** No capítulo 2, em que a espera é a normal. */
+const quiet = (at: number, busy = false, chapter: 1 | 2 = 2) => {
+  useGameStore.setState({ chapter });
+  dispatch().ringWhenQuiet(busy, NOW + at * MIN, () => 0);
+};
+
+test('com 2 min sem nada para decidir, toca um chamado que a equipe livre atende', () => {
+  useDispatchStore.setState({ nextCallAt: NOW + 8 * MIN });
+  quiet(0);
+  quiet(1.9);
+  assert.equal(dispatch().calls.length, 0);
+  quiet(2);
+  const [call] = dispatch().calls;
+  assert.equal(call.status, 'open');
+  assert.equal(Math.round((dispatch().nextCallAt - NOW) / MIN), 7, 'o próximo conta a partir deste');
+  quiet(5);
+  assert.equal(dispatch().calls.length, 1, 'com um à espera, não toca outro antes da hora');
+});
+
+test('no capítulo 1, basta 1 min', () => {
+  useDispatchStore.setState({ nextCallAt: NOW + 8 * MIN });
+  quiet(0, false, 1);
+  quiet(0.9, false, 1);
+  assert.equal(dispatch().calls.length, 0);
+  quiet(1, false, 1);
+  assert.equal(dispatch().calls.length, 1);
+});
+
+test('caso ou captura à espera de decisão segura a contagem, que recomeça do zero', () => {
+  useDispatchStore.setState({ nextCallAt: NOW + 60 * MIN });
+  quiet(0);
+  quiet(1.5, true);
+  quiet(3);
+  quiet(4.9);
+  assert.equal(dispatch().calls.length, 0);
+  quiet(5);
+  assert.equal(dispatch().calls.length, 1);
+});
+
+test('sem policial livre, o toque adiantado não pede policial', () => {
+  useStaffStore.setState((s) => ({ members: Object.fromEntries(Object.entries(s.members).map(([id, m]) => [id, { ...m, status: m.owned ? 'patrolling' : m.status }])) }));
+  assert.ok(possibleCalls([], true).every((t) => CALLS[t].officers === 0));
+  useFleetStore.setState((s) => ({ vehicles: s.vehicles.map((v) => ({ ...v, status: 'on_patrol' as const })) }));
+  useDispatchStore.setState({ nextCallAt: NOW + 60 * MIN });
+  quiet(0);
+  quiet(3);
+  assert.equal(dispatch().calls.length, 0, 'ninguém para mandar: não toca');
+});
+
+test('o relógio adianta o telefone, e o tempo com o jogo fechado não conta', () => {
+  const save = () => useDispatchStore.setState({ calls: [], nextCallAt: NOW + 600 * MIN });
+  save();
+  advanceAll(NOW, () => 0.5);
+  advanceAll(NOW + 2 * MIN, () => 0.5);
+  assert.equal(dispatch().calls.length, 1);
+  save();
+  applySave(parseSave(JSON.stringify(snapshot())));
+  advanceAll(NOW + 300 * MIN, () => 0.5);
+  assert.equal(dispatch().calls.length, 0);
 });

@@ -24,7 +24,7 @@ export interface ChapterConfig {
 
 export const CHAPTERS: Record<Chapter, ChapterConfig> = {
   1: {
-    gang: 'Quadrilha do Asfalto', tier: 1, stepMinutes: 3, stepReputation: 5, casePay: { money: 750, xp: 50 }, officerStrength: 10,
+    gang: 'Quadrilha do Asfalto', tier: 1, stepMinutes: 2, stepReputation: 5, casePay: { money: 750, xp: 50 }, officerStrength: 10,
     intro: 'Motos e carros somem do centro toda semana. Alguém compra tudo.',
     fallen: 'As ruas do centro estão mais calmas. No cofre do desmanche havia recibos de quadros famosos.',
   },
@@ -56,3 +56,17 @@ export const CHAPTERS: Record<Chapter, ChapterConfig> = {
 };
 export const CHAPTER_IDS = Object.keys(CHAPTERS).map(Number) as Chapter[];
 export const LAST_CHAPTER: Chapter = 6;
+
+/** Ritmo do que chega ao jogador, em minutos. */
+export interface Pace {
+  /** Entre a chegada de um caso e outro. */
+  caseInterval: number;
+  /** Entre o fim de um caso e a volta dele, quando não há inéditos. */
+  caseRepeat: number;
+  /** Sem nada para decidir, até o telefone tocar mais cedo, se houver equipe livre. */
+  quiet: number;
+}
+/** O capítulo 1 corre mais, para prender quem acabou de chegar. Origem: design/balance/ritmo-60-dias.md, seção 14. */
+const FIRST_PACE: Pace = { caseInterval: 7, caseRepeat: 30, quiet: 1 };
+const PACE: Pace = { caseInterval: 10, caseRepeat: 90, quiet: 2 };
+export const paceOf = (chapter: Chapter) => (chapter === 1 ? FIRST_PACE : PACE);

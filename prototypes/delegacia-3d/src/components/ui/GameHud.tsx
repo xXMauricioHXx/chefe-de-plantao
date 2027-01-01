@@ -11,7 +11,8 @@ import { readyToEvolve, useStaffStore } from '../../store/staffStore.ts';
 import { readyWanted, useWantedStore } from '../../store/wantedStore.ts';
 import { ChiefPortrait } from './ChiefPortrait.tsx';
 import { GameIcon, InlineIcon } from './GameIcon.tsx';
-import { readyTasks, useDailyStore } from '../../store/dailyStore.ts';
+import { readyTasks, useDailyStore, welcomeActive, welcomeReady } from '../../store/dailyStore.ts';
+import { dayOf } from '../../store/monetizationStore.ts';
 import { compactDollars, dollars, missionLabel } from './labels.ts';
 import { NoticeToast } from './NoticeToast.tsx';
 import { usePending } from './usePending.ts';
@@ -110,7 +111,9 @@ const RAIL = 'dock pointer-events-auto relative grid size-11 place-items-center 
 /** Lateral direita: loja e impulso, que ainda não existem e ficam apagados, o guia, as missões do dia e o atalho para os procurados já localizados. */
 function SideRail({ onOpenWanted, onOpenGuide, onOpenDaily }: Pick<GameHudProps, 'onOpenWanted' | 'onOpenGuide' | 'onOpenDaily'>) {
   const daily = useDailyStore();
-  const prizes = useGameStore((s) => readyTasks(daily, s));
+  const today = dayOf(Date.now());
+  // O dinheiro muda a toda hora: assim o presente aparece logo que o dia vira.
+  const prizes = useGameStore((s) => readyTasks(daily, s) + (welcomeReady(daily, dayOf(Date.now())) ? 1 : 0));
   const located = useWantedStore((s) => readyWanted(s.records).length);
   return (
     <div className="-mr-1 grid gap-2 self-end">
@@ -121,7 +124,7 @@ function SideRail({ onOpenWanted, onOpenGuide, onOpenDaily }: Pick<GameHudProps,
         </button>
       ))}
       <button data-solid data-tutorial-id="guide" aria-label="Guia dos setores" onClick={onOpenGuide} className={RAIL}><GameIcon name="book" className="size-5.5" /></button>
-      {daily.day !== '' && (
+      {(daily.day !== '' || welcomeActive(daily, today)) && (
         <button data-solid data-tutorial-id="daily" aria-label={`Missões do dia, prêmios prontos: ${prizes}`} onClick={onOpenDaily} className={RAIL}>
           <GameIcon name="trophy" className="size-5.5" /><Count n={prizes} />
         </button>

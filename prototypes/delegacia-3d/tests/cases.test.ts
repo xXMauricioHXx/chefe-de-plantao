@@ -1,7 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHAPTER_IDS, CHAPTERS } from '../src/config/chapters.ts';
+import { CHAPTER_IDS, CHAPTERS, paceOf } from '../src/config/chapters.ts';
 import { APPROACHES, CASE_RULES, CASE_TIERS, CASES } from '../src/config/cases.ts';
 import { WANTED } from '../src/config/wanted.ts';
 import { CASE_ICON } from '../src/components/ui/labels.ts';
@@ -102,13 +102,13 @@ test('cada capítulo libera um tier de casos, avisa uma vez e não repete ao rec
   /** Recusa o que chega, para a fila do telefone não encher. */
   const arrive = () => {
     for (let i = 0; i < 8; i++) {
-      cases().advanceCases(now += CASE_RULES.intervalMinutes * MIN, () => 0);
+      cases().advanceCases(now += paceOf(1).caseInterval * 2 * MIN, () => 0);
       newCases(cases().records).forEach((r) => cases().rejectCase(r.id, now));
     }
     return new Set(cases().records.map((r) => CASES.find((c) => c.id === r.id)!.tier).sort());
   };
   const milestones = () => titles().filter((t) => t.includes('liberados!'));
-  useGameStore.setState({ reputation: 1e6, chapter: 1 });
+  useGameStore.setState({ calls: 1, chapter: 1 });
   assert.deepEqual([...arrive()], [1]);
   assert.deepEqual(milestones(), []);
   useNoticeStore.getState().clearNotices();
@@ -125,15 +125,38 @@ test('cada capítulo libera um tier de casos, avisa uma vez e não repete ao rec
   assert.deepEqual([...arrive()], [1, 2, 3]);
 });
 
+test('o primeiro caso chega logo depois do primeiro chamado, sem pedir reputação, e a pista dele é garantida', () => {
+  cases().advanceCases(NOW, () => 0.99);
+  assert.equal(cases().records.length, 0);
+  useGameStore.setState({ calls: CASE_RULES.minCalls, reputation: 0 });
+  cases().advanceCases(NOW, () => 0);
+  assert.deepEqual([cases().records.map((r) => r.id), cases().clueDue], [[CASES[0].id], true]);
+  cases().advanceCases(NOW + paceOf(1).caseInterval * MIN - 1, () => 0);
+  assert.equal(cases().records.length, 1);
+  cases().advanceCases(NOW + paceOf(1).caseInterval * MIN, () => 0);
+  assert.equal(cases().records.length, 2);
+});
+
+test('só o capítulo 1 corre mais', () => {
+  const [first, ...others] = CHAPTER_IDS.map(paceOf);
+  for (const pace of others) for (const key of ['caseInterval', 'caseRepeat', 'quiet'] as const) assert.ok(first[key] < pace[key], key);
+  const closed = () => { cases().receiveCase(CASES[0].id, NOW); cases().rejectCase(CASES[0].id, NOW); };
+  closed();
+  const rest = CASES.filter((c) => c.chapter === 1).slice(1);
+  rest.forEach((c) => cases().receiveCase(c.id, NOW));
+  assert.equal(nextCase(cases().records, 1, NOW + first.caseRepeat * MIN - 1, () => 0), undefined);
+  assert.equal(nextCase(cases().records, 1, NOW + first.caseRepeat * MIN, () => 0)!.id, CASES[0].id);
+});
+
 test('Tier 1 é simples; todo tier tem mais de um caso', () => {
   for (const tier of [1, 2, 3]) assert.ok(CASES.filter((c) => c.tier === tier).length > 1);
   for (const c of CASES.filter((c) => c.tier === 1)) assert.ok(c.steps.length <= 2 && c.steps.every((s) => !s.difficulty && !s.requiredRoom), c.id);
 });
 
 test('sem casos inéditos, o encerrado há mais tempo volta mais difícil e pagando mais', () => {
-  useGameStore.setState({ reputation: 500, chapter: CASE_TIERS[2].chapter });
+  useGameStore.setState({ calls: 1, chapter: CASE_TIERS[2].chapter });
   const step = CHAPTERS[2].stepMinutes * MIN;
-  const wait = CASE_RULES.repeatMinutes * MIN;
+  const wait = paceOf(CASE_TIERS[2].chapter).caseRepeat * MIN;
   // Todos os outros recusados um minuto depois: não sobra inédito, e a volta deles ainda não venceu.
   const others = CASES.filter((c) => c.tier <= 2 && c.id !== 'stolen_cars');
   others.forEach((c) => { cases().receiveCase(c.id, NOW); cases().rejectCase(c.id, NOW + step + MIN); });
@@ -227,7 +250,7 @@ test('chegam primeiro os casos do capítulo; um antigo só de vez em quando, val
   assert.ok(nextCase(cases().records, 3, NOW, home)!.chapter < 3, 'todos os do capítulo em aberto: vem um antigo');
   cases().rejectCase('port_network', NOW);
   assert.ok(nextCase(cases().records, 3, NOW, home)!.chapter < 3);
-  assert.equal(nextCase(cases().records, 3, NOW + CASE_RULES.repeatMinutes * MIN, home)!.id, 'port_network');
+  assert.equal(nextCase(cases().records, 3, NOW + paceOf(3).caseRepeat * MIN, home)!.id, 'port_network');
   const at = (chapter: 2 | 5) => { useGameStore.setState({ chapter }); return caseOf({ id: 'stolen_cars', round: 0 }); };
   const [then, now] = [at(2), at(5)];
   const share = caseConfig('stolen_cars').reward.money / CHAPTERS[2].casePay.money;

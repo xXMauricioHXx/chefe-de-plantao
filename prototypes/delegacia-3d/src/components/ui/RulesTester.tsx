@@ -62,8 +62,9 @@ function goAway(): Result {
 
 /** Como se fosse meia-noite: paga o que ficou pronto e troca as missões do dia. */
 function nextDay(): Result {
-  if (!useDailyStore.getState().day) return fail('As missões do dia abrem no nível 2 do chefe.');
-  useDailyStore.setState({ day: dayOf(Date.now() - 86_400_000) });
+  const yesterday = dayOf(Date.now() - 86_400_000);
+  // As missões do dia abrem no nível 2 do chefe; o calendário vale desde o começo.
+  useDailyStore.setState(({ day, welcome }) => ({ day: day && yesterday, welcome: { ...welcome, last: welcome.last && yesterday } }));
   return OK;
 }
 

@@ -276,7 +276,9 @@ Três tarefas por dia (delegacia, rua e investigação), a partir do nível 2 do
 | As três no mesmo dia | dinheiro de 6 min de renda e as fichas coringa do dia da sequência |
 | Sequência de 5 dias seguidos | 1, 2, 3, 4 e 5 fichas coringa; faltar um dia volta ao dia 1, e depois do quinto recomeça |
 
-São até 15 min de renda por dia. Medido em 24 partidas simuladas, com 1 h por dia:
+**Primeiros 7 dias:** no lugar da sequência, um calendário de boas-vindas com um presente por dia de visita, sem zerar por falta: 10, 20 e 30 min de renda nos dias 1, 3 e 5; 3, 4 e 5 fichas coringa nos dias 2, 4 e 6; Karen Dutra no dia 7. As missões do dia pagam só dinheiro até ele acabar.
+
+São até 15 min de renda por dia, fora o calendário. Medido em 24 partidas simuladas, com 1 h por dia:
 
 | Renda por dia | Parte da renda total | O Barão cai no dia | Última compra (equipamento nível 10) |
 |---|---|---|---|
@@ -303,7 +305,7 @@ Os chefões não mudam de dia porque dependem das pistas. As fichas coringa (em 
 
 | Regra | Valor | Onde fica |
 |---|---|---|
-| Etapa de caso, por capítulo | 3, 10, 25, 45 e 75 min | `chapters.ts` |
+| Etapa de caso, por capítulo | 2, 10, 25, 45 e 75 min (o capítulo 1 era 3: seção 14) | `chapters.ts` |
 | Efeito da equipe no tempo | da metade (forte) a 1,5 vez (fraca) | `taskFit.ts` |
 | Chamado atendido | cerca de 1,5 min de renda | `calls.ts` |
 | Caso resolvido | cerca de 10 min de renda | `cases.ts` |
@@ -344,3 +346,17 @@ Os chefões não mudam de dia porque dependem das pistas. As fichas coringa (em 
 - A primeira área de 1 milhão ou mais aparece no dia 4; a primeira melhoria desse preço, no dia 7.
 - **Ponto fraco:** quem joga 1 h por dia fica cerca de 8 dias sem nada novo para comprar antes do Barão (última compra no dia 24).
 - As patrulhas continuam pagando pouco; não foram mexidas.
+
+## 14. Começo mais rápido: só o capítulo 1
+
+**Problema:** no jogo publicado, um jogador novo simulado recebia o primeiro caso aos 29 min e prendia o primeiro procurado aos 54. Os 6 casos do capítulo acabavam em cerca de 1 h, e por 40 min não vinha nenhum.
+
+| Regra | Capítulo 1 | Depois | Onde fica |
+|---|---|---|---|
+| Primeiro caso | após o 1º chamado concluído, com pista garantida | – | `cases.ts`, `caseStore.ts` |
+| Etapa de caso | 2 min (era 3) | 10 min ou mais | `chapters.ts` |
+| Um caso a cada | 7 min | 10 min | `paceOf` em `chapters.ts` |
+| Caso encerrado volta após | 30 min | 90 min | `paceOf` |
+| Telefone toca após | 1 min parado | 2 min | `paceOf` |
+
+**Resultado simulado com as regras do jogo** (uma ação a cada 20 s, 4 partidas): primeiro caso resolvido aos 5 min e primeiro procurado preso aos 25. A simulação não conta a leitura das falas da Clara nem mede se a pessoa gostou.

@@ -27,13 +27,14 @@ function rewardSound(icon: string): SoundId {
 export function hearing() {
   const { money, gems } = useGameStore.getState();
   const { completed, rounds } = useMissionStore.getState();
+  const { tasks, welcome } = useDailyStore.getState();
   const { calls, patrols } = useDispatchStore.getState();
   const { records: cases } = useCaseStore.getState();
   const { records: wanted } = useWantedStore.getState();
   return {
     loads: loadCount(), money, gems,
     works: runningWorks(useMapStore.getState().zones),
-    claims: completed.length + rounds.reduce((sum, n) => sum + n, 0) + useDailyStore.getState().tasks.filter((t) => t.claimed).length,
+    claims: completed.length + rounds.reduce((sum, n) => sum + n, 0) + tasks.filter((t) => t.claimed).length + welcome.got,
     offline: useOfflineStore.getState().money,
     rewards: useRewardStore.getState().rewards.map(({ id, icon }) => ({ id, sound: rewardSound(icon) })),
     fails: useNoticeStore.getState().notices.filter((n) => n.icon === 'fail').map((n) => n.id),
